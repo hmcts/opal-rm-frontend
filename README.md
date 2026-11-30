@@ -245,16 +245,6 @@ Confirm the script URL, ingestion endpoints and automatic-start setting with the
 
 Run `yarn build:ssr` to build the project. The build artifacts will be stored in the `dist/opal-rm-frontend` directory. This compiles both the node.js server-side code and angular code.
 
-## Applicant Account Details in Cypress
-
-The Applicant overview component spec runs the guarded Approved-tab and direct-entry routes through the shared HTTP chain. Cypress supplies synthetic Header and At a glance responses, including errors and ETags.
-
-```bash
-corepack yarn exec cypress run --browser chrome --component --spec cypress/component/accountDetails/applicant/ApplicantOverview.cy.ts
-```
-
-The running application uses Maintenance Service. Live verification covers the Applicant response schemas, backend resolution of the linked Respondent, comparable ETags, owning Business Unit permissions and funded payout data.
-
 ## OpenAPI reference models
 
 - Run `yarn generate:openapi` to download the maintenance service's OpenAPI type definitions from its Git repository and emit a reference-only TypeScript client to `openapi/generated/api-client`.

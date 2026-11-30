@@ -34,13 +34,7 @@ describe('page routes', () => {
     expect(route?.data).toEqual({ ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, sectionKey: 'cases' });
     const respondent = route?.children?.find(({ path }) => path === 'respondent/:respondentAccountId');
     const applicant = route?.children?.find(({ path }) => path === 'applicant/:applicantAccountId');
-    const selectedCase = applicant?.children?.find(({ path }) => path === 'respondent/:respondentAccountId');
-    expect(applicant?.children?.map(({ path }) => path)).toEqual([
-      'details',
-      'note/add',
-      'respondent/:respondentAccountId',
-    ]);
-    expect(selectedCase?.children?.map(({ path }) => path)).toEqual(['details', 'note/add']);
+    expect(applicant?.children?.map(({ path }) => path)).toEqual(['details', 'note/add']);
     expect(respondent?.children?.map(({ path }) => path)).toEqual([
       'details',
       'note/add',

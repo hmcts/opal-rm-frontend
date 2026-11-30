@@ -21,7 +21,7 @@ class ErrorPage {}
 
 describe('Applicant account navigation and display', () => {
   const root = '/opal-maintenance-service/applicant-accounts/11749';
-  const account = '/cases/account/applicant/11749/respondent/11748';
+  const account = '/cases/account/applicant/11749';
   const details = account + '/details';
 
   async function navigate(url: string, options: { enabled?: boolean; search?: boolean; unit?: number } = {}) {
@@ -65,10 +65,8 @@ describe('Applicant account navigation and display', () => {
   }
 
   function respond(http: HttpTestingController, summaryVersion = '"v1"') {
-    http.expectOne(root + '/header-summary?respondentAccountId=11748').flush(header, { headers: { ETag: '"v1"' } });
-    http
-      .expectOne(root + '/at-a-glance?respondentAccountId=11748')
-      .flush(summary, { headers: { ETag: summaryVersion } });
+    http.expectOne(root + '/header-summary').flush(header, { headers: { ETag: '"v1"' } });
+    http.expectOne(root + '/at-a-glance').flush(summary, { headers: { ETag: summaryVersion } });
     TestBed.tick();
   }
 
@@ -87,7 +85,6 @@ describe('Applicant account navigation and display', () => {
     [details, { enabled: false }, '/access-denied'],
     [details, { search: false }, '/error/permission-denied'],
     [details.replace('11749', 'invalid'), {}, '/error/internal-server'],
-    [details.replace('11748', 'invalid'), {}, '/error/internal-server'],
   ] as const)('does not issue an Applicant read for rejected entry %s', async (url, options, expected) => {
     const { http, router } = await navigate(url, options);
     expect(router.url).toBe(expected);
@@ -98,7 +95,7 @@ describe('Applicant account navigation and display', () => {
     const { harness, http } = await navigate(account + '/note/add', {
       unit: 45,
     });
-    http.expectOne(root + '/header-summary?respondentAccountId=11748').flush(header);
+    http.expectOne(root + '/header-summary').flush(header);
     TestBed.tick();
     const page = harness.routeNativeElement!;
     expect(page.querySelector('h1')?.textContent).toContain('You do not have permission');

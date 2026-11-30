@@ -27,21 +27,12 @@ function name(value: unknown, kind: unknown): boolean {
   );
 }
 
-function account(value: unknown, id: number, respondent: number | null): value is Record<string, unknown> {
-  return (
-    record(value) &&
-    value['applicantAccountId'] === id &&
-    positiveId(value['respondentAccountId']) &&
-    (respondent === null || value['respondentAccountId'] === respondent)
-  );
+function account(value: unknown, id: number): value is Record<string, unknown> {
+  return record(value) && value['applicantAccountId'] === id && positiveId(value['respondentAccountId']);
 }
 
-export function isApplicantAccountHeader(
-  value: unknown,
-  id: number,
-  respondent: number | null,
-): value is ApplicantAccountHeaderSummary {
-  if (!account(value, id, respondent)) return false;
+export function isApplicantAccountHeader(value: unknown, id: number): value is ApplicantAccountHeaderSummary {
+  if (!account(value, id)) return false;
   const payout = value['awaitingPayout'];
   return (
     positiveId(value['applicantAccountPartyId']) &&
@@ -65,12 +56,8 @@ function address(value: unknown): boolean {
   );
 }
 
-export function isApplicantAccountAtAGlance(
-  value: unknown,
-  id: number,
-  respondent: number | null,
-): value is ApplicantAccountAtAGlance {
-  if (!account(value, id, respondent)) return false;
+export function isApplicantAccountAtAGlance(value: unknown, id: number): value is ApplicantAccountAtAGlance {
+  if (!account(value, id)) return false;
   const applicant = value['applicant'];
   const linked = value['respondent'];
   if (!record(applicant) || !record(linked)) return false;

@@ -10,7 +10,6 @@ import type {
   ApplicantAccountRead,
 } from '../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 import { OpalMaintenanceService } from '../services/opal-maintenance-service/opal-maintenance.service';
-import type { ApplicantAccountContext } from './applicant-route-context';
 
 interface ReadSlot<T> {
   data: ApplicantAccountRead<T> | null;
@@ -22,7 +21,7 @@ export interface ApplicantTabRead {
   /** Returns false when the editor declines the existing discard or reconcile flow. */
   canRefresh(): Observable<boolean>;
   /** Reloads the active tab and returns the opaque version of its successfully loaded representation. */
-  reload(context: ApplicantAccountContext): Observable<string | null>;
+  reload(accountId: number): Observable<string | null>;
 }
 
 function emptySlot<T>(): ReadSlot<T> {
@@ -38,7 +37,7 @@ export class ApplicantAccountState {
   private readonly service = inject(OpalMaintenanceService);
   private readonly readService = inject(RespondentAccountReadService);
   private readonly cancel = new Subject<void>();
-  private readonly currentContext = signal<ApplicantAccountContext | null>(null);
+  private readonly currentAccountId = signal<number | null>(null);
   private readonly headerSlot = signal(emptySlot<ApplicantAccountHeaderSummary>());
   private readonly summarySlot = signal(emptySlot<ApplicantAccountAtAGlance>());
   private readonly baseline = signal<string | null>(null);
@@ -48,7 +47,7 @@ export class ApplicantAccountState {
   private readonly refreshing = signal(false);
   private readonly tabRead = signal<ApplicantTabRead | null>(null);
 
-  readonly context = this.currentContext.asReadonly();
+  readonly accountId = this.currentAccountId.asReadonly();
   readonly header = this.headerSlot.asReadonly();
   readonly summary = this.summarySlot.asReadonly();
   readonly warning = this.stale.asReadonly();
@@ -64,10 +63,8 @@ export class ApplicantAccountState {
     });
   }
 
-  private readHeader(context: ApplicantAccountContext, observe: boolean): Observable<string | null> {
-    return this.load(this.headerSlot, () =>
-      this.service.getApplicantAccountHeaderSummary(context.applicantAccountId, context.respondentAccountId),
-    ).pipe(
+  private readHeader(accountId: number, observe: boolean): Observable<string | null> {
+    return this.load(this.headerSlot, () => this.service.getApplicantAccountHeaderSummary(accountId)).pipe(
       tap((version) => {
         if (!observe) return;
         if (this.baseline() === null) this.baseline.set(comparableTag(version));
@@ -77,62 +74,41 @@ export class ApplicantAccountState {
     );
   }
 
-  private readSummary(context: ApplicantAccountContext, observe: boolean): Observable<string | null> {
-    return this.load(this.summarySlot, () =>
-      this.service.getApplicantAccountAtAGlance(context.applicantAccountId, context.respondentAccountId),
-    ).pipe(
+  private readSummary(accountId: number, observe: boolean): Observable<string | null> {
+    return this.load(this.summarySlot, () => this.service.getApplicantAccountAtAGlance(accountId)).pipe(
       tap((version) => {
         if (observe) this.compare(version);
       }),
     );
   }
 
-  private load<T extends { applicantAccountId: number; respondentAccountId: number }>(
+  private load<T>(
     slot: ReturnType<typeof signal<ReadSlot<T>>>,
     request: () => Observable<ApplicantAccountRead<T>>,
   ): Observable<string | null> {
     return defer(() => {
       slot.update((value) => ({ ...value, loading: true, error: null }));
-      return this.readService
-        .read(() =>
-          request().pipe(
-            map((read) => {
-              const current = this.context();
-              if (
-                !current ||
-                read.body.applicantAccountId !== current.applicantAccountId ||
-                (current.respondentAccountId !== null && read.body.respondentAccountId !== current.respondentAccountId)
-              ) {
-                throw new Error('Applicant read returned a different relationship');
-              }
-              if (current.respondentAccountId === null) {
-                this.currentContext.set({ ...current, respondentAccountId: read.body.respondentAccountId });
-              }
-              return read;
-            }),
-          ),
-        )
-        .pipe(
-          map((result) => {
-            if (result.status === 'unavailable') {
-              this.terminal.set(true);
-              this.headerSlot.set(emptySlot());
-              this.summarySlot.set(emptySlot());
-              this.stale.set(false);
-              this.confirmation.set(false);
-              this.cancel.next();
-              return null;
-            }
+      return this.readService.read(request).pipe(
+        map((result) => {
+          if (result.status === 'unavailable') {
+            this.terminal.set(true);
+            this.headerSlot.set(emptySlot());
+            this.summarySlot.set(emptySlot());
+            this.stale.set(false);
+            this.confirmation.set(false);
+            this.cancel.next();
+            return null;
+          }
 
-            if (result.status === 'failed') {
-              slot.update((value) => ({ ...value, loading: false, error: result.error }));
-              return null;
-            }
+          if (result.status === 'failed') {
+            slot.update((value) => ({ ...value, loading: false, error: result.error }));
+            return null;
+          }
 
-            slot.set({ data: result.value, error: null, loading: false });
-            return result.value.etag;
-          }),
-        );
+          slot.set({ data: result.value, error: null, loading: false });
+          return result.value.etag;
+        }),
+      );
     }).pipe(takeUntil(this.cancel));
   }
 
@@ -143,16 +119,11 @@ export class ApplicantAccountState {
       this.confirmation.set(false);
     }
   }
-  open(context: ApplicantAccountContext, headerOnly = false): void {
-    const previous = this.context();
-    if (
-      previous?.applicantAccountId === context.applicantAccountId &&
-      previous.respondentAccountId === context.respondentAccountId
-    )
-      return;
+  open(accountId: number, headerOnly = false): void {
+    if (this.accountId() === accountId) return;
 
     this.cancel.next();
-    this.currentContext.set(context);
+    this.currentAccountId.set(accountId);
     this.headerSlot.set(emptySlot());
     this.summarySlot.set(emptySlot());
     this.baseline.set(null);
@@ -160,11 +131,11 @@ export class ApplicantAccountState {
     this.confirmation.set(false);
     this.terminal.set(false);
     this.refreshing.set(false);
-    const header = this.readHeader(context, true);
+    const header = this.readHeader(accountId, true);
     if (headerOnly) {
       header.subscribe();
     } else {
-      forkJoin([header, this.readSummary(context, true)]).subscribe();
+      forkJoin([header, this.readSummary(accountId, true)]).subscribe();
     }
   }
 
@@ -175,37 +146,28 @@ export class ApplicantAccountState {
     };
   }
 
-  observeTab(context: ApplicantAccountContext, version: string | null): void {
-    const current = this.context();
-    if (
-      current?.applicantAccountId === context.applicantAccountId &&
-      current.respondentAccountId === context.respondentAccountId
-    )
-      this.compare(version);
+  observeTab(accountId: number, version: string | null): void {
+    if (this.accountId() === accountId) this.compare(version);
   }
 
   refresh(atAGlance: boolean): void {
-    const context = this.context();
+    const accountId = this.accountId();
     const tab = atAGlance ? null : this.tabRead();
-    if (!context || !this.warning() || this.busy() || (!atAGlance && !tab)) return;
+    if (accountId === null || !this.warning() || this.busy() || (!atAGlance && !tab)) return;
 
     this.refreshing.set(true);
-    const reloadTab = () => (tab ? tab.reload(context) : this.readSummary(context, false));
+    const reloadTab = () => (tab ? tab.reload(accountId) : this.readSummary(accountId, false));
     (tab ? tab.canRefresh() : of(true))
       .pipe(
         take(1),
-        switchMap((confirmed) => (confirmed ? forkJoin([this.readHeader(context, false), reloadTab()]) : of(null))),
+        switchMap((confirmed) => (confirmed ? forkJoin([this.readHeader(accountId, false), reloadTab()]) : of(null))),
         takeUntil(this.cancel),
         defaultIfEmpty(null),
       )
       .subscribe({
         next: (pair) => {
           // A route change resets state before its own reads start.
-          if (
-            this.context()?.applicantAccountId !== context.applicantAccountId ||
-            this.context()?.respondentAccountId !== context.respondentAccountId
-          )
-            return;
+          if (this.accountId() !== accountId) return;
           this.refreshing.set(false);
           if (!pair) return;
           const header = comparableTag(pair[0]);
@@ -220,9 +182,10 @@ export class ApplicantAccountState {
   }
 
   retry(kind: 'header' | 'summary'): void {
-    const context = this.context();
-    if (!context || this.unavailable() || (kind === 'header' ? !this.header().error : !this.summary().error)) return;
-    (kind === 'header' ? this.readHeader(context, true) : this.readSummary(context, true)).subscribe();
+    const accountId = this.accountId();
+    if (accountId === null || this.unavailable() || (kind === 'header' ? !this.header().error : !this.summary().error))
+      return;
+    (kind === 'header' ? this.readHeader(accountId, true) : this.readSummary(accountId, true)).subscribe();
   }
 
   dismissConfirmation(): void {

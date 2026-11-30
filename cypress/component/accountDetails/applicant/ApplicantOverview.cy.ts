@@ -1,11 +1,5 @@
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
-import {
-  approvedPath,
-  detailsPath,
-  publishedApplicant,
-  selectedAccountPath,
-  setupApplicantOverview,
-} from './applicant-overview.setup';
+import { approvedPath, detailsPath, publishedApplicant, setupApplicantOverview } from './applicant-overview.setup';
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   APPLICANT_ACCOUNT_HEADER_MOCK as header,
@@ -47,42 +41,50 @@ function assertOverviewLayout() {
 }
 
 describe('Applicant account overview', () => {
-  it('AC1, AC2, AC4, AC6. opens the published Applicant and displays the selected case', { tags: buildTags() }, () => {
-    cy.viewport(1024, 900);
-    cy.intercept(
-      { pathname: '/opal-maintenance-service/draft-casefiles', query: { casefile_status: 'PUBLISHED' } },
-      { count: 1, summaries: [publishedApplicant] },
-    );
-    cy.intercept(
-      { pathname: '/opal-maintenance-service/draft-casefiles', query: { casefile_status: 'REJECTED' } },
-      { count: 0 },
-    );
-    interceptReads();
-    cy.intercept('/opal-maintenance-service/respondent-accounts/**', cy.spy().as('respondentReads'));
-    setupApplicantOverview(approvedPath);
-    cy.contains('a', header.accountNumber).click();
-    cy.wait('@header').its('request.query.respondentAccountId').should('eq', '11748');
-    cy.wait('@summary').its('request.query.respondentAccountId').should('eq', '11748');
-    route().should('eq', selectedAccountPath + '/details');
-    cy.get('h1').should('contain.text', 'Ms Synthetic EXAMPLE');
-    cy.contains('29 February 2000').should('contain.text', 'Age 24');
-    cy.contains('1 Example Road');
-    cy.contains('United Kingdom');
-    cy.get('#applicant-account-payout').should('contain.text', '£0.00');
-    cy.contains('a', summary.respondent.accountNumber).should(
-      'have.attr',
-      'href',
-      '/cases/account/respondent/11748/details',
-    );
-    cy.get('@respondentReads').should('not.have.been.called');
-    assertOverviewLayout();
-    cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
-    cy.checkA11y();
-    cy.screenshot('applicant-overview-desktop');
-    cy.viewport(320, 800);
-    cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
-    cy.screenshot('applicant-overview-reflow');
-  });
+  it(
+    'AC1, AC2, AC4, AC6. opens the published Applicant and links to the Respondent returned by the API',
+    { tags: buildTags() },
+    () => {
+      cy.viewport(1024, 900);
+      cy.intercept(
+        { pathname: '/opal-maintenance-service/draft-casefiles', query: { casefile_status: 'PUBLISHED' } },
+        { count: 1, summaries: [publishedApplicant] },
+      );
+      cy.intercept(
+        { pathname: '/opal-maintenance-service/draft-casefiles', query: { casefile_status: 'REJECTED' } },
+        { count: 0 },
+      );
+      const linkedRespondentId = 11999;
+      interceptReads(
+        { ...header, respondentAccountId: linkedRespondentId },
+        { ...summary, respondentAccountId: linkedRespondentId },
+      );
+      cy.intercept('/opal-maintenance-service/respondent-accounts/**', cy.spy().as('respondentReads'));
+      setupApplicantOverview(approvedPath);
+      cy.contains('a', header.accountNumber).click();
+      cy.wait('@header').its('request.query').should('deep.equal', {});
+      cy.wait('@summary').its('request.query').should('deep.equal', {});
+      route().should('eq', detailsPath);
+      cy.get('h1').should('contain.text', 'Ms Synthetic EXAMPLE');
+      cy.contains('29 February 2000').should('contain.text', 'Age 24');
+      cy.contains('1 Example Road');
+      cy.contains('United Kingdom');
+      cy.get('#applicant-account-payout').should('contain.text', '£0.00');
+      cy.contains('a', summary.respondent.accountNumber).should(
+        'have.attr',
+        'href',
+        `/cases/account/respondent/${linkedRespondentId}/details`,
+      );
+      cy.get('@respondentReads').should('not.have.been.called');
+      assertOverviewLayout();
+      cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
+      cy.checkA11y();
+      cy.screenshot('applicant-overview-desktop');
+      cy.viewport(320, 800);
+      cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
+      cy.screenshot('applicant-overview-reflow');
+    },
+  );
 
   it('AC2, AC4. shows an organisation with missing optional data and no payout', { tags: buildTags() }, () => {
     const organisationName = { organisationName: 'Synthetic organisation' };
@@ -124,7 +126,7 @@ describe('Applicant account overview', () => {
     route().should('eq', '/error/internal-server');
   });
 
-  it('AC2. retains the uniquely resolved case when direct entry omits it', { tags: buildTags() }, () => {
+  it('AC2. loads the Applicant directly and keeps both tabs on the same account', { tags: buildTags() }, () => {
     interceptReads();
     setupApplicantOverview();
     cy.wait('@header').its('request.query').should('deep.equal', {});
@@ -138,10 +140,10 @@ describe('Applicant account overview', () => {
     cy.get('@summary.all').should('have.length', 1);
   });
 
-  it('AC4. uses the shared terminal error route for an ambiguous case response', { tags: buildTags() }, () => {
-    const ambiguous = { statusCode: 400, body: { status: 400, retriable: false, title: 'Ambiguous case' } };
-    cy.intercept({ pathname: root + '/header-summary' }, ambiguous);
-    cy.intercept({ pathname: root + '/at-a-glance' }, ambiguous);
+  it('AC4. uses the shared terminal error route for a terminal Applicant read failure', { tags: buildTags() }, () => {
+    const unavailable = { statusCode: 400, body: { status: 400, retriable: false, title: 'Applicant read failed' } };
+    cy.intercept({ pathname: root + '/header-summary' }, unavailable);
+    cy.intercept({ pathname: root + '/at-a-glance' }, unavailable);
     setupApplicantOverview();
     route().should('eq', '/error/internal-server');
     cy.get('#applicant-account-heading').should('not.exist');
@@ -167,12 +169,12 @@ describe('Applicant account overview', () => {
       interceptReads();
       setupApplicantOverview();
       cy.get('#applicant-account-add-note').click();
-      route().should('eq', selectedAccountPath + '/note/add');
+      route().should('eq', '/cases/account/applicant/11749/note/add');
       cy.wait('@header');
-      cy.wait('@header').its('request.query.respondentAccountId').should('eq', '11748');
+      cy.wait('@header').its('request.query').should('deep.equal', {});
       cy.contains('h1', 'Add account note');
       cy.contains('a', 'Cancel').click();
-      route().should('eq', selectedAccountPath + '/details');
+      route().should('eq', detailsPath);
       cy.contains('h2', 'Respondent');
     },
   );

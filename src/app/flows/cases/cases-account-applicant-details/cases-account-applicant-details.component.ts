@@ -35,7 +35,7 @@ import { RESPONDENT_ACCOUNT_ROUTE } from '../cases-account-respondent-details/ro
 import { RespondentAccountReadService } from '../cases-account-respondent-details/services/respondent-account-read.service';
 import type { ApplicantAccountName } from '../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 import { ApplicantAccountState } from './applicant-account-state';
-import { applicantAccountPath, applicantRouteId } from './applicant-route-context';
+import { applicantRouteId } from './applicant-route-context';
 
 @Component({
   selector: 'app-cases-account-applicant-details',
@@ -80,12 +80,7 @@ export class CasesAccountApplicantDetailsComponent {
     () => this.summary()?.applicant.address?.lines?.filter((line) => line.trim()) ?? [],
   );
   protected readonly respondentRoute = RESPONDENT_ACCOUNT_ROUTE;
-  protected readonly accountPath = computed(() => {
-    const context = this.state.context();
-    return context
-      ? [APPLICANT_ACCOUNT_ROUTE, ...applicantAccountPath(context.applicantAccountId, context.respondentAccountId)]
-      : [];
-  });
+  protected readonly applicantRoute = APPLICANT_ACCOUNT_ROUTE;
   protected readonly actions = computed(() => {
     const businessUnit = this.header()?.businessUnitId;
     const roles = this.global.userState()?.business_unit_users ?? [];
@@ -98,8 +93,7 @@ export class CasesAccountApplicantDetailsComponent {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const applicantAccountId = applicantRouteId(params.get('applicantAccountId'));
       if (applicantAccountId === null) return;
-      const respondentAccountId = applicantRouteId(params.get('respondentAccountId'));
-      this.state.open({ applicantAccountId, respondentAccountId }, this.note);
+      this.state.open(applicantAccountId, this.note);
     });
 
     afterNextRender(() => this.focus('applicant-account-heading'));

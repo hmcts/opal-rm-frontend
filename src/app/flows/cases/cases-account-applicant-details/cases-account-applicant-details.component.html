@@ -1,12 +1,12 @@
 <div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
   @let account = header();
-  @let context = state.context();
+  @let accountId = state.accountId();
   @if (note) {
     <h1 class="govuk-heading-l" id="applicant-account-heading" tabindex="-1">
       {{ account && actions() !== 'allowed' ? 'You do not have permission for this' : 'Add account note' }}
     </h1>
-    @if (context) {
-      <a class="govuk-link" [routerLink]="[...accountPath(), 'details']">
+    @if (accountId) {
+      <a class="govuk-link" [routerLink]="[applicantRoute, accountId, 'details']">
         {{ actions() === 'allowed' ? 'Cancel' : 'Go back' }}
       </a>
     }
@@ -74,11 +74,11 @@
           </h1>
         </ng-container>
         <ng-container pageHeaderButtons>
-          @if (actions() !== 'hidden' && context) {
+          @if (actions() !== 'hidden' && accountId) {
             <a
               class="govuk-button govuk-button--secondary"
               id="applicant-account-add-note"
-              [routerLink]="[...accountPath(), 'note', 'add']"
+              [routerLink]="[applicantRoute, accountId, 'note', 'add']"
               >Add account note</a
             >
           }

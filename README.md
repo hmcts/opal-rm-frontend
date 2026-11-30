@@ -253,7 +253,7 @@ The Applicant overview component spec runs the guarded Approved-tab and direct-e
 corepack yarn exec cypress run --browser chrome --component --spec cypress/component/accountDetails/applicant/ApplicantOverview.cy.ts
 ```
 
-The running application uses Maintenance Service. Live verification covers the Applicant response schemas, ambiguous relationship errors, comparable ETags, owning Business Unit permissions and funded payout data.
+The running application uses Maintenance Service. Live verification covers the Applicant response schemas, backend resolution of the linked Respondent, comparable ETags, owning Business Unit permissions and funded payout data.
 
 ## OpenAPI reference models
 

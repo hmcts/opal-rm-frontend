@@ -52,25 +52,22 @@ export class OpalMaintenanceService {
 
   private readApplicantAccount<T>(
     id: number,
-    respondentId: number | null,
     resource: 'header-summary' | 'at-a-glance',
-    isValid: (body: unknown, id: number, respondentId: number | null) => body is T,
+    isValid: (body: unknown, id: number) => body is T,
   ): Observable<ApplicantAccountRead<T>> {
-    const isId = (value: number) => Number.isSafeInteger(value) && value > 0;
-    if (!isId(id) || (respondentId !== null && !isId(respondentId))) {
-      throw new Error('Invalid applicant account context');
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('Invalid applicant account ID');
     }
     return this.http
       .get<unknown>(`/opal-maintenance-service/applicant-accounts/${id}/${resource}`, {
         observe: 'response',
-        params: respondentId === null ? undefined : { respondentAccountId: respondentId },
         cache: 'no-store',
         context: withHttpRetry({ retryCount: 1 }),
         transferCache: false,
       })
       .pipe(
         map(({ body, headers }) => {
-          if (!isValid(body, id, respondentId)) throw new Error('Invalid applicant account response');
+          if (!isValid(body, id)) throw new Error('Invalid applicant account response');
           return { body, etag: this.extractEtagVersion(headers) };
         }),
       );
@@ -190,18 +187,12 @@ export class OpalMaintenanceService {
   }
 
   /** Loads the account header and its unmodified HTTP version, with one eligible transport retry. */
-  public getApplicantAccountHeaderSummary(
-    id: number,
-    respondentId: number | null,
-  ): Observable<ApplicantAccountRead<ApplicantAccountHeaderSummary>> {
-    return this.readApplicantAccount(id, respondentId, 'header-summary', isApplicantAccountHeader);
+  public getApplicantAccountHeaderSummary(id: number): Observable<ApplicantAccountRead<ApplicantAccountHeaderSummary>> {
+    return this.readApplicantAccount(id, 'header-summary', isApplicantAccountHeader);
   }
 
-  public getApplicantAccountAtAGlance(
-    id: number,
-    respondentId: number | null,
-  ): Observable<ApplicantAccountRead<ApplicantAccountAtAGlance>> {
-    return this.readApplicantAccount(id, respondentId, 'at-a-glance', isApplicantAccountAtAGlance);
+  public getApplicantAccountAtAGlance(id: number): Observable<ApplicantAccountRead<ApplicantAccountAtAGlance>> {
+    return this.readApplicantAccount(id, 'at-a-glance', isApplicantAccountAtAGlance);
   }
 
   public getRespondentAccountHeaderSummary(

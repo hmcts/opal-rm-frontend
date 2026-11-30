@@ -20,7 +20,6 @@ import { createCasesDraftSummary } from 'src/app/flows/cases/cases-draft/mocks/c
 
 export const approvedPath = `/${CASES_DRAFT_ROUTING_PATHS.root}/${CASES_DRAFT_ROUTING_PATHS.children.tabs}#approved`;
 export const detailsPath = '/cases/account/applicant/11749/details';
-export const selectedAccountPath = '/cases/account/applicant/11749/respondent/11748';
 export const publishedApplicant = createCasesDraftSummary({
   casefile_status: 'PUBLISHED',
   casefile_snapshot: {

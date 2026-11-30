@@ -24,9 +24,7 @@ const applicantAccountGuard: CanActivateFn = async (route, state) => {
   if (server && enabled === undefined) return false;
   if (enabled !== true) return router.createUrlTree([PAGES_ROUTING_PATHS.children.accessDenied]);
 
-  const applicant = route.paramMap.get('applicantAccountId');
-  const respondent = route.paramMap.get('respondentAccountId');
-  if (!applicantRouteId(applicant) || (respondent !== null && !applicantRouteId(respondent))) {
+  if (!applicantRouteId(route.paramMap.get('applicantAccountId'))) {
     return router.createUrlTree([PAGES_ROUTING_PATHS.children.internalServerError]);
   }
 
@@ -59,6 +57,6 @@ export const casesAccountApplicantRoutes: Routes = [
     path: 'applicant/:applicantAccountId',
     canActivate: [authGuard, accountGuard],
     canActivateChild: [applicantAccountGuard],
-    children: [...applicantAccountPages, { path: 'respondent/:respondentAccountId', children: applicantAccountPages }],
+    children: applicantAccountPages,
   },
 ];

@@ -10,8 +10,8 @@ import {
 import { ApplicantAccountState } from './applicant-account-state';
 
 describe('Applicant account reads and freshness', () => {
-  const context = { applicantAccountId: header.applicantAccountId, respondentAccountId: header.respondentAccountId };
-  const root = `/opal-maintenance-service/applicant-accounts/${context.applicantAccountId}`;
+  const accountId = header.applicantAccountId;
+  const root = `/opal-maintenance-service/applicant-accounts/${accountId}`;
   let store: ApplicantAccountState;
   let http: HttpTestingController;
 
@@ -25,51 +25,37 @@ describe('Applicant account reads and freshness', () => {
 
   afterEach(() => http.verify());
 
-  function get(resource: string, respondentId: number | null = context.respondentAccountId) {
-    return http.expectOne(
-      (request) =>
-        request.url === root + '/' + resource &&
-        request.params.get('respondentAccountId') === (respondentId === null ? null : String(respondentId)),
-    );
+  function get(resource: string) {
+    return http.expectOne(root + '/' + resource);
   }
 
   function openStale() {
-    store.open(context);
+    store.open(accountId);
     get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
     get('at-a-glance').flush(summary, { headers: { ETag: '"v2"' } });
     expect(store.warning()).toBe(true);
   }
 
-  it.each([true, false])(
-    'retains only the first resolved pair when the other response disagrees (header first: %s)',
-    (headerFirst) => {
-      store.open({ ...context, respondentAccountId: null });
-      const headerRequest = get('header-summary', null);
-      const summaryRequest = get('at-a-glance', null);
-      if (headerFirst) {
-        headerRequest.flush(header, { headers: { ETag: '"v1"' } });
-        summaryRequest.flush({ ...summary, respondentAccountId: 900 }, { headers: { ETag: '"v2"' } });
-        expect(store.summary().error).not.toBeNull();
-      } else {
-        summaryRequest.flush(summary, { headers: { ETag: '"v2"' } });
-        headerRequest.flush({ ...header, respondentAccountId: 900 }, { headers: { ETag: '"v1"' } });
-        expect(store.header().error).not.toBeNull();
-      }
-      expect(store.context()).toEqual(context);
-      expect(store.warning()).toBe(false);
-    },
-  );
+  it('rejects a response for another Applicant without dropping the valid read', () => {
+    store.open(accountId);
+    get('header-summary').flush(header);
+    get('at-a-glance').flush({ ...summary, applicantAccountId: accountId + 1 });
+    expect(store.header().data?.body).toEqual(header);
+    expect(store.summary().error).not.toBeNull();
+  });
 
-  it('cancels both pending reads on a relationship change', () => {
-    store.open(context);
+  it('cancels both pending reads on an Applicant account change', () => {
+    store.open(accountId);
     const originalHeader = get('header-summary');
     const originalSummary = get('at-a-glance');
-    store.open({ ...context, respondentAccountId: 900 });
+    const nextAccountId = accountId + 1;
+    const nextRoot = '/opal-maintenance-service/applicant-accounts/' + nextAccountId;
+    store.open(nextAccountId);
     expect(originalHeader.cancelled).toBe(true);
     expect(originalSummary.cancelled).toBe(true);
-    get('header-summary', 900).flush({ ...header, respondentAccountId: 900 });
-    get('at-a-glance', 900).flush({ ...summary, respondentAccountId: 900 });
-    expect(store.header().data?.body.respondentAccountId).toBe(900);
+    http.expectOne(nextRoot + '/header-summary').flush({ ...header, applicantAccountId: nextAccountId });
+    http.expectOne(nextRoot + '/at-a-glance').flush({ ...summary, applicantAccountId: nextAccountId });
+    expect(store.header().data?.body.applicantAccountId).toBe(nextAccountId);
     expect(store.warning()).toBe(false);
   });
 
@@ -99,14 +85,14 @@ describe('Applicant account reads and freshness', () => {
     store.registerTab({ canRefresh: () => of(true), reload });
     store.refresh(false);
     get('header-summary').flush(header, { headers: { ETag: '"v3"' } });
-    expect(reload).toHaveBeenCalledWith(context);
+    expect(reload).toHaveBeenCalledWith(accountId);
     expect(store.confirmed()).toBe(false);
     tabRead.next('"v3"');
     tabRead.complete();
     expect(store.warning()).toBe(false);
     expect(store.confirmed()).toBe(true);
     store.dismissConfirmation();
-    store.observeTab(context, '"v3"');
+    store.observeTab(accountId, '"v3"');
     expect(store.warning()).toBe(false);
   });
 });

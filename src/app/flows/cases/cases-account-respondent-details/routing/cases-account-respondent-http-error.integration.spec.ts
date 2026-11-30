@@ -17,7 +17,7 @@ import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { casesAccountRespondentRoutes } from './cases-account-respondent.routes';
+import { casesAccountDetailsRoutes } from '../../cases-account-details/routing/cases-account-details.routes';
 
 @Component({ selector: 'app-test-respondent-permission-denied', template: '<h1>Permission denied</h1>' })
 class PermissionDeniedPage {}
@@ -33,7 +33,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       providers: [
         provideLocationMocks(),
         provideRouter(
-          [...casesAccountRespondentRoutes, { path: 'error/permission-denied', loadComponent: loadError }],
+          [...casesAccountDetailsRoutes, { path: 'error/permission-denied', loadComponent: loadError }],
           withRouterConfig({ canceledNavigationResolution: 'computed' }),
         ),
         provideHttpClient(withInterceptors([httpErrorInterceptor, contentDigestInterceptor, httpRetryInterceptor])),

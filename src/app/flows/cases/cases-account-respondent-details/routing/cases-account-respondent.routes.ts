@@ -1,9 +1,7 @@
 import { Routes } from '@angular/router';
-import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
 import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
-import { CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS } from './constants/cases-account-respondent-routing-paths.constant';
 import { respondentAccountDetailsGuard } from './respondent-account-details.guard';
 
 const loadPlaceholder = () =>
@@ -13,10 +11,9 @@ const loadPlaceholder = () =>
 
 export const casesAccountRespondentRoutes: Routes = [
   {
-    path: `${CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS.root}/:respondentAccountId`,
+    path: 'respondent/:respondentAccountId',
     canActivate: [authGuard, accountGuard, respondentAccountDetailsGuard],
     canActivateChild: [respondentAccountDetailsGuard],
-    data: { ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, sectionKey: 'cases' },
     children: [
       {
         path: 'details',

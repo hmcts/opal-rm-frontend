@@ -48,7 +48,7 @@ describe('mapCasesDraftRows', () => {
       validated_date: '2026-09-01T10:00:00Z',
       casefile_snapshot: {
         respondent_account: respondentAccount,
-        applicant_account: { account_number: null },
+        applicant_account: { account_id: 654, account_number: '000654A' },
         minor_creditor_accounts: [
           { account_number: 'M10' },
           { account_number: ' ' },
@@ -65,7 +65,8 @@ describe('mapCasesDraftRows', () => {
     expect(rows[0]).toMatchObject({
       respondentAccount: '000123A',
       respondentAccountId: 987,
-      applicantAccount: null,
+      applicantAccount: '000654A',
+      applicantAccountId: 654,
       submittedByName: null,
       minorCreditorAccounts: ['M10', 'M2', 'M10'],
       approved: '2026-09-01T10:00:00Z',
@@ -99,6 +100,7 @@ describe('mapCasesDraftRows', () => {
       applicant: null,
       respondentAccount: null,
       applicantAccount: null,
+      applicantAccountId: null,
       submittedByName: null,
       minorCreditorAccounts: [],
       created: summary.created_date,

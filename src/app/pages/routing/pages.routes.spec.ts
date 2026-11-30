@@ -1,4 +1,3 @@
-import { RESPONDENT_ACCOUNT_ROUTE } from '@app/flows/cases/cases-account-respondent-details/routing/cases-account-respondent-navigation';
 import {
   BUSINESS_UNIT_ID_RESOLVER,
   businessUnitRoutePermissionsGuard,
@@ -30,12 +29,19 @@ describe('page routes', () => {
       useFactory: expect.any(Function),
     });
   });
-  it('hides primary navigation for the Respondent account parent and all of its children', () => {
-    const route = routing.find(
-      (candidate) => candidate.path === RESPONDENT_ACCOUNT_ROUTE.slice(1) + '/:respondentAccountId',
-    );
+  it('hides primary navigation for both Account Details branches', () => {
+    const route = routing.find((candidate) => candidate.path === 'cases/account');
     expect(route?.data).toEqual({ ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, sectionKey: 'cases' });
-    expect(route?.children?.map(({ path }) => path)).toEqual([
+    const respondent = route?.children?.find(({ path }) => path === 'respondent/:respondentAccountId');
+    const applicant = route?.children?.find(({ path }) => path === 'applicant/:applicantAccountId');
+    const selectedCase = applicant?.children?.find(({ path }) => path === 'respondent/:respondentAccountId');
+    expect(applicant?.children?.map(({ path }) => path)).toEqual([
+      'details',
+      'note/add',
+      'respondent/:respondentAccountId',
+    ]);
+    expect(selectedCase?.children?.map(({ path }) => path)).toEqual(['details', 'note/add']);
+    expect(respondent?.children?.map(({ path }) => path)).toEqual([
       'details',
       'note/add',
       'case-type/change',

@@ -660,6 +660,7 @@ describe('all-rejected rendered table', () => {
         respondentAccount: null,
         respondentAccountId: null,
         applicantAccount: null,
+        applicantAccountId: null,
         minorCreditorAccounts: [],
       }),
     );

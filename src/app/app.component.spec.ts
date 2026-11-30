@@ -631,6 +631,8 @@ describe('AppComponent - browser', () => {
     ['/cases/account/respondent/11748/note/add', true],
     ['/cases/account/respondent/11748/case-type/change', true],
     ['/cases/account/respondent/11748/comment/change', true],
+    ['/cases/account/applicant/11749/details?respondentAccountId=11748#applicant', true],
+    ['/cases/account/applicant/11749/note/add', true],
     ['/cases/account/respondents/11748/details', false],
     ['/cases/draft/create-and-manage/tabs#approved', false],
   ] as const)('sets primary navigation on the initial render for %s', (url, hidden) => {

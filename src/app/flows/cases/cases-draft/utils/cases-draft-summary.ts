@@ -8,6 +8,10 @@ function populated(value: string | null | undefined): string | null {
   return typeof value === 'string' && value.trim() ? value : null;
 }
 
+function accountId(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
 export function mapCasesDraftRows(
   summaries: readonly IOpalMaintenanceDraftCasefileSummary[],
   tab: CasesDraftTab,
@@ -18,7 +22,6 @@ export function mapCasesDraftRows(
     .filter(({ casefile_status }) => statuses.has(casefile_status))
     .map((summary) => {
       const snapshot = summary.casefile_snapshot;
-      const respondentAccountId = snapshot.respondent_account?.account_id;
       return {
         id: summary.draft_casefile_id,
         respondent: populated(snapshot.respondent_account?.respondent_name),
@@ -29,12 +32,8 @@ export function mapCasesDraftRows(
         statusDate: summary.casefile_status_date,
         approved: summary.validated_date ?? null,
         respondentAccount: populated(snapshot.respondent_account?.account_number),
-        respondentAccountId:
-          typeof respondentAccountId === 'number' &&
-          Number.isSafeInteger(respondentAccountId) &&
-          respondentAccountId > 0
-            ? respondentAccountId
-            : null,
+        respondentAccountId: accountId(snapshot.respondent_account?.account_id),
+        applicantAccountId: accountId(snapshot.applicant_account?.account_id),
         applicantAccount: populated(snapshot.applicant_account?.account_number),
         minorCreditorAccounts: (snapshot.minor_creditor_accounts ?? [])
           .map(({ account_number }) => populated(account_number))

@@ -18,7 +18,6 @@ import {
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import { RESPONDENT_ACCOUNT_ROUTE } from './cases-account-respondent-navigation';
 import { respondentAccountDetailsGuard } from './respondent-account-details.guard';
 
 @Component({ selector: 'app-test-respondent-access-denied', template: 'Access denied' })
@@ -51,7 +50,7 @@ describe('Respondent account routes', () => {
     getHeader.mockClear();
     getSummary.mockClear();
 
-    const account = routing.find((route) => route.path === RESPONDENT_ACCOUNT_ROUTE.slice(1) + '/:respondentAccountId');
+    const account = routing.find((route) => route.path === 'cases/account');
     const error = commonRouting.find((route) => route.path === 'error/internal-server')!;
     TestBed.configureTestingModule({
       providers: [

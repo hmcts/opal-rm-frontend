@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { applicantAccountPath } from '../../cases-account-applicant-details/applicant-route-context';
+import { APPLICANT_ACCOUNT_ROUTE } from '../../cases-account-details/routing/cases-account-details-root.constant';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import {
   RESPONDENT_ACCOUNT_DETAILS_FLAG,
@@ -82,6 +84,14 @@ export class CasesDraftTableComponent extends AbstractSortableTablePaginationCom
         ...row,
         respondentAccountLink:
           row.respondentAccountId === null ? null : [RESPONDENT_ACCOUNT_ROUTE, row.respondentAccountId, 'details'],
+        applicantAccountLink:
+          row.applicantAccountId === null
+            ? null
+            : [
+                APPLICANT_ACCOUNT_ROUTE,
+                ...applicantAccountPath(row.applicantAccountId, row.respondentAccountId),
+                'details',
+              ],
         detailHref: this.router.serializeUrl(
           this.allRejected()
             ? this.navigation.allRejectedPlaceholderUrl('amendment', row.id)

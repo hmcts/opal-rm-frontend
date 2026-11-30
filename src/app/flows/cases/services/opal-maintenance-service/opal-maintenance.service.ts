@@ -1,3 +1,12 @@
+import type {
+  ApplicantAccountHeaderSummary,
+  ApplicantAccountAtAGlance,
+  ApplicantAccountRead,
+} from './interfaces/opal-maintenance-applicant-account.interface';
+import {
+  isApplicantAccountHeader,
+  isApplicantAccountAtAGlance,
+} from './utils/opal-maintenance-applicant-account-response';
 import type { IOpalMaintenanceDraftCasefileReplaceRequest } from './interfaces/opal-maintenance-draft-casefile-replace-request.interface';
 import type { IOpalMaintenanceDraftCasefilePatchRequest } from './interfaces/opal-maintenance-draft-casefile-patch-request.interface';
 import { decodeDraftCasefileDetail } from './utils/opal-maintenance-draft-casefile-detail';
@@ -40,6 +49,32 @@ export class OpalMaintenanceService {
     string,
     Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>
   >();
+
+  private readApplicantAccount<T>(
+    id: number,
+    respondentId: number | null,
+    resource: 'header-summary' | 'at-a-glance',
+    isValid: (body: unknown, id: number, respondentId: number | null) => body is T,
+  ): Observable<ApplicantAccountRead<T>> {
+    const isId = (value: number) => Number.isSafeInteger(value) && value > 0;
+    if (!isId(id) || (respondentId !== null && !isId(respondentId))) {
+      throw new Error('Invalid applicant account context');
+    }
+    return this.http
+      .get<unknown>(`/opal-maintenance-service/applicant-accounts/${id}/${resource}`, {
+        observe: 'response',
+        params: respondentId === null ? undefined : { respondentAccountId: respondentId },
+        cache: 'no-store',
+        context: withHttpRetry({ retryCount: 1 }),
+        transferCache: false,
+      })
+      .pipe(
+        map(({ body, headers }) => {
+          if (!isValid(body, id, respondentId)) throw new Error('Invalid applicant account response');
+          return { body, etag: this.extractEtagVersion(headers) };
+        }),
+      );
+  }
 
   /** Preserves the provider's opaque version for subsequent If-Match requests. */
   private extractEtagVersion(headers: HttpResponse<unknown>['headers']): string | null {
@@ -155,6 +190,20 @@ export class OpalMaintenanceService {
   }
 
   /** Loads the account header and its unmodified HTTP version, with one eligible transport retry. */
+  public getApplicantAccountHeaderSummary(
+    id: number,
+    respondentId: number | null,
+  ): Observable<ApplicantAccountRead<ApplicantAccountHeaderSummary>> {
+    return this.readApplicantAccount(id, respondentId, 'header-summary', isApplicantAccountHeader);
+  }
+
+  public getApplicantAccountAtAGlance(
+    id: number,
+    respondentId: number | null,
+  ): Observable<ApplicantAccountRead<ApplicantAccountAtAGlance>> {
+    return this.readApplicantAccount(id, respondentId, 'at-a-glance', isApplicantAccountAtAGlance);
+  }
+
   public getRespondentAccountHeaderSummary(
     respondentAccountId: number,
   ): Observable<RespondentAccountRead<RespondentAccountHeaderSummary>> {

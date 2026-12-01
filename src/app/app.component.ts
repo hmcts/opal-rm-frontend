@@ -8,6 +8,7 @@ import {
   NavigationCancel,
   NavigationEnd,
   NavigationError,
+  ResolveStart,
   Router,
   RouterOutlet,
   RoutesRecognized,
@@ -42,7 +43,7 @@ import { getAccessiblePrimaryNavigationItems } from './pages/dashboard/utils/das
 import { NAVIGATION_BAR_CONFIGURATION } from './constants/navigation-bar-configuration.constant';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DASHBOARD_PAGE_DEFAULT_TAB } from './pages/dashboard/constants/dashboard-config-default-tab.constant';
-import { HIDE_PRIMARY_NAV_ROUTE_DATA_KEY } from './constants/route-data.constant';
+import { APPLICANT_OVERVIEW_ROUTE_DATA_KEY, HIDE_PRIMARY_NAV_ROUTE_DATA_KEY } from './constants/route-data.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from './flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 
 @Component({
@@ -76,10 +77,11 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly navigationEnd$ = this.router.events.pipe(
     filter((event): event is NavigationEnd => event instanceof NavigationEnd),
   );
-  private readonly primaryNavigationRouteEvents$ = this.router.events.pipe(
+  private readonly routeEvents$ = this.router.events.pipe(
     filter(
-      (event): event is RoutesRecognized | NavigationEnd | NavigationCancel | NavigationError =>
+      (event): event is RoutesRecognized | ResolveStart | NavigationEnd | NavigationCancel | NavigationError =>
         event instanceof RoutesRecognized ||
+        event instanceof ResolveStart ||
         event instanceof NavigationEnd ||
         event instanceof NavigationCancel ||
         event instanceof NavigationError,
@@ -95,6 +97,14 @@ export class AppComponent implements OnInit, OnDestroy {
 
   protected readonly headerLinks = HEADER_LINKS;
   protected readonly footerLinks = FOOTER_LINKS;
+
+  protected readonly applicantOverviewLoading = toSignal(
+    this.routeEvents$.pipe(
+      filter((event) => !(event instanceof RoutesRecognized)),
+      map((event) => event instanceof ResolveStart && this.isApplicantOverview(event.state.root)),
+    ),
+    { initialValue: false },
+  );
 
   public dateService = inject(DateService);
   public minutesRemaining$!: Observable<number>;
@@ -115,7 +125,12 @@ export class AppComponent implements OnInit, OnDestroy {
     ),
   );
   public readonly primaryNavigationHidden = toSignal(
-    this.primaryNavigationRouteEvents$.pipe(map((event) => this.getPrimaryNavigationHiddenFromRouterEvent(event))),
+    this.routeEvents$.pipe(
+      filter((event) => !(event instanceof ResolveStart)),
+      // Keep the active page navigation visible during Applicant preload.
+      filter((event) => !(event instanceof RoutesRecognized && this.isApplicantOverview(event.state.root))),
+      map((event) => this.getPrimaryNavigationHiddenFromRouterEvent(event)),
+    ),
     {
       initialValue: this.getInitialPrimaryNavigationHidden(),
     },
@@ -266,6 +281,13 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     return snapshot.children.some((child) => this.isPrimaryNavigationHidden(child));
+  }
+
+  private isApplicantOverview(snapshot: ActivatedRouteSnapshot): boolean {
+    return (
+      snapshot.data[APPLICANT_OVERVIEW_ROUTE_DATA_KEY] === true ||
+      snapshot.children.some((child) => this.isApplicantOverview(child))
+    );
   }
 
   /**

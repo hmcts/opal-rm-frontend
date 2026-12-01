@@ -1,4 +1,4 @@
-<div class="govuk-grid-column-full" [appAccountDetailsUnavailable]="state.unavailable">
+<div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
   <app-respondent-account-header
     [header]="loadedHeader()"
     [showActions]="showActions()"
@@ -41,7 +41,13 @@
   </ng-template>
   <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="headerError()" />
   <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="summaryError()" />
-  <app-account-details-loading idPrefix="respondent-account" [loading]="loading()" />
+  <opal-lib-custom-deferred-live-region-announcement
+    id="respondent-account-loading"
+    [message]="loading() ? 'Loading account details' : ''"
+  />
+  @if (loading()) {
+    <p class="govuk-body" aria-hidden="true">Loading account details</p>
+  }
   <opal-lib-moj-sub-navigation subNavId="respondent-account-tabs">
     @for (item of tabs; track item.key) {
       <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="tab() === item.key">

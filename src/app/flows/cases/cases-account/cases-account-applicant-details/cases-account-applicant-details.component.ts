@@ -25,13 +25,13 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
-import { AccountDetailsUnavailableDirective } from '../directives/account-details-unavailable.directive';
-import { AccountDetailsLoadingComponent } from '../components/account-details-loading/account-details-loading.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
+import { protectAccountDetailsLinks } from '../utils/protect-account-details-links';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
 import { ApplicantAccountHeaderComponent } from './components/applicant-account-header/applicant-account-header.component';
 import { ApplicantAccountDetailsStore } from './stores/applicant-account-details.store';
+import type { ResolvedApplicantAccount } from './routing/applicant-account-details.resolver';
 import { applicantRouteId } from './routing/applicant-route-context';
 
 @Component({
@@ -44,8 +44,6 @@ import { applicantRouteId } from './routing/applicant-route-context';
     ApplicantAccountAtAGlanceComponent,
     ApplicantAccountHeaderComponent,
     AccountDetailsFreshnessComponent,
-    AccountDetailsLoadingComponent,
-    AccountDetailsUnavailableDirective,
     MojAlertComponent,
     MojAlertContentComponent,
     MojAlertHeadingComponent,
@@ -89,12 +87,18 @@ export class CasesAccountApplicantDetailsComponent {
   protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');
 
   constructor() {
-    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      const applicantAccountId = applicantRouteId(params.get('applicantAccountId'));
-      if (applicantAccountId === null) return;
-      this.focusIntent.set(null);
-      this.state.open(applicantAccountId, this.note);
-    });
+    protectAccountDetailsLinks(this.state.unavailable);
+    if (this.note) {
+      this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+        const accountId = applicantRouteId(params.get('applicantAccountId'));
+        if (accountId !== null) this.state.openNote(accountId);
+      });
+    } else {
+      this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
+        this.focusIntent.set(null);
+        this.state.initialise(data['applicant'] as ResolvedApplicantAccount);
+      });
+    }
 
     afterNextRender(() => this.focus('applicant-account-heading'));
     effect(() => {

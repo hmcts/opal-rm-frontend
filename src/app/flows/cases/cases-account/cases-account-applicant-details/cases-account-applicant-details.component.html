@@ -1,4 +1,4 @@
-<div class="govuk-grid-column-full" [appAccountDetailsUnavailable]="state.unavailable">
+<div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
   @let account = header();
   @let accountId = state.accountId();
   @if (note) {
@@ -66,7 +66,13 @@
       [ngTemplateOutletContext]="{ $implicit: state.summary().error, kind: 'summary', label: 'At a glance' }"
     />
   }
-  <app-account-details-loading idPrefix="applicant-account" [loading]="state.busy()" />
+  <opal-lib-custom-deferred-live-region-announcement
+    id="applicant-account-loading"
+    [message]="state.busy() ? 'Loading account details' : ''"
+  />
+  @if (state.busy()) {
+    <p class="govuk-body" aria-hidden="true">Loading account details</p>
+  }
   @if (!note) {
     <opal-lib-moj-sub-navigation subNavId="applicant-account-tabs">
       <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!applicantTab()">

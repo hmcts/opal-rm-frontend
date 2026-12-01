@@ -21,6 +21,7 @@ import type {
   ApplicantAccountRead,
 } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { ResolvedApplicantAccount } from '../routing/applicant-account-details.resolver';
 import { AccountDetailsReadService, type AccountDetailsReadError } from '../../services/account-details-read.service';
 import {
   comparableAccountTag,
@@ -141,17 +142,25 @@ export const ApplicantAccountDetailsStore = signalStore(
     }
 
     return {
-      open(accountId: number, headerOnly = false): void {
-        if (store.accountId() === accountId) return;
-
+      initialise({ accountId, header, summary }: ResolvedApplicantAccount): void {
         cancelRequests.next();
-        patchState(store, { ...initialState, accountId, _tabRead: store._tabRead() });
-        const header = readHeader(accountId, true);
-        if (headerOnly) {
-          header.subscribe();
-        } else {
-          forkJoin([header, readSummary(accountId, true)]).subscribe();
-        }
+        const headerData = header.status === 'success' ? header.value : null;
+        const summaryData = summary.status === 'success' ? summary.value : null;
+        const baseline = comparableAccountTag(headerData?.etag ?? null);
+        patchState(store, {
+          ...initialState,
+          accountId,
+          _tabRead: store._tabRead(),
+          header: { ...emptyRead, data: headerData, error: header.status === 'failed' ? header.error : null },
+          summary: { ...emptyRead, data: summaryData, error: summary.status === 'failed' ? summary.error : null },
+          _freshness: observeAccountTag({ ...initialState._freshness, baseline }, summaryData?.etag ?? null),
+        });
+      },
+
+      openNote(accountId: number): void {
+        cancelRequests.next();
+        patchState(store, { ...initialState, accountId });
+        readHeader(accountId, true).subscribe();
       },
 
       registerTab(read: ApplicantTabRead): () => void {

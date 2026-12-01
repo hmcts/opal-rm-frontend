@@ -1,0 +1,38 @@
+@if (warning()) {
+  <opal-lib-moj-alert
+    [id]="idPrefix() + '-freshness-warning'"
+    type="warning"
+    ariaLabel="Some information on this page may be out of date."
+  >
+    <opal-lib-moj-alert-icon icon type="warning" />
+    <opal-lib-moj-alert-content content>
+      <opal-lib-moj-alert-content-text
+        >Some information on this page may be out of date.</opal-lib-moj-alert-content-text
+      >
+      <button
+        type="button"
+        class="govuk-button govuk-button--secondary"
+        [id]="idPrefix() + '-refresh'"
+        [attr.aria-disabled]="refreshDisabled() ? 'true' : null"
+        (click)="refresh.emit()"
+      >
+        Refresh
+      </button>
+    </opal-lib-moj-alert-content>
+  </opal-lib-moj-alert>
+}
+@if (confirmed()) {
+  <opal-lib-moj-alert
+    [id]="idPrefix() + '-freshness-confirmation'"
+    tabindex="-1"
+    type="success"
+    ariaLabel="Information is up to date"
+    [showDismiss]="true"
+    (dismissed)="dismissConfirmation.emit()"
+  >
+    <opal-lib-moj-alert-icon icon type="success" />
+    <opal-lib-moj-alert-content content>
+      <opal-lib-moj-alert-content-text>Information is up to date</opal-lib-moj-alert-content-text>
+    </opal-lib-moj-alert-content>
+  </opal-lib-moj-alert>
+}

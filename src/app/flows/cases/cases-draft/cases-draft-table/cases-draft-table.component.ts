@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { APPLICANT_ACCOUNT_ROUTE } from '../../cases-account-details/routing/cases-account-details-root.constant';
+import { APPLICANT_ACCOUNT_ROUTE } from '../../cases-account/routing/cases-account-details-root.constant';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import {
   RESPONDENT_ACCOUNT_DETAILS_FLAG,
   RESPONDENT_ACCOUNT_ROUTE,
-} from '@app/flows/cases/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from '@app/flows/cases/cases-account/respondent/routing/cases-account-respondent-navigation';
 import {
   MojSortableTableComponent,
   MojSortableTableHeaderComponent,

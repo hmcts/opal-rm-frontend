@@ -179,13 +179,16 @@ describe('Applicant account overview', () => {
     },
   );
 
-  it('AC3. offers Go back when maintenance is allowed only elsewhere', { tags: buildTags() }, () => {
+  it('AC3. returns to the originating Applicant tab after note permission denial', { tags: buildTags() }, () => {
     interceptReads();
-    setupApplicantOverview(detailsPath, true, 45);
+    setupApplicantOverview(detailsPath + '#applicant', true, 45);
     cy.get('#applicant-account-add-note').click();
     cy.contains('h1', 'You do not have permission for this');
-    cy.contains('a', 'Go back').click();
-    cy.contains('h2', 'Respondent');
+    cy.contains('a', 'Go back')
+      .should('have.attr', 'href', detailsPath + '#applicant')
+      .click();
+    route().should('eq', detailsPath + '#applicant');
+    cy.contains('a', /^Applicant$/).should('have.attr', 'aria-current', 'page');
   });
 
   it('AC3. hides Add account note when maintenance is absent in all units', { tags: buildTags() }, () => {
@@ -214,7 +217,36 @@ describe('Applicant account overview', () => {
     cy.wait(['@header', '@summary', '@header', '@summary']);
     cy.get('#applicant-account-freshness-confirmation').should('contain.text', 'Information is up to date');
     cy.get('#applicant-account-freshness-warning').should('not.exist');
+    cy.focused().should('have.id', 'applicant-account-freshness-confirmation');
     cy.get('#applicant-account-freshness-confirmation button').click();
     cy.get('#applicant-account-freshness-confirmation').should('not.exist');
+  });
+
+  it('AC5, AC9. preserves focus moved to another control during Refresh', { tags: buildTags() }, () => {
+    let headers = 0;
+    let summaries = 0;
+    let completeRefresh: (() => void) | undefined;
+    cy.intercept({ pathname: root + '/header-summary' }, (request) => {
+      request.reply(ok(header, ++headers === 1 ? '"initial-header"' : '"refreshed"'));
+    });
+    cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
+      if (++summaries === 1) {
+        request.reply(ok(summary, '"initial-summary"'));
+        return;
+      }
+      return new Cypress.Promise<void>((resolve) => {
+        completeRefresh = () => {
+          request.reply(ok(summary, '"refreshed"'));
+          resolve();
+        };
+      });
+    });
+    setupApplicantOverview();
+    cy.get('#applicant-account-refresh').click().should('have.attr', 'aria-disabled', 'true');
+    cy.get('#applicant-account-add-note').focus();
+    cy.wrap(null).should(() => expect(completeRefresh, 'pending summary response').to.be.a('function'));
+    cy.then(() => completeRefresh!());
+    cy.get('#applicant-account-freshness-confirmation').should('be.visible');
+    cy.focused().should('have.id', 'applicant-account-add-note');
   });
 });

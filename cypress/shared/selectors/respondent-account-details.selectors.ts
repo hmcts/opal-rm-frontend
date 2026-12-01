@@ -1,4 +1,4 @@
-import type { RespondentAccountTab } from 'src/app/flows/cases/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+import type { RespondentAccountTab } from 'src/app/flows/cases/cases-account/respondent/routing/cases-account-respondent-navigation';
 
 export const RespondentAccountDetailsSelectors = {
   header: '#respondent-account-header',

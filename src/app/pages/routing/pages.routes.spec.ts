@@ -29,12 +29,18 @@ describe('page routes', () => {
       useFactory: expect.any(Function),
     });
   });
-  it('hides primary navigation for both Account Details branches', () => {
+  it('keeps primary navigation on Applicant Details and hides it for Respondent and Applicant notes', () => {
     const route = routing.find((candidate) => candidate.path === 'cases/account');
-    expect(route?.data).toEqual({ ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, sectionKey: 'cases' });
+    expect(route?.data).toEqual({ sectionKey: 'cases' });
     const respondent = route?.children?.find(({ path }) => path === 'respondent/:respondentAccountId');
     const applicant = route?.children?.find(({ path }) => path === 'applicant/:applicantAccountId');
+    expect(applicant?.data?.['hidePrimaryNav']).toBeUndefined();
     expect(applicant?.children?.map(({ path }) => path)).toEqual(['details', 'note/add']);
+    expect(applicant?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();
+    expect(applicant?.children?.find(({ path }) => path === 'note/add')?.data).toMatchObject(
+      PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+    );
+    expect(respondent?.data).toEqual(PRIMARY_NAV_HIDDEN_ROUTE_DATA);
     expect(respondent?.children?.map(({ path }) => path)).toEqual([
       'details',
       'note/add',

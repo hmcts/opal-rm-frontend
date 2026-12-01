@@ -1,7 +1,7 @@
-import { APPLICANT_OVERVIEW_ROUTE_DATA_KEY } from '@app/constants/route-data.constant';
 import { isPlatformServer } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { type CanActivateFn, Router, type Routes } from '@angular/router';
+import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
 import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { resolveFeatureFlagGuard } from '@hmcts/opal-frontend-common/guards/feature-flag';
@@ -44,14 +44,14 @@ const applicantAccountPages: Routes = [
   {
     path: 'details',
     loadComponent: loadApplicant,
-    data: { title: 'Applicant account details', [APPLICANT_OVERVIEW_ROUTE_DATA_KEY]: true },
+    data: { title: 'Applicant account details' },
     providers: [AccountDetailsReadService],
     resolve: { title: TitleResolver, applicant: applicantAccountDetailsResolver },
   },
   {
     path: 'note/add',
     loadComponent: loadApplicant,
-    data: { title: 'Add account note', note: true },
+    data: { ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, title: 'Add account note', note: true },
     resolve: { title: TitleResolver },
   },
 ];

@@ -7,8 +7,10 @@ import {
   DestroyRef,
   DOCUMENT,
   effect,
+  ElementRef,
   inject,
   Injector,
+  Renderer2,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -33,7 +35,6 @@ import {
   respondentAccountRouteId,
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
-import { protectAccountDetailsLinks } from '../utils/protect-account-details-links';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import {
   RespondentAccountDetailsStore,
@@ -101,8 +102,22 @@ export class CasesAccountRespondentDetailsComponent {
   }));
 
   constructor() {
-    protectAccountDetailsLinks(this.state.unavailable);
+    const host = inject(ElementRef<HTMLElement>).nativeElement;
+    const renderer = inject(Renderer2);
     afterNextRender(() => {
+      // An existing account link can still be clicked before the terminal state renders.
+      this.destroyRef.onDestroy(
+        renderer.listen(
+          host,
+          'click',
+          (event: MouseEvent) => {
+            if (!this.state.unavailable()) return;
+            event.preventDefault();
+            event.stopPropagation();
+          },
+          { capture: true },
+        ),
+      );
       this.document.getElementById(headingId)?.focus();
       this.route.parent?.paramMap
         .pipe(

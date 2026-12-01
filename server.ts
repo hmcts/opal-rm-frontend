@@ -1,9 +1,8 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 const domino = require('domino-ext');
-const fs = require('fs');
-const path = require('path');
 const distFolder = join(process.cwd(), 'dist/opal-rm-frontend/browser');
-const template = fs.readFileSync(path.join(distFolder, 'index.html')).toString();
+const template = readFileSync(join(distFolder, 'index.html'), 'utf8');
 
 const win = domino.createWindow(template.toString());
 
@@ -16,7 +15,6 @@ import 'zone.js/node';
 import { APP_BASE_HREF } from '@angular/common';
 import { CommonEngine } from '@angular/ssr/node';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
-import { existsSync } from 'node:fs';
 import { Logger } from '@hmcts/nodejs-logging';
 import config from 'config';
 import bootstrap from './src/main.server';
@@ -31,6 +29,7 @@ import {
 } from './server-setup';
 
 import { SessionConfiguration, SsoConfiguration } from '@hmcts/opal-frontend-common-node/interfaces';
+import { addDynatraceScript } from '@hmcts/opal-frontend-common-node/dynatrace';
 import { HealthCheck } from '@hmcts/opal-frontend-common-node/health';
 import { PropertiesVolume } from '@hmcts/opal-frontend-common-node/properties-volume';
 import { Routes } from '@hmcts/opal-frontend-common-node/routes';
@@ -56,6 +55,15 @@ const ssrLogger = Logger.getLogger('SSR');
 
 function app(): Express {
   const server = express();
+
+  const indexDocument = readFileSync(indexHtml, 'utf8');
+  const dynatraceDocument = addDynatraceScript(indexDocument, {
+    enabled: String(config.get('dynatrace.enabled')).toLowerCase() === 'true',
+    scriptUrl: config.get<string>('dynatrace.scriptUrl'),
+  });
+  // Passing a file path lets Angular use prerendered HTML before rendering the supplied document.
+  const renderDocument =
+    dynatraceDocument === indexDocument ? { documentFilePath: indexHtml } : { document: dynatraceDocument };
 
   const commonEngine = new CommonEngine({
     allowedHosts: [
@@ -128,7 +136,7 @@ function app(): Express {
 
       const html = await commonEngine.render({
         bootstrap,
-        documentFilePath: indexHtml,
+        ...renderDocument,
         url: `${protocol}://${headers.host}${originalUrl}`,
         publicPath: distFolder,
         providers: [

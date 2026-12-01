@@ -7,10 +7,8 @@ import {
   DestroyRef,
   DOCUMENT,
   effect,
-  ElementRef,
   inject,
   Injector,
-  Renderer2,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -25,6 +23,7 @@ import {
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { distinctUntilChanged, filter, map } from 'rxjs';
+import { AccountDetailsUnavailableDirective } from '../directives/account-details-unavailable.directive';
 import { AccountDetailsLoadingComponent } from '../components/account-details-loading/account-details-loading.component';
 import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
 import { RespondentAccountHeaderComponent } from './components/respondent-account-header/respondent-account-header.component';
@@ -55,6 +54,7 @@ const headingId = 'respondent-account-heading';
     MojAlertIconComponent,
     MojAlertTextComponent,
     AccountDetailsLoadingComponent,
+    AccountDetailsUnavailableDirective,
     RespondentAccountHeaderComponent,
     RespondentAccountAtAGlanceComponent,
   ],
@@ -102,22 +102,7 @@ export class CasesAccountRespondentDetailsComponent {
   }));
 
   constructor() {
-    const host = inject(ElementRef<HTMLElement>).nativeElement;
-    const renderer = inject(Renderer2);
     afterNextRender(() => {
-      // An existing account link can still be clicked before the terminal state renders.
-      this.destroyRef.onDestroy(
-        renderer.listen(
-          host,
-          'click',
-          (event: MouseEvent) => {
-            if (!this.state.unavailable()) return;
-            event.preventDefault();
-            event.stopPropagation();
-          },
-          { capture: true },
-        ),
-      );
       this.document.getElementById(headingId)?.focus();
       this.route.parent?.paramMap
         .pipe(

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -12,10 +12,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CustomPageHeaderComponent } from '@hmcts/opal-frontend-common/components/custom/custom-page-header';
-import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar';
-import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
-import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item/custom-summary-metric-bar-item-label';
 import {
   MojAlertComponent,
   MojAlertContentComponent,
@@ -23,37 +19,31 @@ import {
   MojAlertIconComponent,
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
-import { GovukTagComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-tag';
-import { MojBadgeComponent } from '@hmcts/opal-frontend-common/components/moj/moj-badge';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { AccountDetailsUnavailableDirective } from '../directives/account-details-unavailable.directive';
 import { AccountDetailsLoadingComponent } from '../components/account-details-loading/account-details-loading.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
-import { RESPONDENT_ACCOUNT_ROUTE } from '../respondent/routing/cases-account-respondent-navigation';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
-import type { ApplicantAccountName } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
+import { ApplicantAccountHeaderComponent } from './components/applicant-account-header/applicant-account-header.component';
 import { ApplicantAccountDetailsStore } from './stores/applicant-account-details.store';
 import { applicantRouteId } from './routing/applicant-route-context';
 
 @Component({
   selector: 'app-cases-account-applicant-details',
   imports: [
-    CurrencyPipe,
-    DatePipe,
     NgTemplateOutlet,
     RouterLink,
     MojSubNavigationComponent,
-    GovukTagComponent,
-    MojBadgeComponent,
+    ApplicantAccountAtAGlanceComponent,
+    ApplicantAccountHeaderComponent,
     AccountDetailsFreshnessComponent,
     AccountDetailsLoadingComponent,
-    CustomPageHeaderComponent,
-    CustomSummaryMetricBarComponent,
-    CustomSummaryMetricBarItemComponent,
-    CustomSummaryMetricBarItemLabelComponent,
+    AccountDetailsUnavailableDirective,
     MojAlertComponent,
     MojAlertContentComponent,
     MojAlertHeadingComponent,
@@ -77,7 +67,6 @@ export class CasesAccountApplicantDetailsComponent {
   protected readonly state = inject(ApplicantAccountDetailsStore);
   protected readonly note = this.route.snapshot.data['note'] === true;
   protected readonly applicantTab = computed(() => this.fragment() === 'applicant');
-  protected readonly noteNavigation = computed(() => ({ returnTab: this.applicantTab() ? 'applicant' : undefined }));
   protected readonly returnTab =
     ((this.navigation?.extras.info as { returnTab?: unknown } | undefined)?.returnTab ??
       this.navigation?.extras.state?.['returnTab']) === 'applicant'
@@ -85,14 +74,10 @@ export class CasesAccountApplicantDetailsComponent {
       : undefined;
   protected readonly header = computed(() => this.state.header().data?.body);
   protected readonly summary = computed(() => this.state.summary().data?.body);
-  protected readonly address = computed(
-    () => this.summary()?.applicant.address?.lines?.filter((line) => line.trim()) ?? [],
-  );
-  protected readonly respondentRoute = RESPONDENT_ACCOUNT_ROUTE;
   protected readonly applicantRoute = APPLICANT_ACCOUNT_ROUTE;
   protected readonly actions = computed(() => {
     const businessUnit = this.header()?.businessUnitId;
-    const roles = this.global.userState()?.business_unit_users ?? [];
+    const roles = this.global.userState().business_unit_users ?? [];
     const permission = PERMISSIONS['account-maintenance'];
     if (!businessUnit || !roles.length || !this.permissions.hasPermissionAccess(permission, roles)) return 'hidden';
     return this.permissions.hasBusinessUnitPermissionAccess(permission, businessUnit, roles) ? 'allowed' : 'denied';
@@ -137,11 +122,6 @@ export class CasesAccountApplicantDetailsComponent {
   private focus(id: string): void {
     this.document.getElementById(id)?.focus();
   }
-  protected name(value: ApplicantAccountName, organisation = false): string {
-    if (organisation) return value.organisationName ?? '';
-    return [value.title, value.forenames, value.surname?.toUpperCase()].filter(Boolean).join(' ');
-  }
-
   protected refresh(): void {
     if (this.state.busy() || (this.applicantTab() && !this.state.canRefreshTab())) return;
     this.focusIntent.set('refresh');

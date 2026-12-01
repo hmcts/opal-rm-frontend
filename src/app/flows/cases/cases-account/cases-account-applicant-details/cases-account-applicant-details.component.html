@@ -1,0 +1,89 @@
+<div class="govuk-grid-column-full" [appAccountDetailsUnavailable]="state.unavailable">
+  @let account = header();
+  @let accountId = state.accountId();
+  @if (note) {
+    <h1 class="govuk-heading-l" id="applicant-account-heading" tabindex="-1">
+      {{ account && actions() !== 'allowed' ? 'You do not have permission for this' : 'Add account note' }}
+    </h1>
+    @if (accountId) {
+      <a class="govuk-link" [routerLink]="[applicantRoute, accountId, 'details']" [fragment]="returnTab">
+        {{ actions() === 'allowed' ? 'Cancel' : 'Go back' }}
+      </a>
+    }
+  } @else {
+    <app-account-details-freshness
+      idPrefix="applicant-account"
+      [warning]="state.warning()"
+      [confirmed]="state.confirmed()"
+      [refreshDisabled]="state.busy() || (applicantTab() && !state.canRefreshTab())"
+      (refresh)="refresh()"
+      (dismissConfirmation)="dismiss()"
+    />
+    <app-applicant-account-header
+      [header]="account"
+      [showActions]="actions() !== 'hidden'"
+      [returnTab]="applicantTab() ? 'applicant' : undefined"
+    />
+  }
+
+  <ng-template #error let-failure let-kind="kind" let-label="label">
+    @if (failure) {
+      <opal-lib-moj-alert
+        type="error"
+        [ariaLabel]="label + '. ' + failure.title + (failure.operationId ? '. Error code: ' + failure.operationId : '')"
+      >
+        <opal-lib-moj-alert-icon icon type="error" />
+        <opal-lib-moj-alert-content content>
+          <opal-lib-moj-alert-content-heading>{{ failure.title }}</opal-lib-moj-alert-content-heading>
+          <opal-lib-moj-alert-content-text>{{ failure.message }}</opal-lib-moj-alert-content-text>
+          @if (failure.operationId) {
+            <opal-lib-moj-alert-content-text>Error code: {{ failure.operationId }}</opal-lib-moj-alert-content-text>
+          }
+          <button
+            type="button"
+            class="govuk-button govuk-button--secondary"
+            [id]="'applicant-account-retry-' + kind"
+            [attr.aria-label]="'Retry ' + label"
+            (click)="retry(kind)"
+          >
+            Retry
+          </button>
+        </opal-lib-moj-alert-content>
+      </opal-lib-moj-alert>
+    }
+  </ng-template>
+  <ng-container
+    [ngTemplateOutlet]="error"
+    [ngTemplateOutletContext]="{ $implicit: state.header().error, kind: 'header', label: 'Applicant account header' }"
+  />
+  @if (!note && !applicantTab()) {
+    <ng-container
+      [ngTemplateOutlet]="error"
+      [ngTemplateOutletContext]="{ $implicit: state.summary().error, kind: 'summary', label: 'At a glance' }"
+    />
+  }
+  <app-account-details-loading idPrefix="applicant-account" [loading]="state.busy()" />
+  @if (!note) {
+    <opal-lib-moj-sub-navigation subNavId="applicant-account-tabs">
+      <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!applicantTab()">
+        <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="applicantTab() ? null : 'page'"
+          >At a glance</a
+        >
+      </li>
+      <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="applicantTab()">
+        <a
+          class="moj-sub-navigation__link"
+          [routerLink]="[]"
+          fragment="applicant"
+          [attr.aria-current]="applicantTab() ? 'page' : null"
+          >Applicant</a
+        >
+      </li>
+    </opal-lib-moj-sub-navigation>
+    @if (!applicantTab()) {
+      @if (summary(); as overview) {
+        <app-applicant-account-at-a-glance [summary]="overview" />
+      }
+    }
+  }
+</div>

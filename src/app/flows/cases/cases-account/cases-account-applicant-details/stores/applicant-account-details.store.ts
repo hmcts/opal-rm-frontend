@@ -1,8 +1,9 @@
 import { computed, DestroyRef, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import {
-  defaultIfEmpty,
+  catchError,
   defer,
+  EMPTY,
   finalize,
   forkJoin,
   map,
@@ -176,19 +177,15 @@ export const ApplicantAccountDetailsStore = signalStore(
             take(1),
             switchMap((confirmed) => (confirmed ? forkJoin([readHeader(accountId, false), reloadTab()]) : of(null))),
             takeUntil(cancelRequests),
-            defaultIfEmpty(null),
+            catchError(() => EMPTY),
+            finalize(() => patchState(store, { _refreshing: false })),
           )
-          .subscribe({
-            next: (pair) => {
-              if (store.accountId() !== accountId) return;
-              patchState(store, { _refreshing: false });
-              if (!pair) return;
-              const tag = comparableAccountTag(pair[0]);
-              if (tag !== null && tag === comparableAccountTag(pair[1])) {
-                patchState(store, { _freshness: { baseline: tag, warning: false, confirmed: true } });
-              }
-            },
-            error: () => patchState(store, { _refreshing: false }),
+          .subscribe((pair) => {
+            if (!pair) return;
+            const tag = comparableAccountTag(pair[0]);
+            if (tag !== null && tag === comparableAccountTag(pair[1])) {
+              patchState(store, { _freshness: { baseline: tag, warning: false, confirmed: true } });
+            }
           });
       },
 

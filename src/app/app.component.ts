@@ -1,4 +1,7 @@
-import { CASES_ACCOUNT_DETAILS_ROOT } from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
+import {
+  APPLICANT_ACCOUNT_ROUTE,
+  CASES_ACCOUNT_DETAILS_ROOT,
+} from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from './flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { Component, NgZone, OnDestroy, OnInit, PLATFORM_ID, inject, DOCUMENT, computed } from '@angular/core';
 import { Observable, Subject, filter, from, map, of, startWith, takeUntil, takeWhile, tap, timer } from 'rxjs';
@@ -8,7 +11,6 @@ import {
   NavigationCancel,
   NavigationEnd,
   NavigationError,
-  ResolveStart,
   Router,
   RouterOutlet,
   RoutesRecognized,
@@ -43,7 +45,7 @@ import { getAccessiblePrimaryNavigationItems } from './pages/dashboard/utils/das
 import { NAVIGATION_BAR_CONFIGURATION } from './constants/navigation-bar-configuration.constant';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DASHBOARD_PAGE_DEFAULT_TAB } from './pages/dashboard/constants/dashboard-config-default-tab.constant';
-import { APPLICANT_OVERVIEW_ROUTE_DATA_KEY, HIDE_PRIMARY_NAV_ROUTE_DATA_KEY } from './constants/route-data.constant';
+import { HIDE_PRIMARY_NAV_ROUTE_DATA_KEY } from './constants/route-data.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from './flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 
 @Component({
@@ -77,11 +79,10 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly navigationEnd$ = this.router.events.pipe(
     filter((event): event is NavigationEnd => event instanceof NavigationEnd),
   );
-  private readonly routeEvents$ = this.router.events.pipe(
+  private readonly primaryNavigationRouteEvents$ = this.router.events.pipe(
     filter(
-      (event): event is RoutesRecognized | ResolveStart | NavigationEnd | NavigationCancel | NavigationError =>
+      (event): event is RoutesRecognized | NavigationEnd | NavigationCancel | NavigationError =>
         event instanceof RoutesRecognized ||
-        event instanceof ResolveStart ||
         event instanceof NavigationEnd ||
         event instanceof NavigationCancel ||
         event instanceof NavigationError,
@@ -97,14 +98,6 @@ export class AppComponent implements OnInit, OnDestroy {
 
   protected readonly headerLinks = HEADER_LINKS;
   protected readonly footerLinks = FOOTER_LINKS;
-
-  protected readonly applicantOverviewLoading = toSignal(
-    this.routeEvents$.pipe(
-      filter((event) => !(event instanceof RoutesRecognized)),
-      map((event) => event instanceof ResolveStart && this.isApplicantOverview(event.state.root)),
-    ),
-    { initialValue: false },
-  );
 
   public dateService = inject(DateService);
   public minutesRemaining$!: Observable<number>;
@@ -125,12 +118,7 @@ export class AppComponent implements OnInit, OnDestroy {
     ),
   );
   public readonly primaryNavigationHidden = toSignal(
-    this.routeEvents$.pipe(
-      filter((event) => !(event instanceof ResolveStart)),
-      // Keep the active page navigation visible during Applicant preload.
-      filter((event) => !(event instanceof RoutesRecognized && this.isApplicantOverview(event.state.root))),
-      map((event) => this.getPrimaryNavigationHiddenFromRouterEvent(event)),
-    ),
+    this.primaryNavigationRouteEvents$.pipe(map((event) => this.getPrimaryNavigationHiddenFromRouterEvent(event))),
     {
       initialValue: this.getInitialPrimaryNavigationHidden(),
     },
@@ -283,13 +271,6 @@ export class AppComponent implements OnInit, OnDestroy {
     return snapshot.children.some((child) => this.isPrimaryNavigationHidden(child));
   }
 
-  private isApplicantOverview(snapshot: ActivatedRouteSnapshot): boolean {
-    return (
-      snapshot.data[APPLICANT_OVERVIEW_ROUTE_DATA_KEY] === true ||
-      snapshot.children.some((child) => this.isApplicantOverview(child))
-    );
-  }
-
   /**
    * Uses route data as soon as Angular has a recognized or activated route tree during navigation.
    */
@@ -340,6 +321,14 @@ export class AppComponent implements OnInit, OnDestroy {
     const path = url.split('#')[0].split('?')[0];
     const journeyRoot = `/${CASES_CREATE_CASEFILE_ROUTING_PATHS.root}`;
     const accountJourneyRoot = `/${CASES_ACCOUNT_DETAILS_ROOT}`;
+    const respondentRoot = `${accountJourneyRoot}/respondent`;
+    const applicantNote =
+      path.startsWith(`${APPLICANT_ACCOUNT_ROUTE}/`) &&
+      path
+        .slice(APPLICANT_ACCOUNT_ROUTE.length + 1)
+        .split('/')
+        .slice(1)
+        .join('/') === 'note/add';
 
     const checkerRoot = `/${CASES_DRAFT_CHECKER_ROUTING_PATHS.root}`;
     const checkerShells = [
@@ -351,10 +340,9 @@ export class AppComponent implements OnInit, OnDestroy {
       path === journeyRoot ||
       path.startsWith(`${journeyRoot}/`) ||
       path === accountJourneyRoot ||
-      ['applicant', 'respondent'].some((type) => {
-        const branch = `${accountJourneyRoot}/${type}`;
-        return path === branch || path.startsWith(`${branch}/`);
-      }) ||
+      path === respondentRoot ||
+      path.startsWith(`${respondentRoot}/`) ||
+      applicantNote ||
       checkerShells.some((shell) => path.startsWith(`${checkerRoot}/${shell}/`))
     );
   }

@@ -244,7 +244,7 @@ describe('Applicant account navigation and display', () => {
     },
   );
 
-  it('finishes the permission-denied redirect when a tab is clicked before the terminal state renders', async () => {
+  it('removes stale tab links before another click can cancel the permission-denied redirect', async () => {
     let finishErrorLoad!: (component: typeof ErrorPage) => void;
     const errorPage = new Promise<typeof ErrorPage>((resolve) => {
       finishErrorLoad = resolve;
@@ -257,13 +257,17 @@ describe('Applicant account navigation and display', () => {
     const tab = page.querySelector<HTMLAnchorElement>('a[href$="#applicant"]')!;
 
     page.querySelector<HTMLButtonElement>('#applicant-account-refresh')!.click();
+    tab.focus();
+    expect(document.activeElement).toBe(tab);
     const pendingHeader = http.expectOne(root + '/header-summary');
     const navigation = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
     http.expectOne(root + '/at-a-glance').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
 
-    expect(tab.isConnected).toBe(true);
+    expect(tab.isConnected).toBe(false);
+    expect(page.querySelector('#applicant-account-tabs')).toBeNull();
     tab.click();
     harness.detectChanges();
+    expect(document.activeElement).toBe(document.body);
     finishErrorLoad(ErrorPage);
     await navigation;
 

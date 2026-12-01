@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   DOCUMENT,
@@ -12,6 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { watchState } from '@ngrx/signals';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import {
   MojAlertComponent,
@@ -26,7 +28,6 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
-import { protectAccountDetailsLinks } from '../utils/protect-account-details-links';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
 import { ApplicantAccountHeaderComponent } from './components/applicant-account-header/applicant-account-header.component';
@@ -61,6 +62,7 @@ export class CasesAccountApplicantDetailsComponent {
   private readonly permissions = inject(PermissionsService);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly focusIntent = signal<'refresh' | 'header' | 'summary' | null>(null);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
@@ -87,7 +89,6 @@ export class CasesAccountApplicantDetailsComponent {
   protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');
 
   constructor() {
-    protectAccountDetailsLinks(this.state.unavailable);
     if (this.note) {
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
         const accountId = applicantRouteId(params.get('applicantAccountId'));
@@ -100,7 +101,17 @@ export class CasesAccountApplicantDetailsComponent {
       });
     }
 
-    afterNextRender(() => this.focus('applicant-account-heading'));
+    afterNextRender(() => {
+      this.focus('applicant-account-heading');
+      watchState(
+        this.state,
+        ({ unavailable }) => {
+          // Remove stale links before another click can supersede the interceptor's redirect.
+          if (unavailable) this.changeDetector.detectChanges();
+        },
+        { injector: this.injector },
+      );
+    });
     effect(() => {
       const intent = this.focusIntent();
       if (!intent) return;

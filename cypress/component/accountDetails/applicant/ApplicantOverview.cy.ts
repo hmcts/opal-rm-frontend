@@ -74,14 +74,13 @@ describe('Applicant account overview', () => {
       setupApplicantOverview(approvedPath);
       cy.contains('a', header.accountNumber).click();
       cy.wait('@header').its('request.query').should('deep.equal', {});
-      cy.contains('[role="status"]', 'Loading Applicant account details').should('be.visible');
       cy.contains('h1', 'Create cases').should('be.visible');
       cy.get('#primaryNavigation').should('be.visible');
       cy.then(() => releaseSummary());
       cy.wait('@summary').its('request.query').should('deep.equal', {});
-      cy.contains('[role="status"]', 'Loading Applicant account details').should('not.exist');
       route().should('eq', detailsPath);
       cy.get('h1').should('contain.text', 'Ms Synthetic EXAMPLE');
+      cy.get('#primaryNavigation').should('be.visible');
       cy.contains('29 February 2000').should('contain.text', 'Age 24');
       cy.contains('1 Example Road');
       cy.contains('United Kingdom');
@@ -158,6 +157,7 @@ describe('Applicant account overview', () => {
     cy.wait('@header').its('request.query').should('deep.equal', {});
     cy.wait('@summary').its('request.query').should('deep.equal', {});
     cy.contains('h2', 'Respondent');
+    cy.get('#primaryNavigation').should('be.visible');
     cy.contains('a', /^Applicant$/).click();
     route().should('eq', detailsPath + '#applicant');
     cy.contains('a', 'At a glance').click();
@@ -204,6 +204,7 @@ describe('Applicant account overview', () => {
       cy.wait('@header');
       cy.wait('@header').its('request.query').should('deep.equal', {});
       cy.contains('h1', 'Add account note');
+      cy.get('#primaryNavigation').should('not.exist');
       cy.contains('a', 'Cancel').click();
       route().should('eq', detailsPath);
       cy.contains('h2', 'Respondent');

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
 import { AppComponent } from './app.component';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { NavigationEnd, ResolveStart, Router, RouterModule, provideRouter } from '@angular/router';
+import { NavigationEnd, Router, RouterModule, provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { DateTime } from 'luxon';
 import { By } from '@angular/platform-browser';
@@ -12,7 +12,7 @@ import {
   MojHeaderNavigationItemComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-header';
 import { MojPrimaryNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-primary-navigation';
-import { Observable, ReplaySubject, filter, firstValueFrom, of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { PLATFORM_ID } from '@angular/core';
 import { DateService } from '@hmcts/opal-frontend-common/services/date-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
@@ -27,7 +27,7 @@ import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSpyObj } from './testing/create-spy-obj.helper';
 import { Component } from '@angular/core';
-import { APPLICANT_OVERVIEW_ROUTE_DATA_KEY, PRIMARY_NAV_HIDDEN_ROUTE_DATA } from './constants/route-data.constant';
+import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from './constants/route-data.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from './flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 
 const mockTokenExpiry: ISessionTokenExpiry = SESSION_TOKEN_EXPIRY_MOCK;
@@ -436,51 +436,6 @@ describe('AppComponent - browser', () => {
     expect(hasPrimaryNavigation(fixture)).toBe(false);
   });
 
-  it.each([
-    { applicantOverview: true, cancel: false },
-    { applicantOverview: true, cancel: true },
-    { applicantOverview: false, cancel: false },
-  ])('shows loading only for the Applicant overview resolver (%j)', async ({ applicantOverview, cancel }) => {
-    globalStore.setAuthenticated(true);
-    globalStore.setFeatureFlags({ 'release-1c-rm-create-case-files': true });
-    globalStore.setUserState(createUserStateWithPermissions([21]));
-    const fixture = TestBed.createComponent(AppComponent);
-    const router = TestBed.inject(Router);
-    const resolved = new ReplaySubject<boolean>(1);
-    router.resetConfig([
-      ...testRoutes,
-      {
-        path: 'pending',
-        component: DummyDashboardRouteComponent,
-        data: { ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, [APPLICANT_OVERVIEW_ROUTE_DATA_KEY]: applicantOverview },
-        resolve: { details: () => resolved },
-      },
-    ]);
-    const status = () => fixture.nativeElement.querySelector('[role="status"]');
-    fixture.detectChanges();
-    await router.navigateByUrl('/dashboard/cases');
-    fixture.detectChanges();
-    expect(status().textContent.trim()).toBe('');
-    expect(hasPrimaryNavigation(fixture)).toBe(true);
-
-    const resolving = firstValueFrom(router.events.pipe(filter((event) => event instanceof ResolveStart)));
-    const navigation = router.navigateByUrl('/pending');
-    await resolving;
-    fixture.detectChanges();
-    expect(status().textContent.trim()).toBe(applicantOverview ? 'Loading Applicant account details' : '');
-    expect(hasPrimaryNavigation(fixture)).toBe(applicantOverview);
-
-    if (cancel) {
-      resolved.complete();
-    } else {
-      resolved.next(true);
-    }
-    expect(await navigation).toBe(!cancel);
-    fixture.detectChanges();
-    expect(status().textContent.trim()).toBe('');
-    expect(hasPrimaryNavigation(fixture)).toBe(cancel);
-  });
-
   it('should hide primary navigation throughout Create Casefile and restore it after leaving', async () => {
     globalStore.setAuthenticated(true);
     globalStore.setFeatureFlags({ 'release-1c-rm-create-case-files': true });
@@ -676,7 +631,8 @@ describe('AppComponent - browser', () => {
     ['/cases/account/respondent/11748/note/add', true],
     ['/cases/account/respondent/11748/case-type/change', true],
     ['/cases/account/respondent/11748/comment/change', true],
-    ['/cases/account/applicant/11749/details?respondentAccountId=11748#applicant', true],
+    ['/cases/account/applicant/11749/details', false],
+    ['/cases/account/applicant/11749/details?source=test#applicant', false],
     ['/cases/account/applicant/11749/note/add', true],
     ['/cases/account/respondents/11748/details', false],
     ['/cases/draft/create-and-manage/tabs#approved', false],

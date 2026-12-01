@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
+import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
+import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { CasesDraftTableComponent } from './cases-draft-table.component';
@@ -14,16 +16,18 @@ import type { CasesDraftTab, CasesDraftCheckerTab } from '../types/cases-draft-t
 
 describe('CasesDraftTableComponent rendered table', () => {
   const featureFlags = signal<Record<string, boolean>>({});
+  const userState = signal<typeof OPAL_USER_STATE_MOCK | null>(null);
 
   beforeEach(() => {
     featureFlags.set({});
+    userState.set(null);
     TestBed.configureTestingModule({
       imports: [CasesDraftTableComponent],
       providers: [
         provideRouter([]),
         {
           provide: GlobalStore,
-          useValue: { authenticated: signal(false), userState: signal(null), featureFlags },
+          useValue: { authenticated: signal(false), userState, featureFlags },
         },
       ],
     });
@@ -119,8 +123,21 @@ describe('CasesDraftTableComponent rendered table', () => {
     expect(cell?.querySelector('a')).toBeNull();
   });
 
-  it('links the published Applicant using its ID even without a Respondent ID', () => {
+  it.each([true, false])('shows a published Applicant link only with Search and View Accounts (%s)', (canRead) => {
     featureFlags.set({ 'release-1c-rm-account-details': true });
+    const permissions = [
+      { permission_id: PERMISSIONS['create-and-manage-draft-casefiles'], permission_name: 'Create and manage drafts' },
+    ];
+    if (canRead) {
+      permissions.push({
+        permission_id: PERMISSIONS['search-and-view-accounts'],
+        permission_name: 'Search and view accounts',
+      });
+    }
+    userState.set({
+      ...OPAL_USER_STATE_MOCK,
+      business_unit_users: [{ ...OPAL_USER_STATE_MOCK.business_unit_users[0], permissions }],
+    });
     const table: HTMLElement = render(
       'approved',
       1,
@@ -128,9 +145,11 @@ describe('CasesDraftTableComponent rendered table', () => {
       {},
       { account_id: 11749, account_number: 'RA0011749' },
     ).nativeElement;
-    const link = table.querySelector('[data-column="applicantAccount"] a');
-    expect(link?.textContent?.trim()).toBe('RA0011749');
-    expect(link?.getAttribute('href')).toBe('/cases/account/applicant/11749/details');
+    const cell = table.querySelector('[data-column="applicantAccount"]');
+    expect(cell?.textContent?.trim()).toBe('RA0011749');
+    expect(cell?.querySelector('a')?.getAttribute('href')).toBe(
+      canRead ? '/cases/account/applicant/11749/details' : undefined,
+    );
   });
 
   it('keeps the existing draft link outside Approved when the release is enabled', () => {

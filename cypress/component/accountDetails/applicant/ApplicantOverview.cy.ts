@@ -19,6 +19,17 @@ function interceptReads(headerBody = header, summaryBody = summary) {
   cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, ok(summaryBody)).as('summary');
 }
 
+function interceptApproved() {
+  cy.intercept(
+    { pathname: '/opal-maintenance-service/draft-casefiles', query: { casefile_status: 'PUBLISHED' } },
+    { count: 1, summaries: [publishedApplicant] },
+  );
+  cy.intercept(
+    { pathname: '/opal-maintenance-service/draft-casefiles', query: { casefile_status: 'REJECTED' } },
+    { count: 0 },
+  );
+}
+
 function assertOverviewLayout() {
   cy.contains('.govuk-tag--grey', /^Applicant$/).should('be.visible');
   cy.get('#applicant-account-heading').should('have.css', 'margin-bottom', '20px');
@@ -46,14 +57,7 @@ describe('Applicant account overview', () => {
     { tags: buildTags() },
     () => {
       cy.viewport(1024, 900);
-      cy.intercept(
-        { pathname: '/opal-maintenance-service/draft-casefiles', query: { casefile_status: 'PUBLISHED' } },
-        { count: 1, summaries: [publishedApplicant] },
-      );
-      cy.intercept(
-        { pathname: '/opal-maintenance-service/draft-casefiles', query: { casefile_status: 'REJECTED' } },
-        { count: 0 },
-      );
+      interceptApproved();
       const linkedRespondentId = 11999;
       interceptReads(
         { ...header, respondentAccountId: linkedRespondentId },
@@ -85,6 +89,16 @@ describe('Applicant account overview', () => {
       cy.screenshot('applicant-overview-reflow');
     },
   );
+
+  it('AC1, AC3. shows an Applicant account number as text for a draft-only user', { tags: buildTags() }, () => {
+    interceptApproved();
+    setupApplicantOverview(approvedPath, true, null, false);
+    cy.get('[data-column="applicantAccount"]')
+      .should('contain.text', header.accountNumber)
+      .find('a')
+      .should('not.exist');
+    cy.get('[data-column="respondentAccount"] a').should('contain.text', summary.respondent.accountNumber);
+  });
 
   it('AC2, AC4. shows an organisation with missing optional data and no payout', { tags: buildTags() }, () => {
     const organisationName = { organisationName: 'Synthetic organisation' };
@@ -179,17 +193,47 @@ describe('Applicant account overview', () => {
     },
   );
 
-  it('AC3. returns to the originating Applicant tab after note permission denial', { tags: buildTags() }, () => {
-    interceptReads();
-    setupApplicantOverview(detailsPath + '#applicant', true, 45);
-    cy.get('#applicant-account-add-note').click();
-    cy.contains('h1', 'You do not have permission for this');
-    cy.contains('a', 'Go back')
-      .should('have.attr', 'href', detailsPath + '#applicant')
-      .click();
-    route().should('eq', detailsPath + '#applicant');
-    cy.contains('a', /^Applicant$/).should('have.attr', 'aria-current', 'page');
-  });
+  it(
+    'AC3, AC5. announces delayed note denial and returns to the originating Applicant tab',
+    { tags: buildTags() },
+    () => {
+      interceptReads();
+      let headerReads = 0;
+      let completeNoteHeader: (() => void) | undefined;
+      cy.intercept({ pathname: root + '/header-summary' }, (request) => {
+        if (++headerReads !== 2) {
+          request.reply(ok(header));
+          return;
+        }
+        return new Cypress.Promise<void>((resolve) => {
+          completeNoteHeader = () => {
+            request.reply(ok(header));
+            resolve();
+          };
+        });
+      });
+      setupApplicantOverview(detailsPath + '#applicant', true, 45);
+      cy.get('#applicant-account-add-note').click();
+      cy.contains('p', 'Loading account details').should('be.visible');
+      cy.get('#applicant-note-permission-status [role="status"]').should(($status) => {
+        expect($status.text().trim()).to.equal('');
+      });
+      cy.contains('a', 'Go back').focus();
+      cy.wrap(null).should(() => expect(completeNoteHeader, 'pending note Header').to.be.a('function'));
+      cy.then(() => completeNoteHeader!());
+      cy.contains('h1', 'You do not have permission for this');
+      cy.get('#applicant-note-permission-status [role="status"]').should(
+        'contain.text',
+        'You do not have permission for this',
+      );
+      cy.focused().should('contain.text', 'Go back');
+      cy.contains('a', 'Go back')
+        .should('have.attr', 'href', detailsPath + '#applicant')
+        .click();
+      route().should('eq', detailsPath + '#applicant');
+      cy.contains('a', /^Applicant$/).should('have.attr', 'aria-current', 'page');
+    },
+  );
 
   it('AC3. hides Add account note when maintenance is absent in all units', { tags: buildTags() }, () => {
     interceptReads();

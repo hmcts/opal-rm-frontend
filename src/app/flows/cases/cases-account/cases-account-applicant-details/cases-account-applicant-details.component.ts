@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import {
   MojAlertComponent,
   MojAlertContentComponent,
@@ -38,6 +39,7 @@ import { applicantRouteId } from './routing/applicant-route-context';
   imports: [
     NgTemplateOutlet,
     RouterLink,
+    CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,
     ApplicantAccountAtAGlanceComponent,
     ApplicantAccountHeaderComponent,
@@ -82,6 +84,9 @@ export class CasesAccountApplicantDetailsComponent {
     if (!businessUnit || !roles.length || !this.permissions.hasPermissionAccess(permission, roles)) return 'hidden';
     return this.permissions.hasBusinessUnitPermissionAccess(permission, businessUnit, roles) ? 'allowed' : 'denied';
   });
+
+  protected readonly noteDenialMessage = 'You do not have permission for this';
+  protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {

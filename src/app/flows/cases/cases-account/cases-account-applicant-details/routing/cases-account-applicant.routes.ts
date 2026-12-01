@@ -8,7 +8,7 @@ import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/c
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { PERMISSIONS } from '@app/constants/permissions.constant';
+import { canViewApplicantAccounts } from '../utils/applicant-account-access';
 import { ACCOUNT_DETAILS_FLAG } from '../../routing/cases-account-details-root.constant';
 import { applicantRouteId } from './applicant-route-context';
 
@@ -28,10 +28,10 @@ const applicantAccountGuard: CanActivateFn = async (route, state) => {
     return router.createUrlTree([PAGES_ROUTING_PATHS.children.internalServerError]);
   }
 
-  const canRead = permissions
-    .getUniquePermissions(global.userState())
-    .includes(PERMISSIONS['search-and-view-accounts']);
-  return canRead || router.createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied]);
+  return (
+    canViewApplicantAccounts(permissions, global.userState()) ||
+    router.createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied])
+  );
 };
 
 const loadApplicant = () =>

@@ -3,8 +3,12 @@
   @let accountId = state.accountId();
   @if (note) {
     <h1 class="govuk-heading-l" id="applicant-account-heading" tabindex="-1">
-      {{ account && actions() !== 'allowed' ? 'You do not have permission for this' : 'Add account note' }}
+      {{ noteDenied() ? noteDenialMessage : 'Add account note' }}
     </h1>
+    <opal-lib-custom-deferred-live-region-announcement
+      id="applicant-note-permission-status"
+      [message]="noteDenied() ? noteDenialMessage : ''"
+    />
     @if (accountId) {
       <a class="govuk-link" [routerLink]="[applicantRoute, accountId, 'details']" [fragment]="returnTab">
         {{ actions() === 'allowed' ? 'Cancel' : 'Go back' }}

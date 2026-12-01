@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { APPLICANT_ACCOUNT_ROUTE } from '../../cases-account/routing/cases-account-details-root.constant';
+import { canViewApplicantAccounts } from '../../cases-account/cases-account-applicant-details/utils/applicant-account-access';
+import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import {
   RESPONDENT_ACCOUNT_DETAILS_FLAG,
@@ -49,6 +51,7 @@ import { sortCasesDraftRows } from '../utils/cases-draft-sort';
 export class CasesDraftTableComponent extends AbstractSortableTablePaginationComponent {
   private readonly router = inject(Router);
   private readonly global = inject(GlobalStore);
+  private readonly permissions = inject(PermissionsService);
   private readonly navigation = inject(CasesDraftNavigationService);
   private readonly rowsById = computed(() => new Map(this.rows().map((row) => [row.id, row])));
   private readonly rowDestination = computed(() => {
@@ -64,6 +67,9 @@ export class CasesDraftTableComponent extends AbstractSortableTablePaginationCom
     const flags: Record<string, unknown> = this.global.featureFlags();
     return flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
   });
+  readonly applicantAccountLinkEnabled = computed(
+    () => this.accountDetailsEnabled() && canViewApplicantAccounts(this.permissions, this.global.userState()),
+  );
   public readonly mode = inject(CASES_DRAFT_DASHBOARD_MODE);
   public readonly dates = inject(DateService);
   public readonly rows = input.required<readonly ICasesDraftRow[]>();

@@ -32,6 +32,7 @@ export function setupApplicantOverview(
   path = detailsPath,
   release: boolean | 'unresolved' = true,
   maintenanceUnit: number | null = 44,
+  canViewAccounts = true,
 ) {
   const globalStore = new GlobalStore();
   const user = structuredClone(OPAL_USER_STATE_MOCK);
@@ -42,7 +43,9 @@ export function setupApplicantOverview(
       business_unit_id: OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID,
       business_unit_user_id: publishedApplicant.submitted_by,
       permissions: [
-        { permission_id: PERMISSIONS['search-and-view-accounts'], permission_name: 'Search and view accounts' },
+        ...(canViewAccounts
+          ? [{ permission_id: PERMISSIONS['search-and-view-accounts'], permission_name: 'Search and view accounts' }]
+          : []),
         {
           permission_id: PERMISSIONS['create-and-manage-draft-casefiles'],
           permission_name: 'Create and Manage Draft Casefiles',

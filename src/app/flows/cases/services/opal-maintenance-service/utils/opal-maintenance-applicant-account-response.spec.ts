@@ -40,6 +40,12 @@ describe('Applicant account response validation', () => {
     expect(isApplicantAccountAtAGlance({ ...summary, ...overrides }, id)).toBe(false);
   });
 
+  it.each(['2025-02-29', '2025-04-31'])('rejects a date of birth that does not exist (%s)', (dateOfBirth) => {
+    expect(isApplicantAccountAtAGlance({ ...summary, applicant: { ...summary.applicant, dateOfBirth } }, id)).toBe(
+      false,
+    );
+  });
+
   it('accepts an individual overview without an address', () => {
     expect(
       isApplicantAccountAtAGlance({ ...summary, applicant: { ...summary.applicant, address: undefined } }, id),

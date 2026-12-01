@@ -34,25 +34,23 @@ describe('Applicant account reads and freshness', () => {
     return http.expectOne(root + '/' + resource);
   }
 
+  function resolvedAccount(id = accountId, summaryTag = '"v1"') {
+    return {
+      accountId: id,
+      header: { status: 'success', value: { body: { ...header, applicantAccountId: id }, etag: '"v1"' } },
+      summary: { status: 'success', value: { body: { ...summary, applicantAccountId: id }, etag: summaryTag } },
+    } as const;
+  }
+
+  const failed = { status: 'failed', error: { title: 'Error', message: 'Try again', operationId: null } } as const;
+
   function openStale() {
-    store.open(accountId);
-    get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
-    get('at-a-glance').flush(summary, { headers: { ETag: '"v2"' } });
+    store.initialise(resolvedAccount(accountId, '"v2"'));
     expect(store.warning()).toBe(true);
   }
 
-  it('rejects a response for another Applicant without dropping the valid read', () => {
-    store.open(accountId);
-    get('header-summary').flush(header);
-    get('at-a-glance').flush({ ...summary, applicantAccountId: accountId + 1 });
-    expect(store.header().data?.body).toEqual(header);
-    expect(store.summary().error).not.toBeNull();
-  });
-
   it('retries only the failed read and ignores another retry while it is pending', () => {
-    store.open(accountId);
-    get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
-    get('at-a-glance').flush({});
+    store.initialise({ ...resolvedAccount(), summary: failed });
     store.retry('summary');
     const retry = get('at-a-glance');
     store.retry('summary');
@@ -62,11 +60,8 @@ describe('Applicant account reads and freshness', () => {
     expect(store.summary().error).toBeNull();
   });
 
-  it('ignores a duplicate open and restores the header without rereading the summary', () => {
-    store.open(accountId);
-    store.open(accountId);
-    get('header-summary').flush(null);
-    get('at-a-glance').flush(summary, { headers: { ETag: '"v1"' } });
+  it('restores the failed Header without rereading the resolved summary', () => {
+    store.initialise({ ...resolvedAccount(), header: failed });
     store.retry('header');
     get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
     expect(store.header().data?.body).toEqual(header);
@@ -85,9 +80,7 @@ describe('Applicant account reads and freshness', () => {
 
   it('ignores a different account version and refresh requests with no warning or while reads are pending', () => {
     store.refresh(true);
-    store.open(accountId);
-    get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
-    get('at-a-glance').flush(summary, { headers: { ETag: '"v1"' } });
+    store.initialise(resolvedAccount());
     store.observeTab(accountId + 1, '"other"');
     expect(store.warning()).toBe(false);
     store.refresh(true);
@@ -100,8 +93,9 @@ describe('Applicant account reads and freshness', () => {
     expect(store.confirmed()).toBe(true);
   });
 
-  it('cancels the sibling read and disables retry after a terminal failure', () => {
-    store.open(accountId);
+  it('cancels the sibling refresh and disables retry after a terminal failure', () => {
+    openStale();
+    store.refresh(true);
     const pendingSummary = get('at-a-glance');
     get('header-summary').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
     expect(pendingSummary.cancelled).toBe(true);
@@ -112,17 +106,15 @@ describe('Applicant account reads and freshness', () => {
     store.retry('summary');
   });
 
-  it('cancels both pending reads on an Applicant account change', () => {
-    store.open(accountId);
+  it('cancels pending refreshes when a new Applicant is resolved', () => {
+    openStale();
+    store.refresh(true);
     const originalHeader = get('header-summary');
     const originalSummary = get('at-a-glance');
     const nextAccountId = accountId + 1;
-    const nextRoot = '/opal-maintenance-service/applicant-accounts/' + nextAccountId;
-    store.open(nextAccountId);
+    store.initialise(resolvedAccount(nextAccountId));
     expect(originalHeader.cancelled).toBe(true);
     expect(originalSummary.cancelled).toBe(true);
-    http.expectOne(nextRoot + '/header-summary').flush({ ...header, applicantAccountId: nextAccountId });
-    http.expectOne(nextRoot + '/at-a-glance').flush({ ...summary, applicantAccountId: nextAccountId });
     expect(store.header().data?.body.applicantAccountId).toBe(nextAccountId);
     expect(store.warning()).toBe(false);
   });

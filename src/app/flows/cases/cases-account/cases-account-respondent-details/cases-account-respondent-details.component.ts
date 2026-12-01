@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import {
   MojAlertComponent,
   MojAlertContentComponent,
@@ -23,8 +24,6 @@ import {
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { distinctUntilChanged, filter, map } from 'rxjs';
-import { AccountDetailsUnavailableDirective } from '../directives/account-details-unavailable.directive';
-import { AccountDetailsLoadingComponent } from '../components/account-details-loading/account-details-loading.component';
 import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
 import { RespondentAccountHeaderComponent } from './components/respondent-account-header/respondent-account-header.component';
 import {
@@ -34,6 +33,7 @@ import {
   respondentAccountRouteId,
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
+import { protectAccountDetailsLinks } from '../utils/protect-account-details-links';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import {
   RespondentAccountDetailsStore,
@@ -46,6 +46,7 @@ const headingId = 'respondent-account-heading';
   selector: 'app-cases-account-respondent-details',
   imports: [
     RouterLink,
+    CustomDeferredLiveRegionAnnouncement,
     NgTemplateOutlet,
     MojSubNavigationComponent,
     MojAlertComponent,
@@ -53,8 +54,6 @@ const headingId = 'respondent-account-heading';
     MojAlertHeadingComponent,
     MojAlertIconComponent,
     MojAlertTextComponent,
-    AccountDetailsLoadingComponent,
-    AccountDetailsUnavailableDirective,
     RespondentAccountHeaderComponent,
     RespondentAccountAtAGlanceComponent,
   ],
@@ -102,6 +101,7 @@ export class CasesAccountRespondentDetailsComponent {
   }));
 
   constructor() {
+    protectAccountDetailsLinks(this.state.unavailable);
     afterNextRender(() => {
       this.document.getElementById(headingId)?.focus();
       this.route.parent?.paramMap

@@ -59,15 +59,27 @@ describe('Applicant account overview', () => {
       cy.viewport(1024, 900);
       interceptApproved();
       const linkedRespondentId = 11999;
-      interceptReads(
-        { ...header, respondentAccountId: linkedRespondentId },
-        { ...summary, respondentAccountId: linkedRespondentId },
-      );
+      cy.intercept(
+        { method: 'GET', pathname: root + '/header-summary' },
+        ok({ ...header, respondentAccountId: linkedRespondentId }),
+      ).as('header');
+      let releaseSummary!: () => void;
+      const pendingSummary = new Cypress.Promise<void>((resolve) => {
+        releaseSummary = resolve;
+      });
+      cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, (request) =>
+        pendingSummary.then(() => request.reply(ok({ ...summary, respondentAccountId: linkedRespondentId }))),
+      ).as('summary');
       cy.intercept('/opal-maintenance-service/respondent-accounts/**', cy.spy().as('respondentReads'));
       setupApplicantOverview(approvedPath);
       cy.contains('a', header.accountNumber).click();
       cy.wait('@header').its('request.query').should('deep.equal', {});
+      cy.contains('[role="status"]', 'Loading Applicant account details').should('be.visible');
+      cy.contains('h1', 'Create cases').should('be.visible');
+      cy.get('#primaryNavigation').should('be.visible');
+      cy.then(() => releaseSummary());
       cy.wait('@summary').its('request.query').should('deep.equal', {});
+      cy.contains('[role="status"]', 'Loading Applicant account details').should('not.exist');
       route().should('eq', detailsPath);
       cy.get('h1').should('contain.text', 'Ms Synthetic EXAMPLE');
       cy.contains('29 February 2000').should('contain.text', 'Age 24');
@@ -163,18 +175,23 @@ describe('Applicant account overview', () => {
     cy.get('#applicant-account-heading').should('not.exist');
   });
 
-  it('AC4. retries a malformed summary independently of a valid header', { tags: buildTags() }, () => {
-    cy.intercept({ pathname: root + '/header-summary' }, ok(header)).as('header');
-    let calls = 0;
-    cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
-      request.reply(++calls === 1 ? { statusCode: 200, body: {} } : ok(summary));
-    }).as('summary');
-    setupApplicantOverview();
-    cy.get('#applicant-account-retry-summary').click();
-    cy.contains('h2', 'Respondent');
-    cy.get('@header.all').should('have.length', 1);
-    cy.get('@summary.all').should('have.length', 2);
-  });
+  it(
+    'AC4. retries a summary with an impossible date of birth independently of a valid header',
+    { tags: buildTags() },
+    () => {
+      cy.intercept({ pathname: root + '/header-summary' }, ok(header)).as('header');
+      let calls = 0;
+      cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
+        const invalidSummary = { ...summary, applicant: { ...summary.applicant, dateOfBirth: '2025-02-29' } };
+        request.reply(ok(++calls === 1 ? invalidSummary : summary));
+      }).as('summary');
+      setupApplicantOverview();
+      cy.get('#applicant-account-retry-summary').click();
+      cy.contains('h2', 'Respondent');
+      cy.get('@header.all').should('have.length', 1);
+      cy.get('@summary.all').should('have.length', 2);
+    },
+  );
 
   it(
     'AC3, AC7. permits note navigation in the owning unit and returns to the same account',

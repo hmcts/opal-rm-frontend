@@ -1,3 +1,4 @@
+import { APPLICANT_OVERVIEW_ROUTE_DATA_KEY } from '@app/constants/route-data.constant';
 import { isPlatformServer } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { type CanActivateFn, Router, type Routes } from '@angular/router';
@@ -10,6 +11,8 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { canViewApplicantAccounts } from '../utils/applicant-account-access';
 import { ACCOUNT_DETAILS_FLAG } from '../../routing/cases-account-details-root.constant';
+import { AccountDetailsReadService } from '../../services/account-details-read.service';
+import { applicantAccountDetailsResolver } from './applicant-account-details.resolver';
 import { applicantRouteId } from './applicant-route-context';
 
 const applicantAccountGuard: CanActivateFn = async (route, state) => {
@@ -41,8 +44,9 @@ const applicantAccountPages: Routes = [
   {
     path: 'details',
     loadComponent: loadApplicant,
-    data: { title: 'Applicant account details' },
-    resolve: { title: TitleResolver },
+    data: { title: 'Applicant account details', [APPLICANT_OVERVIEW_ROUTE_DATA_KEY]: true },
+    providers: [AccountDetailsReadService],
+    resolve: { title: TitleResolver, applicant: applicantAccountDetailsResolver },
   },
   {
     path: 'note/add',

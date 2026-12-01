@@ -36,6 +36,7 @@ describe('CasesDraftTableComponent rendered table', () => {
       account_id: 987,
       account_number: '000123A',
     },
+    applicantAccount: { account_id?: number; account_number: string | null } = { account_number: null },
   ) {
     const fixture = TestBed.createComponent(CasesDraftTableComponent);
     fixture.componentRef.setInput('selection', { ...defaultCasesDraftNavigation(tab), page });
@@ -56,7 +57,7 @@ describe('CasesDraftTableComponent rendered table', () => {
             validated_date: '2026-10-01T10:00:00Z',
             casefile_snapshot: {
               respondent_account: { respondent_name: `Synthetic ${i}`, ...respondentAccount },
-              applicant_account: { account_number: null },
+              applicant_account: applicantAccount,
               minor_creditor_accounts: [{ account_number: 'M10' }, { account_number: 'M2' }],
             },
           }),
@@ -116,6 +117,20 @@ describe('CasesDraftTableComponent rendered table', () => {
     const cell = table.querySelector('[data-column="respondentAccount"]');
     expect(cell?.textContent?.trim()).toBe(display);
     expect(cell?.querySelector('a')).toBeNull();
+  });
+
+  it('links the published Applicant using its ID even without a Respondent ID', () => {
+    featureFlags.set({ 'release-1c-rm-account-details': true });
+    const table: HTMLElement = render(
+      'approved',
+      1,
+      1,
+      {},
+      { account_id: 11749, account_number: 'RA0011749' },
+    ).nativeElement;
+    const link = table.querySelector('[data-column="applicantAccount"] a');
+    expect(link?.textContent?.trim()).toBe('RA0011749');
+    expect(link?.getAttribute('href')).toBe('/cases/account/applicant/11749/details');
   });
 
   it('keeps the existing draft link outside Approved when the release is enabled', () => {

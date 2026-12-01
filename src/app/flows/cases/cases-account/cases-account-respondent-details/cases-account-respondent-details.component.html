@@ -1,4 +1,4 @@
-<div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
+<div class="govuk-grid-column-full" [appAccountDetailsUnavailable]="state.unavailable">
   <app-respondent-account-header
     [header]="loadedHeader()"
     [showActions]="showActions()"

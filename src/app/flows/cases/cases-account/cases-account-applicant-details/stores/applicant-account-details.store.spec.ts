@@ -62,6 +62,44 @@ describe('Applicant account reads and freshness', () => {
     expect(store.summary().error).toBeNull();
   });
 
+  it('ignores a duplicate open and restores the header without rereading the summary', () => {
+    store.open(accountId);
+    store.open(accountId);
+    get('header-summary').flush(null);
+    get('at-a-glance').flush(summary, { headers: { ETag: '"v1"' } });
+    store.retry('header');
+    get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
+    expect(store.header().data?.body).toEqual(header);
+    expect(store.summary().data?.body).toEqual(summary);
+  });
+
+  it('keeps the current tab registration when a previous tab unregisters', () => {
+    const read = { canRefresh: () => of(false), reload: () => of(null) };
+    const unregisterPrevious = store.registerTab(read);
+    const unregisterCurrent = store.registerTab({ ...read });
+    unregisterPrevious();
+    expect(store.canRefreshTab()).toBe(true);
+    unregisterCurrent();
+    expect(store.canRefreshTab()).toBe(false);
+  });
+
+  it('ignores a different account version and refresh requests with no warning or while reads are pending', () => {
+    store.refresh(true);
+    store.open(accountId);
+    get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
+    get('at-a-glance').flush(summary, { headers: { ETag: '"v1"' } });
+    store.observeTab(accountId + 1, '"other"');
+    expect(store.warning()).toBe(false);
+    store.refresh(true);
+    store.observeTab(accountId, '"v2"');
+    store.refresh(false);
+    store.refresh(true);
+    store.refresh(true);
+    get('header-summary').flush(header, { headers: { ETag: '"v2"' } });
+    get('at-a-glance').flush(summary, { headers: { ETag: '"v2"' } });
+    expect(store.confirmed()).toBe(true);
+  });
+
   it('cancels the sibling read and disables retry after a terminal failure', () => {
     store.open(accountId);
     const pendingSummary = get('at-a-glance');

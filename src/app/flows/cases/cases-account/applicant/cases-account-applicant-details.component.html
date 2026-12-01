@@ -1,0 +1,235 @@
+<div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
+  @let account = header();
+  @let accountId = state.accountId();
+  @if (note) {
+    <h1 class="govuk-heading-l" id="applicant-account-heading" tabindex="-1">
+      {{ account && actions() !== 'allowed' ? 'You do not have permission for this' : 'Add account note' }}
+    </h1>
+    @if (accountId) {
+      <a class="govuk-link" [routerLink]="[applicantRoute, accountId, 'details']" [fragment]="returnTab">
+        {{ actions() === 'allowed' ? 'Cancel' : 'Go back' }}
+      </a>
+    }
+  } @else {
+    <app-account-details-freshness
+      idPrefix="applicant-account"
+      [warning]="state.warning()"
+      [confirmed]="state.confirmed()"
+      [refreshDisabled]="state.busy() || (applicantTab() && !state.canRefreshTab())"
+      (refresh)="refresh()"
+      (dismissConfirmation)="dismiss()"
+    />
+    <header id="applicant-account-header">
+      @if (account) {
+        <opal-lib-govuk-tag
+          tagId="applicant-account-type"
+          tagClasses="govuk-tag govuk-tag--grey govuk-!-margin-bottom-3"
+          >Applicant</opal-lib-govuk-tag
+        >
+      }
+      <opal-lib-custom-page-header>
+        <ng-container pageHeaderHeading>
+          @if (account) {
+            <span class="govuk-caption-l govuk-!-text-break-word" id="applicant-account-number">{{
+              account.accountNumber
+            }}</span>
+          }
+          <h1
+            class="govuk-heading-l govuk-!-margin-bottom-4 govuk-!-text-break-word"
+            id="applicant-account-heading"
+            [attr.aria-describedby]="account ? 'applicant-account-number' : null"
+            tabindex="-1"
+          >
+            {{ account ? name(account.name, account.kind === 'organisation') : 'Applicant account details' }}
+          </h1>
+        </ng-container>
+        <ng-container pageHeaderButtons>
+          @if (actions() !== 'hidden' && accountId) {
+            <a
+              class="govuk-button govuk-button--secondary"
+              id="applicant-account-add-note"
+              [routerLink]="[applicantRoute, accountId, 'note', 'add']"
+              [info]="noteNavigation()"
+              [state]="noteNavigation()"
+              >Add account note</a
+            >
+          }
+        </ng-container>
+      </opal-lib-custom-page-header>
+      @if (account?.isCreditor) {
+        <opal-lib-custom-summary-metric-bar>
+          <opal-lib-custom-summary-metric-bar-item
+            itemClasses="govuk-grid-column-one-half govuk-grid-column-one-quarter-from-desktop govuk-!-margin-bottom-2"
+            backgroundColour="govuk-lighter-blue-background-colour"
+          >
+            <p opal-lib-custom-summary-metric-bar-item-label textColour="govuk-dark-blue-text-colour">
+              Awaiting payout
+            </p>
+            <p
+              class="govuk-body govuk-!-margin-0 govuk-!-text-break-word govuk-dark-blue-text-colour"
+              id="applicant-account-payout"
+            >
+              {{ account?.awaitingPayout | currency: 'GBP' }}
+            </p>
+          </opal-lib-custom-summary-metric-bar-item>
+        </opal-lib-custom-summary-metric-bar>
+      }
+      <hr class="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-3" aria-hidden="true" />
+    </header>
+  }
+
+  <ng-template #error let-failure let-kind="kind" let-label="label">
+    @if (failure) {
+      <opal-lib-moj-alert
+        type="error"
+        [ariaLabel]="label + '. ' + failure.title + (failure.operationId ? '. Error code: ' + failure.operationId : '')"
+      >
+        <opal-lib-moj-alert-icon icon type="error" />
+        <opal-lib-moj-alert-content content>
+          <opal-lib-moj-alert-content-heading>{{ failure.title }}</opal-lib-moj-alert-content-heading>
+          <opal-lib-moj-alert-content-text>{{ failure.message }}</opal-lib-moj-alert-content-text>
+          @if (failure.operationId) {
+            <opal-lib-moj-alert-content-text>Error code: {{ failure.operationId }}</opal-lib-moj-alert-content-text>
+          }
+          <button
+            type="button"
+            class="govuk-button govuk-button--secondary"
+            [id]="'applicant-account-retry-' + kind"
+            [attr.aria-label]="'Retry ' + label"
+            (click)="retry(kind)"
+          >
+            Retry
+          </button>
+        </opal-lib-moj-alert-content>
+      </opal-lib-moj-alert>
+    }
+  </ng-template>
+  <ng-container
+    [ngTemplateOutlet]="error"
+    [ngTemplateOutletContext]="{ $implicit: state.header().error, kind: 'header', label: 'Applicant account header' }"
+  />
+  @if (!note && !applicantTab()) {
+    <ng-container
+      [ngTemplateOutlet]="error"
+      [ngTemplateOutletContext]="{ $implicit: state.summary().error, kind: 'summary', label: 'At a glance' }"
+    />
+  }
+  <app-account-details-loading idPrefix="applicant-account" [loading]="state.busy()" />
+  @if (!note) {
+    <opal-lib-moj-sub-navigation subNavId="applicant-account-tabs">
+      <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!applicantTab()">
+        <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="applicantTab() ? null : 'page'"
+          >At a glance</a
+        >
+      </li>
+      <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="applicantTab()">
+        <a
+          class="moj-sub-navigation__link"
+          [routerLink]="[]"
+          fragment="applicant"
+          [attr.aria-current]="applicantTab() ? 'page' : null"
+          >Applicant</a
+        >
+      </li>
+    </opal-lib-moj-sub-navigation>
+    @if (!applicantTab() && summary(); as overview) {
+      @if (overview) {
+        <ng-template #missing
+          ><span aria-hidden="true">—</span><span class="govuk-visually-hidden">No data</span></ng-template
+        >
+        <div class="govuk-grid-row">
+          <section class="govuk-grid-column-one-third" aria-labelledby="applicant-card-heading">
+            <h2
+              class="govuk-heading-s govuk-!-margin-top-2 govuk-!-margin-bottom-2"
+              id="applicant-card-heading"
+              tabindex="-1"
+            >
+              Applicant
+            </h2>
+            <hr
+              class="govuk-section-break govuk-section-break--m govuk-blue-background-colour govuk-!-padding-top-1 govuk-!-margin-bottom-3 govuk-!-margin-top-0"
+              aria-hidden="true"
+            />
+            @if (overview.applicant.kind === 'individual' && overview.applicant.restricted) {
+              <p class="govuk-body-s govuk-!-margin-bottom-2">
+                <opal-lib-moj-badge badgeId="applicant-account-restriction" badgeClasses="moj-badge--red">
+                  RESTRICTED
+                </opal-lib-moj-badge>
+              </p>
+            }
+            <dl class="govuk-body-s govuk-!-margin-top-0 govuk-!-margin-bottom-0 govuk-!-text-break-word">
+              <div class="govuk-!-margin-bottom-2">
+                <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Name</dt>
+                <dd class="govuk-!-margin-left-0">
+                  {{ name(overview.applicant.name, overview.applicant.kind === 'organisation') }}
+                </dd>
+              </div>
+              @if (overview.applicant.kind === 'individual') {
+                <div class="govuk-!-margin-bottom-2">
+                  <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Date of birth</dt>
+                  <dd class="govuk-!-margin-left-0">
+                    @if (overview.applicant.dateOfBirth; as birth) {
+                      {{ birth + 'T00:00:00Z' | date: 'dd MMMM yyyy' : 'UTC' }}
+                      @if (overview.applicant.age !== null && overview.applicant.age !== undefined) {
+                        (Age {{ overview.applicant.age }})
+                      }
+                    } @else {
+                      <ng-container [ngTemplateOutlet]="missing" />
+                    }
+                  </dd>
+                </div>
+              }
+              <div class="govuk-!-margin-bottom-2">
+                <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Address</dt>
+                <dd class="govuk-!-margin-left-0">
+                  @for (line of address(); track $index) {
+                    <div>{{ line }}</div>
+                  }
+                  @if (overview.applicant.address?.postcode?.trim(); as postcode) {
+                    <div>{{ postcode }}</div>
+                  }
+                  @if (overview.applicant.address?.country?.trim(); as country) {
+                    <div>{{ country }}</div>
+                  }
+                  @if (
+                    !address().length &&
+                    !overview.applicant.address?.postcode?.trim() &&
+                    !overview.applicant.address?.country?.trim()
+                  ) {
+                    <ng-container [ngTemplateOutlet]="missing" />
+                  }
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section class="govuk-grid-column-one-third" aria-labelledby="applicant-linked-respondent-heading">
+            <h2
+              class="govuk-heading-s govuk-!-margin-top-2 govuk-!-margin-bottom-2"
+              id="applicant-linked-respondent-heading"
+            >
+              Respondent
+            </h2>
+            <hr
+              class="govuk-section-break govuk-section-break--m govuk-blue-background-colour govuk-!-padding-top-1 govuk-!-margin-bottom-3 govuk-!-margin-top-0"
+              aria-hidden="true"
+            />
+            <dl class="govuk-body-s govuk-!-margin-top-0 govuk-!-margin-bottom-0 govuk-!-text-break-word">
+              <div class="govuk-!-margin-bottom-2">
+                <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Respondent account</dt>
+                <dd class="govuk-!-margin-left-0">
+                  <a class="govuk-link" [routerLink]="[respondentRoute, overview.respondentAccountId, 'details']">{{
+                    overview.respondent.accountNumber
+                  }}</a>
+                </dd>
+              </div>
+              <div class="govuk-!-margin-bottom-2">
+                <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Respondent name</dt>
+                <dd class="govuk-!-margin-left-0">{{ name(overview.respondent.name) }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      }
+    }
+  }
+</div>

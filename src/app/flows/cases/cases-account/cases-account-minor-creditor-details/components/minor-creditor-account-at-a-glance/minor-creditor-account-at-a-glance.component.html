@@ -62,11 +62,8 @@
             <a class="govuk-link" [routerLink]="[respondentRoute, respondent.respondentAccountId, 'details']">{{
               respondent.accountNumber
             }}</a>
+            <div>{{ name(respondent.name, respondent.kind === 'organisation') }}</div>
           </dd>
-        </div>
-        <div class="govuk-!-margin-bottom-2">
-          <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Respondent name</dt>
-          <dd class="govuk-!-margin-left-0">{{ name(respondent.name, respondent.kind === 'organisation') }}</dd>
         </div>
       </dl>
     </section>

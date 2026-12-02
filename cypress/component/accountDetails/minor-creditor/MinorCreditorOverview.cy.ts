@@ -68,6 +68,8 @@ describe('Minor Creditor account overview', () => {
       cy.contains('Poland');
       cy.contains('BACS payments', { matchCase: false });
       cy.contains('a', 'RM0011999').should('have.attr', 'href', '/cases/account/respondent/11999/details');
+      cy.contains('a', 'RM0011999').next().should('have.text', 'Synthetic RESPONDENT');
+      cy.contains('Respondent name').should('not.exist');
       cy.get('@respondentReads').should('not.have.been.called');
       cy.contains('RESTRICTED').should('not.exist');
       cy.contains('Add payment hold').should('not.exist');

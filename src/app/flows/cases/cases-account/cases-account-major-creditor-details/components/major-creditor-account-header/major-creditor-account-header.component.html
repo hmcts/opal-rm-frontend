@@ -1,0 +1,44 @@
+@let account = header();
+<header id="major-creditor-account-header">
+  @if (account) {
+    <opal-lib-govuk-tag
+      tagId="major-creditor-account-type"
+      tagClasses="govuk-tag govuk-tag--grey govuk-!-margin-bottom-3"
+      >Major creditor</opal-lib-govuk-tag
+    >
+  }
+  <opal-lib-custom-page-header>
+    <ng-container pageHeaderHeading>
+      @if (account) {
+        <span class="govuk-caption-l govuk-!-text-break-word" id="major-creditor-account-number">{{
+          account.accountNumber
+        }}</span>
+      }
+      <h1
+        class="govuk-heading-l govuk-!-margin-bottom-4 govuk-!-text-break-word"
+        id="major-creditor-account-heading"
+        [attr.aria-describedby]="account ? 'major-creditor-account-number' : null"
+        tabindex="-1"
+      >
+        {{ account ? account.organisationName : 'Major creditor account details' }}
+      </h1>
+    </ng-container>
+  </opal-lib-custom-page-header>
+  @if (account) {
+    <opal-lib-custom-summary-metric-bar>
+      <opal-lib-custom-summary-metric-bar-item
+        itemClasses="govuk-grid-column-one-half govuk-grid-column-one-quarter-from-desktop govuk-!-margin-bottom-2"
+        backgroundColour="govuk-lighter-blue-background-colour"
+      >
+        <p opal-lib-custom-summary-metric-bar-item-label textColour="govuk-dark-blue-text-colour">Awaiting payout</p>
+        <p
+          class="govuk-body govuk-!-margin-0 govuk-!-text-break-word govuk-dark-blue-text-colour"
+          id="major-creditor-account-payout"
+        >
+          {{ account.awaitingPayout | currency: 'GBP' }}
+        </p>
+      </opal-lib-custom-summary-metric-bar-item>
+    </opal-lib-custom-summary-metric-bar>
+  }
+  <hr class="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-3" aria-hidden="true" />
+</header>

@@ -1,0 +1,100 @@
+import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
+import { detailsPath, setupMajorCreditorOverview } from './major-creditor-overview.setup';
+import {
+  MAJOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,
+  MAJOR_CREDITOR_ACCOUNT_HEADER_MOCK as header,
+} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-major-creditor-account.mock';
+
+const tags = () => ['@JIRA-STORY:PO-11753', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
+const root = '/opal-maintenance-service/major-creditor-accounts';
+const route = () => cy.get('@majorCreditorRouter').its('url');
+
+function interceptReads(
+  accountHeader = header,
+  accountSummary = summary,
+  versions = { header: '"v1"', summary: '"v1"' },
+) {
+  const path = root + '/' + accountHeader.creditorAccountId;
+  cy.intercept(
+    { method: 'GET', pathname: path + '/header-summary' },
+    {
+      body: accountHeader,
+      headers: { ETag: versions.header },
+    },
+  ).as('header');
+  cy.intercept(
+    { method: 'GET', pathname: path + '/at-a-glance' },
+    {
+      body: accountSummary,
+      headers: { ETag: versions.summary },
+    },
+  ).as('summary');
+}
+
+describe('Major Creditor account overview', () => {
+  it('AC1–AC5. opens a funded organisation from a direct URL', { tags: tags() }, () => {
+    interceptReads();
+    setupMajorCreditorOverview();
+    route().should('eq', detailsPath);
+    cy.wait('@header').its('request.query').should('deep.equal', {});
+    cy.wait('@summary').its('request.query').should('deep.equal', {});
+    cy.contains('h1', header.organisationName);
+    cy.contains(header.accountNumber);
+    cy.contains('£360.00');
+    cy.contains('Poland');
+    cy.contains('BACS payments', { matchCase: false });
+    cy.contains('Add account note').should('not.exist');
+    cy.contains('More actions').should('not.exist');
+    cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
+    cy.checkA11y();
+    cy.screenshot('major-creditor-overview');
+    cy.viewport(320, 800);
+    cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
+    cy.screenshot('major-creditor-overview-reflow');
+  });
+  it('AC2, AC4. renders a genuine zero and missing optional fields', { tags: tags() }, () => {
+    interceptReads(
+      { ...header, awaitingPayout: 0 },
+      { creditorAccountId: 11753, organisationName: header.organisationName },
+    );
+    setupMajorCreditorOverview();
+    cy.contains('£0.00');
+    cy.contains('h2', 'Major creditor').parent().contains('No data');
+    cy.contains('h2', 'Payout status').parent().contains('No data');
+  });
+  it('AC1. blocks disabled direct entry', { tags: tags() }, () => {
+    setupMajorCreditorOverview(detailsPath, false);
+    route().should('eq', '/access-denied');
+  });
+
+  it('AC1. blocks direct entry for an unresolved release flag', { tags: tags() }, () => {
+    setupMajorCreditorOverview(detailsPath, 'unresolved');
+    route().should('eq', '/access-denied');
+  });
+  it('AC4. retries only the failed summary', { tags: tags() }, () => {
+    interceptReads();
+    cy.intercept({ pathname: root + '/11753/at-a-glance', times: 1 }, { body: {} }).as('invalidSummary');
+    setupMajorCreditorOverview();
+    cy.wait(['@header', '@invalidSummary']);
+    cy.contains('h1', 'Example Support Agency');
+    cy.get('#major-creditor-account-retry-summary').click();
+    cy.wait('@summary');
+    cy.contains('h2', 'Major creditor');
+    cy.get('@header.all').should('have.length', 1);
+  });
+
+  it('AC6–AC8. confirms matching versions after keyboard Refresh', { tags: tags() }, () => {
+    interceptReads(header, summary, { header: '"v1"', summary: '"v2"' });
+    setupMajorCreditorOverview();
+    cy.wait(['@header', '@summary']);
+    cy.contains('Some information on this page may be out of date.');
+    interceptReads(header, summary, { header: '"v3"', summary: '"v3"' });
+    cy.get('#major-creditor-account-refresh').focus();
+    pressDashboardEnter();
+    cy.wait(['@header', '@summary']);
+    cy.contains('Information is up to date');
+    cy.get('#major-creditor-account-freshness-confirmation button').click();
+    cy.get('#major-creditor-account-freshness-warning').should('not.exist');
+    cy.get('#major-creditor-account-freshness-confirmation').should('not.exist');
+  });
+});

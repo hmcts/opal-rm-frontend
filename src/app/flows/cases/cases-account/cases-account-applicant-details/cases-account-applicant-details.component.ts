@@ -5,16 +5,12 @@ import {
   ChangeDetectorRef,
   Component,
   computed,
-  DOCUMENT,
-  effect,
   inject,
   Injector,
-  signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
-  isActive,
   NavigationStart,
   NavigationEnd,
   NavigationCancel,
@@ -40,6 +36,7 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
+import { AccountDetailsFocus } from '../utils/account-details-focus';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
 import { ApplicantAccountHeaderComponent } from './components/applicant-account-header/applicant-account-header.component';
@@ -68,6 +65,7 @@ import { applicantRouteId } from './routing/applicant-route-context';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesAccountApplicantDetailsComponent {
+  private readonly focus: AccountDetailsFocus;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly navigation = this.router.currentNavigation();
@@ -75,10 +73,8 @@ export class CasesAccountApplicantDetailsComponent {
   private readonly settledLoad = signal<ApplicantAccountLoad | null>(null);
   private readonly global = inject(GlobalStore);
   private readonly permissions = inject(PermissionsService);
-  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  private readonly restoreRefreshFocus = signal(false);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
   protected readonly state = inject(ApplicantAccountDetailsStore);
@@ -107,6 +103,7 @@ export class CasesAccountApplicantDetailsComponent {
   protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');
 
   constructor() {
+    this.focus = new AccountDetailsFocus(this.state, 'applicant');
     if (this.note) {
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
         const accountId = applicantRouteId(params.get('applicantAccountId'));
@@ -133,18 +130,16 @@ export class CasesAccountApplicantDetailsComponent {
           // Fragment changes select a tab in this page. Keep its focused link mounted.
           this.leaving.set(
             starting &&
-              !isActive(event.url, this.router, {
+              !this.router.isActive(event.url, {
                 paths: 'exact',
                 queryParams: 'exact',
                 matrixParams: 'exact',
                 fragment: 'ignored',
-              })(),
+              }),
           );
           if (starting) {
             this.state.cancelPendingReads();
             this.changeDetector.detectChanges();
-          } else if (!this.opening()) {
-            this.state.selectTab(!this.applicantTab());
           }
         }),
         map((event) => event instanceof NavigationStart),
@@ -154,24 +149,19 @@ export class CasesAccountApplicantDetailsComponent {
       combineLatest([accountLoad, navigating])
         .pipe(
           switchMap(([load, pending]) =>
-            pending || load === this.settledLoad()
-              ? EMPTY
-              : load.reads(!this.applicantTab()).pipe(map((account) => ({ load, account }))),
+            pending || load === this.settledLoad() ? EMPTY : load.reads.pipe(map((account) => ({ load, account }))),
           ),
           takeUntilDestroyed(),
         )
         .subscribe(({ load, account }) => {
-          this.restoreRefreshFocus.set(false);
+          this.focus.reset();
           this.state.initialise(account);
           this.settledLoad.set(load);
-          this.focusAfterSettlement(
-            this.state.warning() ? 'applicant-account-freshness-warning' : 'applicant-account-heading',
-          );
+          this.focus.restoreHeading();
         });
     }
 
     afterNextRender(() => {
-      if (this.note) this.focus('applicant-account-heading');
       watchState(
         this.state,
         ({ unavailable }) => {
@@ -181,36 +171,21 @@ export class CasesAccountApplicantDetailsComponent {
         { injector: this.injector },
       );
     });
-    effect(() => {
-      if (!this.restoreRefreshFocus() || this.leaving() || this.opening() || this.state.busy()) return;
-      this.restoreRefreshFocus.set(false);
-      if (this.state.unavailable()) return;
-      this.focusAfterSettlement(
-        this.state.confirmed() ? 'applicant-account-freshness-confirmation' : 'applicant-account-refresh',
-      );
-    });
   }
 
-  private focusAfterSettlement(id: string): void {
-    afterNextRender(
-      () => {
-        if (this.document.activeElement === this.document.body) this.focus(id);
-      },
-      { injector: this.injector },
-    );
-  }
-
-  private focus(id: string): void {
-    this.document.getElementById(id)?.focus();
-  }
   protected refresh(): void {
-    if (this.state.busy()) return;
-    this.restoreRefreshFocus.set(true);
+    if (this.state.busy() || (this.applicantTab() && !this.state.canRefreshTab())) return;
+    this.focus.track('refresh');
     this.state.refresh(!this.applicantTab());
+  }
+
+  protected retry(kind: 'header' | 'summary'): void {
+    this.focus.track(kind);
+    this.state.retry(kind);
   }
 
   protected dismiss(): void {
     this.state.dismissConfirmation();
-    this.focusAfterSettlement('applicant-account-heading');
+    this.focus.restoreHeading();
   }
 }

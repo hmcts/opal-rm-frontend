@@ -170,11 +170,17 @@ describe('Minor Creditor account overview', () => {
       cy.get('#minor-creditor-account-header').should('be.visible');
       cy.get('#minor-creditor-account-refresh').should('have.attr', 'aria-disabled', 'true');
       cy.contains('a', 'At a glance').click();
-      interceptReads(header, summary, { header: '"v3"', summary: '"v3"' });
+      interceptReads(
+        { ...header, awaitingPayout: 125.5 },
+        { ...summary, paymentMethod: 'Cheque' },
+        { header: '"v3"', summary: '"v3"' },
+      );
       cy.get('#minor-creditor-account-refresh').focus();
       pressDashboardEnter();
       cy.wait(['@header', '@summary']);
       cy.contains('Information is up to date');
+      cy.get('#minor-creditor-account-payout').should('contain.text', '£125.50');
+      cy.get('#minor-creditor-payment-method').should('contain.text', 'Cheque');
       cy.get('#minor-creditor-account-freshness-confirmation button').click();
       cy.get('#minor-creditor-account-freshness-warning').should('not.exist');
       cy.get('#minor-creditor-account-freshness-confirmation').should('not.exist');

@@ -5,11 +5,8 @@ import {
   ChangeDetectorRef,
   Component,
   computed,
-  DOCUMENT,
-  effect,
   inject,
   Injector,
-  signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -28,6 +25,7 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { MINOR_CREDITOR_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
+import { AccountDetailsFocus } from '../utils/account-details-focus';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { MinorCreditorAccountAtAGlanceComponent } from './components/minor-creditor-account-at-a-glance/minor-creditor-account-at-a-glance.component';
 import { MinorCreditorAccountHeaderComponent } from './components/minor-creditor-account-header/minor-creditor-account-header.component';
@@ -56,14 +54,13 @@ import { minorCreditorRouteId } from './routing/minor-creditor-route-context';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesAccountMinorCreditorDetailsComponent {
+  private readonly focus: AccountDetailsFocus;
   private readonly route = inject(ActivatedRoute);
   private readonly navigation = inject(Router).currentNavigation();
   private readonly global = inject(GlobalStore);
   private readonly permissions = inject(PermissionsService);
-  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  private readonly focusIntent = signal<'refresh' | 'header' | 'summary' | null>(null);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
   protected readonly state = inject(MinorCreditorAccountDetailsStore);
@@ -89,6 +86,7 @@ export class CasesAccountMinorCreditorDetailsComponent {
   protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');
 
   constructor() {
+    this.focus = new AccountDetailsFocus(this.state, 'minor-creditor');
     if (this.note) {
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
         const accountId = minorCreditorRouteId(params.get('creditorAccountId'));
@@ -96,13 +94,12 @@ export class CasesAccountMinorCreditorDetailsComponent {
       });
     } else {
       this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
-        this.focusIntent.set(null);
+        this.focus.reset();
         this.state.initialise(data['creditor'] as ResolvedMinorCreditorAccount);
       });
     }
 
     afterNextRender(() => {
-      this.focus('minor-creditor-account-heading');
       watchState(
         this.state,
         ({ unavailable }) => {
@@ -112,51 +109,21 @@ export class CasesAccountMinorCreditorDetailsComponent {
         { injector: this.injector },
       );
     });
-    effect(() => {
-      const intent = this.focusIntent();
-      if (!intent) return;
-      if (intent === 'refresh' ? this.state.busy() : this.state[intent]().loading) return;
-      this.focusIntent.set(null);
-      if (this.state.unavailable()) return;
-      let target = 'minor-creditor-account-heading';
-      if (intent === 'refresh') {
-        target = this.state.confirmed()
-          ? 'minor-creditor-account-freshness-confirmation'
-          : 'minor-creditor-account-refresh';
-      } else if (this.state[intent]().error) {
-        target = 'minor-creditor-account-retry-' + intent;
-      } else if (intent === 'summary') {
-        target = 'minor-creditor-card-heading';
-      }
-      this.focusAfterSettlement(target);
-    });
   }
 
-  private focusAfterSettlement(id: string): void {
-    afterNextRender(
-      () => {
-        if (this.document.activeElement === this.document.body) this.focus(id);
-      },
-      { injector: this.injector },
-    );
-  }
-
-  private focus(id: string): void {
-    this.document.getElementById(id)?.focus();
-  }
   protected refresh(): void {
     if (this.state.busy() || (this.creditorTab() && !this.state.canRefreshTab())) return;
-    this.focusIntent.set('refresh');
+    this.focus.track('refresh');
     this.state.refresh(!this.creditorTab());
   }
 
   protected retry(kind: 'header' | 'summary'): void {
-    this.focusIntent.set(kind);
+    this.focus.track(kind);
     this.state.retry(kind);
   }
 
   protected dismiss(): void {
     this.state.dismissConfirmation();
-    this.focusAfterSettlement('minor-creditor-account-heading');
+    this.focus.restoreHeading();
   }
 }

@@ -361,7 +361,12 @@ describe('Minor Creditor account navigation and display', () => {
     page.querySelector<HTMLButtonElement>('#minor-creditor-account-refresh')!.click();
     const note = page.querySelector<HTMLAnchorElement>('#minor-creditor-account-add-note')!;
     note.focus();
-    respond(http);
+    const headers = { ETag: '"v3"' };
+    http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: 125.5 }, { headers });
+    http.expectOne(root + '/at-a-glance').flush({ ...summary, paymentMethod: 'Cheque' }, { headers });
+    TestBed.tick();
+    expect(page.querySelector('#minor-creditor-account-payout')?.textContent).toContain('£125.50');
+    expect(page.querySelector('#minor-creditor-payment-method')?.textContent).toContain('Cheque');
     expect(document.activeElement).toBe(note);
     const confirmation = page.querySelector('#minor-creditor-account-freshness-confirmation');
     expect(confirmation?.textContent).toContain('Information is up to date');

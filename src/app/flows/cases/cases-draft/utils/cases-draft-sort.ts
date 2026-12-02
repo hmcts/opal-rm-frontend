@@ -4,15 +4,18 @@ import type { ICasesDraftNavigation } from '../interfaces/cases-draft-navigation
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-function compareSequence(left: readonly string[], right: readonly string[]): number {
+function compareSequence(
+  left: ICasesDraftRow['minorCreditorAccounts'],
+  right: ICasesDraftRow['minorCreditorAccounts'],
+): number {
   for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const compared = collator.compare(left[index], right[index]);
+    const compared = collator.compare(left[index].accountNumber, right[index].accountNumber);
     if (compared) return compared;
   }
   return left.length - right.length;
 }
 
-function missing(value: string | readonly string[] | null): boolean {
+function missing(value: string | ICasesDraftRow['minorCreditorAccounts'] | null): boolean {
   return value === null || value.length === 0;
 }
 

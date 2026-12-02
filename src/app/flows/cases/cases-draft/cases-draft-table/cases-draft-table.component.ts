@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { APPLICANT_ACCOUNT_ROUTE } from '../../cases-account/routing/cases-account-details-root.constant';
-import { canViewApplicantAccounts } from '../../cases-account/utils/applicant-account-access';
+import {
+  APPLICANT_ACCOUNT_ROUTE,
+  MINOR_CREDITOR_ACCOUNT_ROUTE,
+} from '../../cases-account/routing/cases-account-details-root.constant';
+import { canViewAccountDetails } from '../../cases-account/utils/account-details-access';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import {
@@ -67,8 +70,8 @@ export class CasesDraftTableComponent extends AbstractSortableTablePaginationCom
     const flags: Record<string, unknown> = this.global.featureFlags();
     return flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
   });
-  readonly applicantAccountLinkEnabled = computed(
-    () => this.accountDetailsEnabled() && canViewApplicantAccounts(this.permissions, this.global.userState()),
+  readonly creditorAccountLinksEnabled = computed(
+    () => this.accountDetailsEnabled() && canViewAccountDetails(this.permissions, this.global.userState()),
   );
   public readonly mode = inject(CASES_DRAFT_DASHBOARD_MODE);
   public readonly dates = inject(DateService);
@@ -91,6 +94,10 @@ export class CasesDraftTableComponent extends AbstractSortableTablePaginationCom
           row.respondentAccountId === null ? null : [RESPONDENT_ACCOUNT_ROUTE, row.respondentAccountId, 'details'],
         applicantAccountLink:
           row.applicantAccountId === null ? null : [APPLICANT_ACCOUNT_ROUTE, row.applicantAccountId, 'details'],
+        minorCreditorLinks: row.minorCreditorAccounts.map(({ accountId, accountNumber }) => ({
+          accountNumber,
+          route: accountId === null ? null : [MINOR_CREDITOR_ACCOUNT_ROUTE, accountId, 'details'],
+        })),
         detailHref: this.router.serializeUrl(
           this.allRejected()
             ? this.navigation.allRejectedPlaceholderUrl('amendment', row.id)
@@ -171,7 +178,10 @@ export class CasesDraftTableComponent extends AbstractSortableTablePaginationCom
 
   /** Shared scalar table data keeps the original creditor sequence available for display and RM comparison. */
   private tableData(rows: readonly ICasesDraftRow[]): IAbstractTableData<SortableValuesType>[] {
-    return rows.map((row) => ({ ...row, minorCreditorAccounts: row.minorCreditorAccounts.join(', ') }));
+    return rows.map((row) => ({
+      ...row,
+      minorCreditorAccounts: row.minorCreditorAccounts.map(({ accountNumber }) => accountNumber).join(', '),
+    }));
   }
 
   /** The base owns sort state/page reset; RM additionally requires missing-last, numeric and sequence ordering. */

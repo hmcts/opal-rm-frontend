@@ -273,7 +273,12 @@ describe('Major Creditor account navigation and display', () => {
     page.querySelector<HTMLButtonElement>('#major-creditor-account-refresh')!.click();
     const heading = page.querySelector<HTMLHeadingElement>('h1')!;
     heading.focus();
-    respond(http);
+    const headers = { ETag: '"v3"' };
+    http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: 125.5 }, { headers });
+    http.expectOne(root + '/at-a-glance').flush({ ...summary, paymentMethod: 'Cheque' }, { headers });
+    TestBed.tick();
+    expect(page.querySelector('#major-creditor-account-payout')?.textContent).toContain('£125.50');
+    expect(page.querySelector('#major-creditor-payment-method')?.textContent).toContain('Cheque');
     expect(document.activeElement).toBe(heading);
     const confirmation = page.querySelector('#major-creditor-account-freshness-confirmation');
     expect(confirmation?.textContent).toContain('Information is up to date');

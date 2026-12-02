@@ -24,7 +24,7 @@ import { MinorCreditorAccountAtAGlanceComponent } from './components/minor-credi
 import { MinorCreditorAccountHeaderComponent } from './components/minor-creditor-account-header/minor-creditor-account-header.component';
 import { MinorCreditorAccountDetailsStore } from './stores/minor-creditor-account-details.store';
 import type { ResolvedMinorCreditorAccount } from './routing/minor-creditor-account-details.resolver';
-import { minorCreditorRouteId } from './routing/minor-creditor-route-context';
+import { creditorRouteId } from '../routing/creditor-route-id';
 
 @Component({
   selector: 'app-cases-account-minor-creditor-details',
@@ -73,7 +73,7 @@ export class CasesAccountMinorCreditorDetailsComponent {
     this.focus = new AccountDetailsFocus(this.state, 'minor-creditor');
     if (this.note) {
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-        const accountId = minorCreditorRouteId(params.get('creditorAccountId'));
+        const accountId = creditorRouteId(params.get('creditorAccountId'));
         if (accountId !== null) this.state.openNote(accountId);
       });
     } else {

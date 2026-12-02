@@ -88,11 +88,17 @@ describe('Major Creditor account overview', () => {
     setupMajorCreditorOverview();
     cy.wait(['@header', '@summary']);
     cy.contains('Some information on this page may be out of date.');
-    interceptReads(header, summary, { header: '"v3"', summary: '"v3"' });
+    interceptReads(
+      { ...header, awaitingPayout: 125.5 },
+      { ...summary, paymentMethod: 'Cheque' },
+      { header: '"v3"', summary: '"v3"' },
+    );
     cy.get('#major-creditor-account-refresh').focus();
     pressDashboardEnter();
     cy.wait(['@header', '@summary']);
     cy.contains('Information is up to date');
+    cy.get('#major-creditor-account-payout').should('contain.text', '£125.50');
+    cy.get('#major-creditor-payment-method').should('contain.text', 'Cheque');
     cy.get('#major-creditor-account-freshness-confirmation button').click();
     cy.get('#major-creditor-account-freshness-warning').should('not.exist');
     cy.get('#major-creditor-account-freshness-confirmation').should('not.exist');

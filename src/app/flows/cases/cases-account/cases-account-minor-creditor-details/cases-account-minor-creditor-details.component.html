@@ -1,0 +1,107 @@
+@if (!state.unavailable()) {
+  <div class="govuk-grid-column-full">
+    @let account = header();
+    @let accountId = state.accountId();
+    @if (note) {
+      <h1 class="govuk-heading-l" id="minor-creditor-account-heading" tabindex="-1">
+        {{ noteDenied() ? noteDenialMessage : 'Add account note' }}
+      </h1>
+      <opal-lib-custom-deferred-live-region-announcement
+        id="minor-creditor-note-permission-status"
+        [message]="noteDenied() ? noteDenialMessage : ''"
+      />
+      @if (accountId) {
+        <a class="govuk-link" [routerLink]="[minorCreditorRoute, accountId, 'details']" [fragment]="returnTab">
+          {{ actions() === 'allowed' ? 'Cancel' : 'Go back' }}
+        </a>
+      }
+    } @else {
+      <app-account-details-freshness
+        idPrefix="minor-creditor-account"
+        [warning]="state.warning()"
+        [confirmed]="state.confirmed()"
+        [refreshDisabled]="state.busy() || (creditorTab() && !state.canRefreshTab())"
+        (refresh)="refresh()"
+        (dismissConfirmation)="dismiss()"
+      />
+      <app-minor-creditor-account-header
+        [header]="account"
+        [showActions]="actions() !== 'hidden'"
+        [returnTab]="creditorTab() ? 'creditor' : undefined"
+      />
+    }
+
+    <ng-template #error let-failure let-kind="kind" let-label="label">
+      @if (failure) {
+        <opal-lib-moj-alert
+          type="error"
+          [ariaLabel]="
+            label + '. ' + failure.title + (failure.operationId ? '. Error code: ' + failure.operationId : '')
+          "
+        >
+          <opal-lib-moj-alert-icon icon type="error" />
+          <opal-lib-moj-alert-content content>
+            <opal-lib-moj-alert-content-heading>{{ failure.title }}</opal-lib-moj-alert-content-heading>
+            <opal-lib-moj-alert-content-text>{{ failure.message }}</opal-lib-moj-alert-content-text>
+            @if (failure.operationId) {
+              <opal-lib-moj-alert-content-text>Error code: {{ failure.operationId }}</opal-lib-moj-alert-content-text>
+            }
+            <button
+              type="button"
+              class="govuk-button govuk-button--secondary"
+              [id]="'minor-creditor-account-retry-' + kind"
+              [attr.aria-label]="'Retry ' + label"
+              (click)="retry(kind)"
+            >
+              Retry
+            </button>
+          </opal-lib-moj-alert-content>
+        </opal-lib-moj-alert>
+      }
+    </ng-template>
+    <ng-container
+      [ngTemplateOutlet]="error"
+      [ngTemplateOutletContext]="{
+        $implicit: state.header().error,
+        kind: 'header',
+        label: 'Minor creditor account header',
+      }"
+    />
+    @if (!note && !creditorTab()) {
+      <ng-container
+        [ngTemplateOutlet]="error"
+        [ngTemplateOutletContext]="{ $implicit: state.summary().error, kind: 'summary', label: 'At a glance' }"
+      />
+    }
+    <opal-lib-custom-deferred-live-region-announcement
+      id="minor-creditor-account-loading"
+      [message]="state.busy() ? 'Loading account details' : ''"
+    />
+    @if (state.busy()) {
+      <p class="govuk-body" aria-hidden="true">Loading account details</p>
+    }
+    @if (!note) {
+      <opal-lib-moj-sub-navigation subNavId="minor-creditor-account-tabs">
+        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!creditorTab()">
+          <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="creditorTab() ? null : 'page'"
+            >At a glance</a
+          >
+        </li>
+        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="creditorTab()">
+          <a
+            class="moj-sub-navigation__link"
+            [routerLink]="[]"
+            fragment="creditor"
+            [attr.aria-current]="creditorTab() ? 'page' : null"
+            >Creditor</a
+          >
+        </li>
+      </opal-lib-moj-sub-navigation>
+      @if (!creditorTab()) {
+        @if (summary(); as overview) {
+          <app-minor-creditor-account-at-a-glance [summary]="overview" />
+        }
+      }
+    }
+  </div>
+}

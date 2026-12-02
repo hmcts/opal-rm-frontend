@@ -6,15 +6,9 @@ import type {
   ApplicantAccountHeaderSummary,
 } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
-import { AccountDetailsReadService, type AccountDetailsReadResult } from '../../services/account-details-read.service';
+import { AccountDetailsReadService, type ResolvedAccountDetails } from '../../services/account-details-read.service';
 
-type ApplicantRead<T> = Exclude<AccountDetailsReadResult<T>, { status: 'unavailable' }>;
-
-export interface ResolvedApplicantAccount {
-  accountId: number;
-  header: ApplicantRead<ApplicantAccountHeaderSummary>;
-  summary: ApplicantRead<ApplicantAccountAtAGlance>;
-}
+export type ResolvedApplicantAccount = ResolvedAccountDetails<ApplicantAccountHeaderSummary, ApplicantAccountAtAGlance>;
 
 export const applicantAccountDetailsResolver: ResolveFn<ResolvedApplicantAccount> = (route) => {
   // The Applicant route guard validates this ID before resolution.

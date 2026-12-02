@@ -141,7 +141,7 @@
               [id]="'draft-' + row.id + '-applicantAccount'"
               data-column="applicantAccount"
             >
-              @if (applicantAccountLinkEnabled() && row.applicantAccountLink && row.applicantAccount) {
+              @if (creditorAccountLinksEnabled() && row.applicantAccountLink && row.applicantAccount) {
                 <a class="govuk-link" [routerLink]="row.applicantAccountLink">
                   {{ row.applicantAccount }}
                 </a>
@@ -156,8 +156,14 @@
             >
               @if (row.minorCreditorAccounts.length) {
                 <ul class="govuk-list">
-                  @for (number of row.minorCreditorAccounts; track $index) {
-                    <li>{{ number }}</li>
+                  @for (creditor of row.minorCreditorLinks; track $index) {
+                    <li>
+                      @if (creditorAccountLinksEnabled() && creditor.route) {
+                        <a class="govuk-link" [routerLink]="creditor.route">{{ creditor.accountNumber }}</a>
+                      } @else {
+                        {{ creditor.accountNumber }}
+                      }
+                    </li>
                   }
                 </ul>
               } @else {

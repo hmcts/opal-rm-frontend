@@ -1,5 +1,5 @@
-import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { CustomAccessibleMonetaryComponent } from '@hmcts/opal-frontend-common/components/custom/custom-accessible-monetary';
 import { CustomPageHeaderComponent } from '@hmcts/opal-frontend-common/components/custom/custom-page-header';
 import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar';
 import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
@@ -10,7 +10,7 @@ import type { MajorCreditorAccountHeaderSummary } from '../../../../services/opa
 @Component({
   selector: 'app-major-creditor-account-header',
   imports: [
-    CurrencyPipe,
+    CustomAccessibleMonetaryComponent,
     CustomPageHeaderComponent,
     CustomSummaryMetricBarComponent,
     CustomSummaryMetricBarItemComponent,

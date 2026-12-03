@@ -41,6 +41,10 @@ describe('CasesDraftTableComponent rendered table', () => {
       account_number: '000123A',
     },
     applicantAccount: { account_id?: number; account_number: string | null } = { account_number: null },
+    minorCreditorAccounts: { account_id?: number; account_number: string }[] = [
+      { account_number: 'M10' },
+      { account_number: 'M2' },
+    ],
   ) {
     const fixture = TestBed.createComponent(CasesDraftTableComponent);
     fixture.componentRef.setInput('selection', { ...defaultCasesDraftNavigation(tab), page });
@@ -62,7 +66,7 @@ describe('CasesDraftTableComponent rendered table', () => {
             casefile_snapshot: {
               respondent_account: { respondent_name: `Synthetic ${i}`, ...respondentAccount },
               applicant_account: applicantAccount,
-              minor_creditor_accounts: [{ account_number: 'M10' }, { account_number: 'M2' }],
+              minor_creditor_accounts: minorCreditorAccounts,
             },
           }),
         ),
@@ -123,34 +127,43 @@ describe('CasesDraftTableComponent rendered table', () => {
     expect(cell?.querySelector('a')).toBeNull();
   });
 
-  it.each([true, false])('shows a published Applicant link only with Search and View Accounts (%s)', (canRead) => {
-    featureFlags.set({ 'release-1c-rm-account-details': true });
-    const permissions = [
-      { permission_id: PERMISSIONS['create-and-manage-draft-casefiles'], permission_name: 'Create and manage drafts' },
-    ];
-    if (canRead) {
-      permissions.push({
-        permission_id: PERMISSIONS['search-and-view-accounts'],
-        permission_name: 'Search and view accounts',
+  it.each([true, false])(
+    'shows published Applicant and Minor Creditor links only with Search and View Accounts (%s)',
+    (canRead) => {
+      featureFlags.set({ 'release-1c-rm-account-details': true });
+      const permissions = [
+        {
+          permission_id: PERMISSIONS['create-and-manage-draft-casefiles'],
+          permission_name: 'Create and manage drafts',
+        },
+      ];
+      if (canRead) {
+        permissions.push({
+          permission_id: PERMISSIONS['search-and-view-accounts'],
+          permission_name: 'Search and view accounts',
+        });
+      }
+      userState.set({
+        ...OPAL_USER_STATE_MOCK,
+        business_unit_users: [{ ...OPAL_USER_STATE_MOCK.business_unit_users[0], permissions }],
       });
-    }
-    userState.set({
-      ...OPAL_USER_STATE_MOCK,
-      business_unit_users: [{ ...OPAL_USER_STATE_MOCK.business_unit_users[0], permissions }],
-    });
-    const table: HTMLElement = render(
-      'approved',
-      1,
-      1,
-      {},
-      { account_id: 11749, account_number: 'RA0011749' },
-    ).nativeElement;
-    const cell = table.querySelector('[data-column="applicantAccount"]');
-    expect(cell?.textContent?.trim()).toBe('RA0011749');
-    expect(cell?.querySelector('a')?.getAttribute('href')).toBe(
-      canRead ? '/cases/account/applicant/11749/details' : undefined,
-    );
-  });
+      const table: HTMLElement = render('approved', 1, 1, {}, { account_id: 11749, account_number: 'RA0011749' }, [
+        { account_id: 11751, account_number: 'MC0011751' },
+        { account_number: 'MC0011752' },
+      ]).nativeElement;
+      const cell = table.querySelector('[data-column="applicantAccount"]');
+      expect(cell?.textContent?.trim()).toBe('RA0011749');
+      expect(cell?.querySelector('a')?.getAttribute('href')).toBe(
+        canRead ? '/cases/account/applicant/11749/details' : undefined,
+      );
+      const minorCreditorItems = table.querySelectorAll('[data-column="minorCreditorAccounts"] li');
+      expect([...minorCreditorItems].map((item) => item.textContent?.trim())).toEqual(['MC0011751', 'MC0011752']);
+      expect(minorCreditorItems[0].querySelector('a')?.getAttribute('href')).toBe(
+        canRead ? '/cases/account/minor-creditor/11751/details' : undefined,
+      );
+      expect(minorCreditorItems[1].querySelector('a')).toBeNull();
+    },
+  );
 
   it('keeps the existing draft link outside Approved when the release is enabled', () => {
     featureFlags.set({ 'release-1c-rm-account-details': true });

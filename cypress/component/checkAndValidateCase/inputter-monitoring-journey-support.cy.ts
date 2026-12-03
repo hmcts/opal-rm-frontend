@@ -243,6 +243,24 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
       message: 'all saved creditors in sequence',
     },
     {
+      label: 'a stray Minor Creditor link outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><a href="#unexpected">Unexpected</a>',
+      message: 'not to exist',
+    },
+    {
+      label: 'a stray Minor Creditor button outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><button>Unexpected</button>',
+      message: 'not to exist',
+    },
+    {
+      label: 'a stray Minor Creditor input outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><input aria-label="Unexpected" />',
+      message: 'not to exist',
+    },
+    {
       label: 'interactive account links',
       respondent: '<a href="#account">RESP-101</a>',
       minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul>',

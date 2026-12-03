@@ -17,7 +17,7 @@
       <div class="govuk-!-margin-bottom-2">
         <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Name</dt>
         <dd class="govuk-!-margin-left-0">
-          {{ name(overview.creditor.name, overview.creditor.kind === 'organisation') }}
+          {{ name(overview.creditor) }}
         </dd>
       </div>
       <div class="govuk-!-margin-bottom-2">
@@ -62,7 +62,7 @@
             <a class="govuk-link" [routerLink]="[respondentRoute, respondent.respondentAccountId, 'details']">{{
               respondent.accountNumber
             }}</a>
-            <div>{{ name(respondent.name, respondent.kind === 'organisation') }}</div>
+            <div>{{ name(respondent) }}</div>
           </dd>
         </div>
       </dl>

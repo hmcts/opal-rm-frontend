@@ -1,3 +1,4 @@
+import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
@@ -6,6 +7,7 @@ import { Subject, throwError } from 'rxjs';
 import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
+  RespondentAccountParty,
   RespondentAccountRead,
 } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
@@ -23,6 +25,9 @@ describe('RespondentAccountDetailsStore', () => {
   let headerResults: Subject<RespondentAccountRead<RespondentAccountHeaderSummary>>[];
   let summaryResults: Subject<RespondentAccountRead<RespondentAccountAtAGlance>>[];
 
+  let partyResults: Subject<RespondentAccountRead<RespondentAccountParty>>[];
+  const readParty = vi.fn();
+
   function recordRead<T>(results: Subject<RespondentAccountRead<T>>[]): Subject<RespondentAccountRead<T>> {
     const request = new Subject<RespondentAccountRead<T>>();
     results.push(request);
@@ -32,6 +37,8 @@ describe('RespondentAccountDetailsStore', () => {
   beforeEach(() => {
     headerResults = [];
     summaryResults = [];
+    partyResults = [];
+    readParty.mockReset().mockImplementation(() => recordRead(partyResults));
     TestBed.configureTestingModule({
       providers: [
         { provide: GlobalStore, useValue: new GlobalStore() },
@@ -42,6 +49,7 @@ describe('RespondentAccountDetailsStore', () => {
           useValue: {
             getRespondentAccountHeaderSummary: () => recordRead(headerResults),
             getRespondentAccountAtAGlance: () => recordRead(summaryResults),
+            getRespondentDetails: readParty,
           },
         },
       ],
@@ -54,6 +62,98 @@ describe('RespondentAccountDetailsStore', () => {
     result.next({ body, etag });
     result.complete();
   }
+
+  it('waits for Header on direct party entry and after a recoverable Header failure', () => {
+    state.open(11748, null, 'party');
+    expect(partyResults).toHaveLength(0);
+    expect(summaryResults).toHaveLength(0);
+    headerResults[0].error(new Error('Synthetic failure'));
+    expect(state.header().phase).toBe('error');
+    expect(partyResults).toHaveLength(0);
+    state.retry('header');
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v1"');
+    expect(readParty).toHaveBeenCalledExactlyOnceWith(11748, RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId);
+    reply(partyResults[0], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v1"');
+    expect(state.party().data?.body).toEqual(RESPONDENT_ACCOUNT_PARTY_MOCK);
+  });
+
+  it('restarts a pending Header on tab entry and retries a failed party without reloading Header', () => {
+    state.open(11748, null);
+    state.open(11748, null, 'party');
+    expect(headerResults[0].observed).toBe(false);
+    expect(summaryResults[0].observed).toBe(false);
+    expect(partyResults).toHaveLength(0);
+
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v1"');
+    partyResults[0].error(new Error('Synthetic failure'));
+    expect(state.header().phase).toBe('ready');
+    expect(state.party().phase).toBe('error');
+
+    state.retry('party');
+    reply(partyResults[1], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v1"');
+    expect(headerResults).toHaveLength(2);
+    expect(readParty).toHaveBeenCalledTimes(2);
+    expect(readParty).toHaveBeenLastCalledWith(11748, RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId);
+    expect(state.party().data?.body).toEqual(RESPONDENT_ACCOUNT_PARTY_MOCK);
+  });
+
+  it.each([null, 'W/"v3"', '"other"'])('retains a party warning after Refresh with token %s', (token) => {
+    state.open(11748, null, 'party');
+    reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v1"');
+    reply(partyResults[0], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v2"');
+    state.refresh();
+    expect(partyResults).toHaveLength(1);
+    const nextId = RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId + 1;
+    reply(headerResults[1], { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountPartyId: nextId }, '"v3"');
+    expect(state.party().data).toBeNull();
+    expect(state.freshness().confirmed).toBe(false);
+    expect(readParty).toHaveBeenLastCalledWith(11748, nextId);
+    reply(partyResults[1], { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountPartyId: nextId }, token);
+    expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
+  });
+
+  it('cancels party Refresh on a tab switch and uses the retained Header on re-entry', () => {
+    state.open(11748, null, 'party');
+    reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v1"');
+    reply(partyResults[0], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v2"');
+    state.refresh();
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    state.open(11748, null, 'summary');
+    expect(partyResults[1].observed).toBe(false);
+    reply(partyResults[1], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v3"');
+    expect(state.party().data).toBeNull();
+    expect(state.freshness().confirmed).toBe(false);
+    reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v3"');
+    state.open(11748, null, 'party');
+    expect(headerResults).toHaveLength(2);
+    expect(partyResults).toHaveLength(3);
+  });
+
+  it('restarts the pending Header when leaving the party tab and reuses a settled Summary on return', () => {
+    state.open(11748, null, 'party');
+    state.open(11748, null);
+    expect(headerResults[0].observed).toBe(false);
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v1"');
+    reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v1"');
+    state.open(11748, null, 'party');
+    state.open(11748, null);
+    expect(partyResults[0].observed).toBe(false);
+    expect(summaryResults).toHaveLength(1);
+    expect(state.summary().data?.body).toBe(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK);
+  });
+
+  it('drops the old party read when another account opens and suppresses data on terminal denial', () => {
+    state.open(11748, null, 'party');
+    reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v1"');
+    state.open(11749, null, 'party');
+    expect(partyResults[0].observed).toBe(false);
+    reply(headerResults[1], { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountId: 11749 }, '"v2"');
+    expect(readParty).toHaveBeenLastCalledWith(11749, RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId);
+    partyResults[1].error(new HttpErrorResponse({ status: 403, error: { retriable: false } }));
+    expect(state.unavailable()).toBe(true);
+    expect(state.header().data).toBeNull();
+    expect(state.party().data).toBeNull();
+  });
 
   it('publishes the refreshed Header and waits for both reads to confirm', () => {
     state.open(11748, null);

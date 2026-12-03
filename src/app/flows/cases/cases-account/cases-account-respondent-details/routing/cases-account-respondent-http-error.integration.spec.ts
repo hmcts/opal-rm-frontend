@@ -11,6 +11,8 @@ import { httpRetryInterceptor } from '@hmcts/opal-frontend-common/interceptors/h
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
+import { PERMISSIONS } from '@app/constants/permissions.constant';
+import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { filter, firstValueFrom, of } from 'rxjs';
 import {
@@ -44,6 +46,11 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       ],
     });
     const global = TestBed.inject(GlobalStore);
+    const user = structuredClone(OPAL_USER_STATE_MOCK);
+    user.business_unit_users[0].permissions = [
+      { permission_id: PERMISSIONS['search-and-view-accounts'], permission_name: 'Search and View Accounts' },
+    ];
+    global.setUserState(user);
     global.setFeatureFlags({ 'release-1c-rm-account-details': true });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(details);

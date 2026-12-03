@@ -7,6 +7,7 @@ import {
   RESPONDENT_ACCOUNT_ETAG as initialVersion,
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
 } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK as party } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import {
   accountPath,
   detailsPath,
@@ -158,7 +159,7 @@ describe('Respondent account details', () => {
           return heldSummary.then(() => request.reply(ok(summary, refreshedVersion)));
         });
 
-        setupRespondentOverview();
+        setupRespondentOverview(detailsPath, true, { view: true });
         waitForAccountPair();
         injectAxe();
         cy.get(S.warning).find('[role="alert"]').should('contain.text', staleMessage);
@@ -312,7 +313,14 @@ describe('Respondent account details', () => {
       () => {
         cy.viewport(1280, 900);
         interceptMatchingPair();
-        setupRespondentOverview();
+        cy.intercept(
+          {
+            method: 'GET',
+            pathname: `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-parties/${header.respondentAccountPartyId}`,
+          },
+          { body: party, headers: { ETag: initialVersion } },
+        ).as('accountParty');
+        setupRespondentOverview(detailsPath, true, { view: true });
         waitForAccountPair();
         expectRoute(detailsPath);
         cy.get(S.accountNumber).should('be.visible').and(hasText(header.accountNumber));
@@ -403,8 +411,13 @@ describe('Respondent account details', () => {
             expect(panel.hasAttribute('hidden'), 'hidden attribute').to.equal(false);
             // Check the layout box because an empty panel can have zero height.
             expect(panel.checkVisibility({ visibilityProperty: true }), 'rendered panel').to.equal(true);
-            expect($panel.text().trim()).to.equal('');
           });
+          if (tab === 'respondent') {
+            cy.wait('@accountParty');
+            cy.get(S.panel(tab)).contains('h2', 'Respondent details').should('be.visible');
+          } else {
+            cy.get(S.panel(tab)).should('be.empty');
+          }
           cy.get(S.panel('at-a-glance')).should('not.exist');
           cy.get(S.heading).should(hasText(accountHeading));
           cy.get(S.accountNumber).should(hasText(header.accountNumber));

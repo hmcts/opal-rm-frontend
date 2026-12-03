@@ -3,6 +3,14 @@ import { CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS } from './constants/cases-accoun
 export const RESPONDENT_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS.root}`;
 export const RESPONDENT_ACCOUNT_DETAILS_FLAG = 'release-1c-rm-account-details';
 
+export const RESPONDENT_CHANGE_SECTIONS = {
+  party: 'party-details',
+  contact: 'contact-details',
+  thirdParty: 'third-party-details',
+  employment: 'employment-details',
+  restrictions: 'restrictions',
+} as const;
+
 export type RespondentAccountTab = 'at-a-glance' | 'respondent' | 'authority';
 
 export interface RespondentAccountActionInfo {

@@ -35,7 +35,7 @@ const commentHeadings = {
         id="respondent-account-placeholder-cancel"
         [routerLink]="details()"
         [fragment]="returnFragment"
-        >Cancel</a
+        >{{ cancelText }}</a
       >
     </div>
   `,
@@ -59,7 +59,10 @@ export class RespondentAccountActionPlaceholderComponent {
   );
   readonly heading = this.commentHeading ?? this.action;
   readonly details = computed(() => [RESPONDENT_ACCOUNT_ROUTE, this.accountId(), 'details']);
-  readonly returnFragment = respondentAccountReturnFragment(respondentAccountTab(this.info?.returnTab));
+  readonly cancelText = this.route.snapshot.data['cancelText'] ?? 'Cancel';
+  readonly returnFragment = respondentAccountReturnFragment(
+    respondentAccountTab(this.route.snapshot.data['returnTab'] ?? this.info?.returnTab),
+  );
 
   constructor() {
     afterNextRender(() => {

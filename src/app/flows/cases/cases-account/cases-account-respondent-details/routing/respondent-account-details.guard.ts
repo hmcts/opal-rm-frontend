@@ -3,7 +3,9 @@ import { inject, PLATFORM_ID } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { resolveFeatureFlagGuard } from '@hmcts/opal-frontend-common/guards/feature-flag';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
+import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { canViewAccountDetails } from '../../utils/account-details-access';
 import { RESPONDENT_ACCOUNT_DETAILS_FLAG, respondentAccountRouteId } from './cases-account-respondent-navigation';
 
 export const respondentAccountDetailsGuard: CanActivateFn = async (route, state) => {
@@ -22,3 +24,8 @@ export const respondentAccountDetailsGuard: CanActivateFn = async (route, state)
     router.createUrlTree([`/${PAGES_ROUTING_PATHS.children.internalServerError}`])
   );
 };
+
+export const respondentTabPermissionGuard: CanActivateFn = (route) =>
+  route.fragment !== 'respondent' ||
+  canViewAccountDetails(inject(PermissionsService), inject(GlobalStore).userState()) ||
+  inject(Router).createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied]);

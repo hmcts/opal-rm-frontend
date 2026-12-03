@@ -14,7 +14,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import {
   MojAlertComponent,
@@ -24,8 +24,9 @@ import {
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
+import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { distinctUntilChanged, filter, map } from 'rxjs';
+import { distinctUntilChanged, filter, map, startWith } from 'rxjs';
 import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
 import { RespondentAccountHeaderComponent } from './components/respondent-account-header/respondent-account-header.component';
 import {
@@ -35,6 +36,8 @@ import {
   respondentAccountRouteId,
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
+import { CasesAccountRespondentTabComponent } from './components/cases-account-respondent-tab/cases-account-respondent-tab.component';
+import { canViewAccountDetails, getAccountMaintenanceAccess } from '../utils/account-details-access';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import {
   RespondentAccountDetailsStore,
@@ -57,6 +60,7 @@ const headingId = 'respondent-account-heading';
     MojAlertTextComponent,
     RespondentAccountHeaderComponent,
     RespondentAccountAtAGlanceComponent,
+    CasesAccountRespondentTabComponent,
   ],
   providers: [RespondentAccountDetailsStore, AccountDetailsReadService],
   templateUrl: './cases-account-respondent-details.component.html',
@@ -66,10 +70,12 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly permissions = inject(PermissionsService);
   private readonly globalStore = inject(GlobalStore);
   private readonly focusIntent = signal<'refresh' | RespondentAccountReadKind | null>(null);
 
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
   protected readonly state = inject(RespondentAccountDetailsStore);
@@ -82,13 +88,20 @@ export class CasesAccountRespondentDetailsComponent {
   protected readonly fragmentFor = respondentAccountReturnFragment;
   protected readonly actionInfo = computed<RespondentAccountActionInfo>(() => ({ returnTab: this.tab() }));
   protected readonly loadedHeader = computed(() => this.state.header().data?.body ?? null);
+  protected readonly canViewRespondentTab = computed(() =>
+    canViewAccountDetails(this.permissions, this.globalStore.userState()),
+  );
+  protected readonly loadedParty = computed(() => this.state.party().data?.body ?? null);
+  protected readonly changeAccess = computed(() =>
+    getAccountMaintenanceAccess(this.permissions, this.globalStore.userState(), this.loadedHeader()?.businessUnitId),
+  );
   protected readonly loadedSummary = computed(() => this.state.summary().data?.body ?? null);
   protected readonly showActions = computed(() => {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
     return this.loadedHeader() !== null && flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
   });
   protected readonly loading = computed(
-    () => this.state.header().phase === 'loading' || this.state.summary().phase === 'loading',
+    () => this.state.header().phase === 'loading' || this.state[this.state.activeRead()]().phase === 'loading',
   );
   protected readonly headerError = computed(() => ({
     $implicit: this.state.header().error,
@@ -99,6 +112,12 @@ export class CasesAccountRespondentDetailsComponent {
     $implicit: this.state.summary().error,
     read: 'summary' as const,
     label: 'at a glance',
+  }));
+
+  protected readonly partyError = computed(() => ({
+    $implicit: this.state.party().error,
+    read: 'party' as const,
+    label: 'respondent details',
   }));
 
   constructor() {
@@ -119,16 +138,24 @@ export class CasesAccountRespondentDetailsComponent {
         ),
       );
       this.document.getElementById(headingId)?.focus();
-      this.route.parent?.paramMap
+      this.router.events
         .pipe(
-          map((params) => respondentAccountRouteId(params.get('respondentAccountId'))),
-          filter((id) => id !== null),
-          distinctUntilChanged(),
+          filter((event) => event instanceof NavigationEnd),
+          startWith(null),
+          map(() => ({
+            id: respondentAccountRouteId(this.route.parent?.snapshot.paramMap.get('respondentAccountId') ?? null),
+            read:
+              respondentAccountTab(this.route.snapshot.fragment) === 'respondent'
+                ? ('party' as const)
+                : ('summary' as const),
+          })),
+          distinctUntilChanged((left, right) => left.id === right.id && left.read === right.read),
           takeUntilDestroyed(this.destroyRef),
         )
-        .subscribe((id) => {
+        .subscribe(({ id, read }) => {
+          if (id === null || (read === 'party' && !this.canViewRespondentTab())) return;
           this.focusIntent.set(null);
-          this.state.open(id, null);
+          this.state.open(id, null, read);
         });
     });
 
@@ -147,7 +174,8 @@ export class CasesAccountRespondentDetailsComponent {
     } else {
       const phase = this.state[intent]().phase;
       if (phase === 'loading') return;
-      this.focusAfterSettlement(phase === 'error' ? 'respondent-account-retry-' + intent : headingId);
+      const successTarget = intent === 'party' ? 'respondent-tab-party-details-heading' : headingId;
+      this.focusAfterSettlement(phase === 'error' ? 'respondent-account-retry-' + intent : successTarget);
     }
     this.focusIntent.set(null);
   }

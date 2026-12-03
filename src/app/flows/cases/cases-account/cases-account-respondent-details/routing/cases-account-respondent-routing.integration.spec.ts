@@ -1,3 +1,4 @@
+import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Component, PLATFORM_ID, signal } from '@angular/core';
@@ -9,6 +10,7 @@ import { routing as commonRouting } from '@hmcts/opal-frontend-common/pages';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
+import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { of, Subject } from 'rxjs';
 import { routing } from '@routing/pages/pages.routes';
@@ -39,6 +41,10 @@ describe('Respondent account routes', () => {
   const authenticated = vi.fn(() => of(true));
   const userState = vi.fn(() => of({ status: 'active' }));
   const getHeader = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_HEADER_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
+  const viewUserState = {
+    business_unit_users: [{ permissions: [{ permission_id: PERMISSIONS['search-and-view-accounts'] }] }],
+  };
+  const getParty = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_PARTY_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
   const getSummary = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
 
   beforeEach(() => {
@@ -49,6 +55,7 @@ describe('Respondent account routes', () => {
     userState.mockReset().mockReturnValue(of({ status: 'active' }));
     getHeader.mockClear();
     getSummary.mockClear();
+    getParty.mockClear();
 
     const account = routing.find((route) => route.path === 'cases/account');
     const error = commonRouting.find((route) => route.path === 'error/internal-server')!;
@@ -57,7 +64,10 @@ describe('Respondent account routes', () => {
         provideLocationMocks(),
         { provide: AuthService, useValue: { checkAuthenticated: authenticated } },
         { provide: OpalUserService, useValue: { getLoggedInUserState: userState, clearUserStateCache: vi.fn() } },
-        { provide: GlobalStore, useValue: { featureFlags: flags, ssoEnabled: () => false } },
+        {
+          provide: GlobalStore,
+          useValue: { featureFlags: flags, ssoEnabled: () => false, userState: () => viewUserState },
+        },
         {
           provide: LaunchDarklyService,
           useValue: {
@@ -70,6 +80,7 @@ describe('Respondent account routes', () => {
           useValue: {
             getRespondentAccountHeaderSummary: getHeader,
             getRespondentAccountAtAGlance: getSummary,
+            getRespondentDetails: getParty,
           },
         },
         provideRouter([
@@ -150,6 +161,35 @@ describe('Respondent account routes', () => {
     expect(result?.toString()).toBe('/error/internal-server');
   });
 
+  it('checks the owning unit for header actions when entering the Respondent tab with a retained Header', async () => {
+    flags.set({ [key]: true });
+    TestBed.overrideProvider(GlobalStore, {
+      useValue: {
+        featureFlags: flags,
+        ssoEnabled: () => false,
+        userState: () => ({
+          business_unit_users: [
+            ...viewUserState.business_unit_users,
+            {
+              business_unit_id: RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId + 1,
+              permissions: [{ permission_id: PERMISSIONS['account-maintenance'] }],
+            },
+          ],
+        }),
+      },
+    });
+    const harness = await RouterTestingHarness.create(root + '/details');
+    await harness.navigateByUrl(root + '/details#respondent');
+    const page = harness.routeNativeElement!;
+    for (const action of ['add-note', 'change-case-type']) {
+      expect(page.querySelector('#respondent-account-' + action)?.getAttribute('href')).toBe(
+        root + '/respondent/change/permission-denied',
+      );
+    }
+    expect(getHeader).toHaveBeenCalledTimes(1);
+    expect(getParty).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['', 'at-a-glance'],
     ['#respondent', 'respondent'],
@@ -163,7 +203,13 @@ describe('Respondent account routes', () => {
     expect(page?.querySelector('a[aria-current="page"]')?.id).toBe('respondent-account-tab-' + tab);
     expect(page?.querySelector('#respondent-account-panel-' + tab)).toBeTruthy();
     expect(getHeader).toHaveBeenCalledExactlyOnceWith(11748);
-    expect(getSummary).toHaveBeenCalledExactlyOnceWith(11748);
+    if (tab === 'respondent') {
+      expect(getParty).toHaveBeenCalledExactlyOnceWith(11748, RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId);
+      expect(getSummary).not.toHaveBeenCalled();
+    } else {
+      expect(getSummary).toHaveBeenCalledExactlyOnceWith(11748);
+      expect(getParty).not.toHaveBeenCalled();
+    }
   });
 
   it('shows the overview while the Header is pending and reveals metrics when it arrives', async () => {
@@ -339,6 +385,7 @@ describe('Respondent account routes', () => {
     expect(TestBed.inject(Router).url).toBe(root + '/details');
     getHeader.mockClear();
     getSummary.mockClear();
+    getParty.mockClear();
 
     flags.set({ [key]: false });
     await harness.navigateByUrl(root + '/note/add');

@@ -6,7 +6,7 @@ export function canViewAccountDetails(permissions: PermissionsService, userState
   return permissions.getUniquePermissions(userState).includes(PERMISSIONS['search-and-view-accounts']);
 }
 
-export function getAccountNoteAccess(
+export function getAccountMaintenanceAccess(
   permissions: PermissionsService,
   userState: IOpalUserState,
   businessUnitId: number | undefined,

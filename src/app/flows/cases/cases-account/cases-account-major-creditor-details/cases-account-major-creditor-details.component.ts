@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -12,15 +11,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { watchState } from '@ngrx/signals';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
-import {
-  MojAlertComponent,
-  MojAlertContentComponent,
-  MojAlertHeadingComponent,
-  MojAlertIconComponent,
-  MojAlertTextComponent,
-} from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { AccountDetailsFocus } from '../utils/account-details-focus';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { MajorCreditorAccountAtAGlanceComponent } from './components/major-creditor-account-at-a-glance/major-creditor-account-at-a-glance.component';
@@ -31,17 +24,12 @@ import type { ResolvedMajorCreditorAccount } from './routing/major-creditor-acco
 @Component({
   selector: 'app-cases-account-major-creditor-details',
   imports: [
-    NgTemplateOutlet,
     CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,
     MajorCreditorAccountAtAGlanceComponent,
     MajorCreditorAccountHeaderComponent,
     AccountDetailsFreshnessComponent,
-    MojAlertComponent,
-    MojAlertContentComponent,
-    MojAlertHeadingComponent,
-    MojAlertIconComponent,
-    MojAlertTextComponent,
+    AccountDetailsReadErrorComponent,
   ],
   providers: [MajorCreditorAccountDetailsStore, AccountDetailsReadService],
   templateUrl: './cases-account-major-creditor-details.component.html',

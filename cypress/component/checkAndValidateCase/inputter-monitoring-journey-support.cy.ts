@@ -120,9 +120,10 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     respondent = 'RESP-101',
     applicant = 'APP-201',
     minors = '<ul><li>MINOR-1</li><li>MINOR-2</li></ul>',
+    respondentLinksEnabled = false,
   ): void {
     cy.document().then((document) => {
-      document.body.innerHTML = `<table><tbody><tr data-draft-id="17"><td data-column="respondentAccount">${respondent}</td><td data-column="applicantAccount">${applicant}</td><td data-column="minorCreditorAccounts">${minors}</td></tr></tbody></table>`;
+      document.body.innerHTML = `<div id="cases-draft-table-scroll" data-respondent-account-links-enabled="${respondentLinksEnabled}"><table><tbody><tr data-draft-id="17"><td data-column="respondentAccount">${respondent}</td><td data-column="applicantAccount">${applicant}</td><td data-column="minorCreditorAccounts">${minors}</td></tr></tbody></table></div>`;
     });
   }
 
@@ -140,6 +141,25 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     { tags: buildTags() },
     () => {
       render();
+      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+    },
+  );
+
+  it(
+    'AC4. should require the saved Respondent account link when Account Details is enabled',
+    { tags: buildTags() },
+    () => {
+      render('<a href="/cases/account/respondent/101/details">RESP-101</a>', undefined, undefined, true);
+      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+    },
+  );
+
+  it(
+    'AC4. should reject a Respondent link to the wrong saved ID',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
+    () => {
+      render('<a href="/cases/account/respondent/201/details">RESP-101</a>', undefined, undefined, true);
+      expectDomFailure('/cases/account/respondent/101/details');
       cy.then(() => assertMonitoringAccounts(snapshot(), false));
     },
   );

@@ -16,16 +16,6 @@
         </a>
       }
     } @else {
-      @if (!leaving() && !opening()) {
-        <app-account-details-freshness
-          idPrefix="applicant-account"
-          [warning]="state.warning()"
-          [confirmed]="state.confirmed()"
-          [refreshDisabled]="state.busy()"
-          (refresh)="refresh()"
-          (dismissConfirmation)="dismiss()"
-        />
-      }
       <app-applicant-account-header
         [header]="leaving() || opening() ? undefined : account"
         [showActions]="actions() !== 'hidden'"
@@ -41,41 +31,30 @@
       <p class="govuk-body" aria-hidden="true">Loading account details</p>
     }
     @if (!leaving() && !opening()) {
-      <ng-template #error let-failure let-kind="kind" let-label="label">
-        @if (failure) {
-          @let errorCode = failure.operationId ? 'Error code: ' + failure.operationId : '';
-          <opal-lib-moj-alert
-            type="error"
-            [id]="'applicant-account-read-error-' + kind"
-            [ariaLabel]="label + '. ' + failure.title + (errorCode ? '. ' + errorCode : '')"
-          >
-            <opal-lib-moj-alert-icon icon type="error" />
-            <opal-lib-moj-alert-content content>
-              <opal-lib-moj-alert-content-heading>{{ failure.title }}</opal-lib-moj-alert-content-heading>
-              <opal-lib-moj-alert-content-text>{{ failure.message }}</opal-lib-moj-alert-content-text>
-              @if (errorCode) {
-                <opal-lib-moj-alert-content-text>
-                  <p class="govuk-body-s govuk-dark-grey-text-colour govuk-!-margin-top-1">{{ errorCode }}</p>
-                </opal-lib-moj-alert-content-text>
-              }
-            </opal-lib-moj-alert-content>
-          </opal-lib-moj-alert>
-        }
-      </ng-template>
-      <ng-container
-        [ngTemplateOutlet]="error"
-        [ngTemplateOutletContext]="{
-          $implicit: state.header().error,
-          kind: 'header',
-          label: 'Applicant account header',
-        }"
-      />
-      @if (!note && !applicantTab()) {
-        <ng-container
-          [ngTemplateOutlet]="error"
-          [ngTemplateOutletContext]="{ $implicit: state.summary().error, kind: 'summary', label: 'At a glance' }"
+      @if (!note) {
+        <app-account-details-freshness
+          idPrefix="applicant-account"
+          [warning]="state.warning()"
+          [confirmed]="state.confirmed()"
+          [refreshDisabled]="state.busy() || (applicantTab() && !state.canRefreshTab())"
+          (refresh)="refresh()"
+          (dismissConfirmation)="dismiss()"
         />
       }
+    <app-account-details-read-error
+      [failure]="state.header().error"
+      label="Applicant account header"
+      retryButtonId="applicant-account-retry-header"
+      (retry)="retry('header')"
+    />
+    @if (!note && !applicantTab()) {
+      <app-account-details-read-error
+        [failure]="state.summary().error"
+        label="At a glance"
+        retryButtonId="applicant-account-retry-summary"
+        (retry)="retry('summary')"
+      />
+    }
       @if (!note) {
         <opal-lib-moj-sub-navigation subNavId="applicant-account-tabs">
           <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!applicantTab()">

@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -23,17 +22,11 @@ import {
 import { combineLatest, distinctUntilChanged, EMPTY, filter, map, startWith, switchMap, tap } from 'rxjs';
 import { watchState } from '@ngrx/signals';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
-import {
-  MojAlertComponent,
-  MojAlertContentComponent,
-  MojAlertHeadingComponent,
-  MojAlertIconComponent,
-  MojAlertTextComponent,
-} from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
 import { getAccountNoteAccess } from '../utils/account-details-access';
 import { AccountDetailsFocus } from '../utils/account-details-focus';
@@ -47,18 +40,13 @@ import { applicantRouteId } from './routing/applicant-route-context';
 @Component({
   selector: 'app-cases-account-applicant-details',
   imports: [
-    NgTemplateOutlet,
     RouterLink,
     CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,
     ApplicantAccountAtAGlanceComponent,
     ApplicantAccountHeaderComponent,
     AccountDetailsFreshnessComponent,
-    MojAlertComponent,
-    MojAlertContentComponent,
-    MojAlertHeadingComponent,
-    MojAlertIconComponent,
-    MojAlertTextComponent,
+    AccountDetailsReadErrorComponent,
   ],
   providers: [ApplicantAccountDetailsStore, AccountDetailsReadService],
   templateUrl: './cases-account-applicant-details.component.html',

@@ -1,6 +1,6 @@
-import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CustomAccessibleMonetaryComponent } from '@hmcts/opal-frontend-common/components/custom/custom-accessible-monetary';
 import { CustomPageHeaderComponent } from '@hmcts/opal-frontend-common/components/custom/custom-page-header';
 import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar';
 import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
@@ -13,7 +13,7 @@ import { minorCreditorAccountDisplayName } from '../../utils/minor-creditor-acco
 @Component({
   selector: 'app-minor-creditor-account-header',
   imports: [
-    CurrencyPipe,
+    CustomAccessibleMonetaryComponent,
     RouterLink,
     CustomPageHeaderComponent,
     CustomSummaryMetricBarComponent,

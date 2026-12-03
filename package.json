@@ -194,16 +194,16 @@
     "tar": "^8.0.0",
     "diff": "^9.0.0",
     "esbuild": "^0.28.0",
-    "@badeball/cypress-cucumber-preprocessor/glob": "14.0.6",
-    "@cucumber/cucumber/glob": "14.0.6",
-    "cypress-parallel/glob": "14.0.6",
-    "@npmcli/package-json/glob": "14.0.6",
-    "cacache/glob": "14.0.6",
-    "mocha/glob": "14.0.6",
-    "mochawesome-merge/glob": "14.0.6",
-    "module-lookup-amd/glob": "14.0.6",
-    "node-gyp/glob": "14.0.6",
-    "rimraf/glob": "14.0.6",
-    "shelljs/glob": "14.0.6"
+    "@badeball/cypress-cucumber-preprocessor/glob": "14.0.7",
+    "@cucumber/cucumber/glob": "14.0.7",
+    "cypress-parallel/glob": "14.0.7",
+    "@npmcli/package-json/glob": "14.0.7",
+    "cacache/glob": "14.0.7",
+    "mocha/glob": "14.0.7",
+    "mochawesome-merge/glob": "14.0.7",
+    "module-lookup-amd/glob": "14.0.7",
+    "node-gyp/glob": "14.0.7",
+    "rimraf/glob": "14.0.7",
+    "shelljs/glob": "14.0.7"
   }
 }

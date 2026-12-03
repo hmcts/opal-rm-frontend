@@ -31,46 +31,18 @@
       />
     }
 
-    <ng-template #error let-failure let-kind="kind" let-label="label">
-      @if (failure) {
-        <opal-lib-moj-alert
-          type="error"
-          [ariaLabel]="
-            label + '. ' + failure.title + (failure.operationId ? '. Error code: ' + failure.operationId : '')
-          "
-        >
-          <opal-lib-moj-alert-icon icon type="error" />
-          <opal-lib-moj-alert-content content>
-            <opal-lib-moj-alert-content-heading>{{ failure.title }}</opal-lib-moj-alert-content-heading>
-            <opal-lib-moj-alert-content-text>{{ failure.message }}</opal-lib-moj-alert-content-text>
-            @if (failure.operationId) {
-              <opal-lib-moj-alert-content-text>Error code: {{ failure.operationId }}</opal-lib-moj-alert-content-text>
-            }
-            <button
-              type="button"
-              class="govuk-button govuk-button--secondary"
-              [id]="'minor-creditor-account-retry-' + kind"
-              [attr.aria-label]="'Retry ' + label"
-              (click)="retry(kind)"
-            >
-              Retry
-            </button>
-          </opal-lib-moj-alert-content>
-        </opal-lib-moj-alert>
-      }
-    </ng-template>
-    <ng-container
-      [ngTemplateOutlet]="error"
-      [ngTemplateOutletContext]="{
-        $implicit: state.header().error,
-        kind: 'header',
-        label: 'Minor creditor account header',
-      }"
+    <app-account-details-read-error
+      [failure]="state.header().error"
+      label="Minor creditor account header"
+      retryButtonId="minor-creditor-account-retry-header"
+      (retry)="retry('header')"
     />
     @if (!note && !creditorTab()) {
-      <ng-container
-        [ngTemplateOutlet]="error"
-        [ngTemplateOutletContext]="{ $implicit: state.summary().error, kind: 'summary', label: 'At a glance' }"
+      <app-account-details-read-error
+        [failure]="state.summary().error"
+        label="At a glance"
+        retryButtonId="minor-creditor-account-retry-summary"
+        (retry)="retry('summary')"
       />
     }
     <opal-lib-custom-deferred-live-region-announcement

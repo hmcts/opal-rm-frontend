@@ -1,21 +1,19 @@
-export interface MinorCreditorAccountName {
-  title?: string | null;
-  forenames?: string | null;
-  surname?: string | null;
-  organisationName?: string | null;
-}
+export type MinorCreditorParty =
+  | {
+      kind: 'individual';
+      name: { title?: string | null; forenames?: string | null; surname: string };
+    }
+  | {
+      kind: 'organisation';
+      name: { organisationName: string };
+    };
 
-interface MinorCreditorParty {
-  kind: 'individual' | 'organisation';
-  name: MinorCreditorAccountName;
-}
-
-export interface MinorCreditorAccountHeaderSummary extends MinorCreditorParty {
+export type MinorCreditorAccountHeaderSummary = MinorCreditorParty & {
   creditorAccountId: number;
   businessUnitId: number;
   accountNumber: string;
   awaitingPayout: number;
-}
+};
 
 export interface MinorCreditorAccountAtAGlance {
   creditorAccountId: number;

@@ -20,7 +20,7 @@
         [attr.aria-describedby]="account ? 'minor-creditor-account-number' : null"
         tabindex="-1"
       >
-        {{ account ? name(account.name, account.kind === 'organisation') : 'Minor creditor account details' }}
+        {{ account ? name(account) : 'Minor creditor account details' }}
       </h1>
     </ng-container>
     <ng-container pageHeaderButtons>

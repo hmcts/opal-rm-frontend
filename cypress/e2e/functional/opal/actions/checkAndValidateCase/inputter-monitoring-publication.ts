@@ -61,6 +61,17 @@ export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pendi
     '/cases/account/applicant/' + saved.applicant_account.account_id + '/details',
   );
   const minorCreditorColumn = row + ' ' + S.column('minorCreditorAccounts');
+  cy.get(S.scrollRegion)
+    .invoke('attr', S.creditorAccountLinksEnabledAttribute)
+    .then((enabled) => {
+      const links = cy.get(minorCreditorColumn).find('a');
+      if (enabled === 'true') {
+        links.should('have.length', creditors.length);
+      } else {
+        links.should('not.exist');
+      }
+      cy.get(minorCreditorColumn).find('button, input').should('not.exist');
+    });
   creditors.forEach((creditor, index) => {
     assertAccountLink(
       minorCreditorColumn + ' li',

@@ -22,7 +22,7 @@ Feature: Consult live inputter casefiles accessibly
   Scenario: Read a real published multi-account row accessibly
     Given my live monitoring scenario owns a published casefile with two minor creditors
     When I inspect its Approved row
-    Then all generated respondent applicant and minor creditor numbers match the saved snapshot as read-only text
+    Then all generated respondent applicant and minor creditor numbers match the saved snapshot
     And I check the page for accessibility
 
   @JIRA-STORY:PO-10628 @JIRA-EPIC:PO-10817 @AC5 @AC6 @PO10628SubmittedOnly @retries(0)

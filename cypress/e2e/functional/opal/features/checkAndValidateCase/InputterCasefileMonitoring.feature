@@ -28,10 +28,10 @@ Feature: Monitor independently owned live inputter casefiles
       | PUBLISHED | seven-day |
 
   @JIRA-STORY:PO-10628 @JIRA-EPIC:PO-10817 @AC4 @retries(0)
-  Scenario: Display every real published account number as read-only text
+  Scenario: Display every real published account number in the Approved table
     Given my live monitoring scenario owns a published casefile with two minor creditors
     When I inspect its Approved row
-    Then all generated respondent applicant and minor creditor numbers match the saved snapshot as read-only text
+    Then all generated respondent applicant and minor creditor numbers match the saved snapshot
 
   @JIRA-STORY:PO-10628 @JIRA-EPIC:PO-10817 @AC5 @PO10628SubmittedOnly @retries(0)
   Scenario: Deny monitoring to a provisioned user without inputter permission

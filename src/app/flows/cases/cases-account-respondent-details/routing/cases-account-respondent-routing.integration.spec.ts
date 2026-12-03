@@ -27,6 +27,9 @@ class AccessDeniedPage {}
 @Component({ selector: 'app-test-respondent-account-created', template: 'Account created' })
 class AccountCreatedPage {}
 
+@Component({ selector: 'app-test-respondent-sign-in', template: 'Sign in' })
+class SignInPage {}
+
 describe('Respondent account routes', () => {
   const key = 'release-1c-rm-account-details';
   const root = '/cases/account/respondent/11748';
@@ -54,8 +57,8 @@ describe('Respondent account routes', () => {
       providers: [
         provideLocationMocks(),
         { provide: AuthService, useValue: { checkAuthenticated: authenticated } },
-        { provide: OpalUserService, useValue: { getLoggedInUserState: userState } },
-        { provide: GlobalStore, useValue: { featureFlags: flags } },
+        { provide: OpalUserService, useValue: { getLoggedInUserState: userState, clearUserStateCache: vi.fn() } },
+        { provide: GlobalStore, useValue: { featureFlags: flags, ssoEnabled: () => false } },
         {
           provide: LaunchDarklyService,
           useValue: {
@@ -74,6 +77,7 @@ describe('Respondent account routes', () => {
           ...(account ? [account] : []),
           { path: 'access-denied', component: AccessDeniedPage },
           { path: 'account-created', component: AccountCreatedPage },
+          { path: 'sign-in', component: SignInPage },
           error,
         ]),
       ],
@@ -352,13 +356,13 @@ describe('Respondent account routes', () => {
     expectNoAccountReads();
   });
 
-  it('cancels an unauthenticated navigation before account reads', async () => {
+  it('redirects an unauthenticated user to sign in before account reads when SSO is disabled', async () => {
     flags.set({ [key]: true });
     authenticated.mockReturnValue(of(false));
-    await RouterTestingHarness.create();
-    const router = TestBed.inject(Router);
-    expect(await router.navigateByUrl(root + '/details')).toBe(false);
-    expect(router.url).toBe('/');
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(root + '/details', SignInPage);
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    expect(TestBed.inject(OpalUserService).clearUserStateCache).toHaveBeenCalledOnce();
     expectNoAccountReads();
   });
 });

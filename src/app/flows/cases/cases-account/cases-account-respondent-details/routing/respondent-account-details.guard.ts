@@ -3,8 +3,17 @@ import { inject, PLATFORM_ID } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { resolveFeatureFlagGuard } from '@hmcts/opal-frontend-common/guards/feature-flag';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
+import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { RESPONDENT_ACCOUNT_DETAILS_FLAG, respondentAccountRouteId } from './cases-account-respondent-navigation';
+import { map } from 'rxjs';
+import { AccountDetailsReadService } from '../../services/account-details-read.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { getAccountMaintenanceAccess, canViewAccountDetails } from '../../utils/account-details-access';
+import {
+  RESPONDENT_ACCOUNT_ROUTE,
+  RESPONDENT_ACCOUNT_DETAILS_FLAG,
+  respondentAccountRouteId,
+} from './cases-account-respondent-navigation';
 
 export const respondentAccountDetailsGuard: CanActivateFn = async (route, state) => {
   const router = inject(Router);
@@ -21,4 +30,33 @@ export const respondentAccountDetailsGuard: CanActivateFn = async (route, state)
     respondentAccountRouteId(accountId) !== null ||
     router.createUrlTree([`/${PAGES_ROUTING_PATHS.children.internalServerError}`])
   );
+};
+
+export const respondentTabPermissionGuard: CanActivateFn = (route) =>
+  route.fragment !== 'respondent' ||
+  canViewAccountDetails(inject(PermissionsService), inject(GlobalStore).userState()) ||
+  inject(Router).createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied]);
+
+export const respondentChangePermissionGuard: CanActivateFn = (route) => {
+  const router = inject(Router);
+  const permissions = inject(PermissionsService);
+  const user = inject(GlobalStore).userState();
+  const denied = router.createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied]);
+  if (!canViewAccountDetails(permissions, user)) return denied;
+  const id = Number(route.parent!.paramMap.get('respondentAccountId'));
+  const maintenance = inject(OpalMaintenanceService);
+  return inject(AccountDetailsReadService)
+    .read(() => maintenance.getRespondentAccountHeaderSummary(id))
+    .pipe(
+      map((result) => {
+        if (result.status === 'unavailable') return false; // The HTTP interceptor owns the terminal redirect.
+        if (result.status === 'failed') return router.createUrlTree([PAGES_ROUTING_PATHS.children.internalServerError]);
+        const { body } = result.value;
+        const access = getAccountMaintenanceAccess(permissions, user, body.businessUnitId);
+        if (access === 'allowed') return true;
+        return access === 'denied'
+          ? router.createUrlTree([RESPONDENT_ACCOUNT_ROUTE, id, 'respondent', 'change', 'permission-denied'])
+          : denied;
+      }),
+    );
 };

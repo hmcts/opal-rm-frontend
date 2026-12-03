@@ -1,3 +1,7 @@
+import {
+  RESPONDENT_ACCOUNT_PARTY_MOCK,
+  RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
+} from './mocks/opal-maintenance-respondent-party.mock';
 import { createPersistedCasefileDetail } from './mocks/opal-maintenance-draft-casefile-detail.mock';
 import { CasesCreateCasefilePayloadService } from '../../cases-create-casefile/services/cases-create-casefile-payload/cases-create-casefile-payload.service';
 import { createCasesCreateCasefileReviewState } from '../../cases-create-casefile/mocks/cases-create-casefile-review-state.mock';
@@ -819,6 +823,44 @@ describe('OpalMaintenanceService', () => {
     const root = '/opal-maintenance-service/respondent-accounts/' + accountId;
     const headerUrl = root + '/header-summary';
     const summaryUrl = root + '/at-a-glance';
+
+    const relationshipId = RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId;
+    const partyUrl = root + '/respondent-account-parties/' + relationshipId;
+
+    it.each([
+      RESPONDENT_ACCOUNT_PARTY_MOCK,
+      RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
+      { ...RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK, aliases: [] },
+    ])('reads the compound party URI and preserves the opaque ETag', async (body) => {
+      const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
+      const read = http.expectOne({ method: 'GET', url: partyUrl });
+      expect(read.request.cache).toBe('no-store');
+      read.flush(body, { headers: { ETag: '"party-etag"' } });
+      await expect(result).resolves.toEqual({ body, etag: '"party-etag"' });
+    });
+
+    it('rejects invalid account and relationship IDs without calling the API', () => {
+      expect(() => service.getRespondentDetails(0, relationshipId)).toThrow('Invalid respondent account identifier');
+      expect(() => service.getRespondentDetails(accountId, 0)).toThrow('Invalid respondent account party identifier');
+      http.expectNone((request) => request.url.startsWith(root));
+    });
+
+    it.each([
+      { respondentAccountId: accountId + 1 },
+      { respondentAccountPartyId: relationshipId + 1 },
+      { partyId: 0 },
+      { employment: [] },
+      { thirdParty: { name: '' } },
+      { age: -1 },
+      { dateOfBirth: '2026-02-30' },
+      { aliases: Array.from({ length: 6 }, (_, i) => ({ aliasId: i + 1, sequence: i + 1, surname: 'Example' })) },
+      { aliases: [{ aliasId: 1, sequence: 6, surname: 'Example' }] },
+      { restricted: 'true' },
+    ])('rejects invalid party data', async (invalid) => {
+      const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
+      http.expectOne(partyUrl).flush({ ...RESPONDENT_ACCOUNT_PARTY_MOCK, ...invalid });
+      await expect(result).rejects.toThrow('Invalid respondent account response');
+    });
 
     it('makes fresh GETs for the Header and Summary and preserves their ETag values', async () => {
       const header = firstValueFrom(service.getRespondentAccountHeaderSummary(accountId));

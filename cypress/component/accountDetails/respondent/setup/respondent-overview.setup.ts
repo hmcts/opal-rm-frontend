@@ -1,3 +1,4 @@
+import { RespondentAccountDetailsSelectors as S } from '../../../../shared/selectors/respondent-account-details.selectors';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
@@ -28,10 +29,15 @@ export const accountPath = `${RESPONDENT_ACCOUNT_ROUTE}/${accountId}`;
 export const detailsPath = `${accountPath}/details`;
 export const approvedPath = `/${CASES_DRAFT_ROUTING_PATHS.root}/${CASES_DRAFT_ROUTING_PATHS.children.tabs}#approved`;
 
+interface RespondentTabSetup {
+  view?: boolean;
+  maintenance?: 'owning' | 'elsewhere';
+}
+
 export function setupRespondentOverview(
   path = detailsPath,
   release: boolean | 'unresolved' = true,
-  canViewAccounts = false,
+  tabSetup: RespondentTabSetup = { maintenance: 'owning' },
 ) {
   const globalStore = new GlobalStore();
   const user = structuredClone(OPAL_USER_STATE_MOCK);
@@ -46,17 +52,29 @@ export function setupRespondentOverview(
           permission_id: PERMISSIONS['create-and-manage-draft-casefiles'],
           permission_name: 'Create and Manage Draft Casefiles',
         },
-        ...(canViewAccounts
-          ? [
-              {
-                permission_id: PERMISSIONS['search-and-view-accounts'],
-                permission_name: 'Search and View Accounts',
-              },
-            ]
-          : []),
       ],
     },
   ];
+  const owningUnit = user.business_unit_users[0];
+  if (tabSetup.view) {
+    owningUnit.permissions.push({
+      permission_id: PERMISSIONS['search-and-view-accounts'],
+      permission_name: 'Search and View Accounts',
+    });
+  }
+  const maintenancePermission = {
+    permission_id: PERMISSIONS['account-maintenance'],
+    permission_name: 'Account Maintenance',
+  };
+  if (tabSetup.maintenance === 'owning') owningUnit.permissions.push(maintenancePermission);
+  if (tabSetup.maintenance === 'elsewhere') {
+    user.business_unit_users.push({
+      ...owningUnit,
+      business_unit_id: owningUnit.business_unit_id + 1,
+      business_unit_user_id: 'synthetic-other-unit',
+      permissions: [maintenancePermission],
+    });
+  }
   globalStore.setUserState(user);
   globalStore.setAuthenticated(true);
   globalStore.setFeatureFlags({
@@ -128,4 +146,22 @@ export function interceptApprovedDashboard(): void {
     { method: 'GET', pathname, query: { ...scope, casefile_status: 'REJECTED', restrict: 'counts' } },
     { statusCode: 200, body: { count: 0 } },
   ).as('rejectedCasefileCount');
+}
+
+export function tabToFirstAccountControl(remainingTabs = 8): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.press(Cypress.Keyboard.Keys.TAB).then(() =>
+    cy.document().then((document) => {
+      const headerElement = document.querySelector(S.header);
+      if (headerElement?.contains(document.activeElement) || remainingTabs === 1) {
+        return cy
+          .get(S.refresh)
+          .should('be.visible')
+          .and('be.focused')
+          .and(($refresh) => {
+            expect($refresh[0].matches(':focus-visible')).to.equal(true);
+          });
+      }
+      return tabToFirstAccountControl(remainingTabs - 1);
+    }),
+  );
 }

@@ -14,7 +14,17 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationStart,
+  NavigationEnd,
+  NavigationCancel,
+  NavigationCancellationCode,
+  NavigationError,
+  NavigationSkipped,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import {
   MojAlertComponent,
   MojAlertContentComponent,
@@ -23,9 +33,10 @@ import {
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
-import { canViewAccountDetails } from '../utils/account-details-access';
-import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
+import { CasesAccountRespondentTabComponent } from './components/cases-account-respondent-tab/cases-account-respondent-tab.component';
+import { canViewAccountDetails, getAccountMaintenanceAccess } from '../utils/account-details-access';
 import { merge } from 'rxjs';
 import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
 import { RespondentAccountHeaderComponent } from './components/respondent-account-header/respondent-account-header.component';
@@ -37,7 +48,10 @@ import {
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
 import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
-import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
+import {
+  RespondentAccountDetailsStore,
+  type RespondentAccountReadKind,
+} from './stores/respondent-account-details.store';
 
 const headingId = 'respondent-account-heading';
 
@@ -52,6 +66,7 @@ const headingId = 'respondent-account-heading';
     MojAlertHeadingComponent,
     MojAlertIconComponent,
     MojAlertTextComponent,
+    CasesAccountRespondentTabComponent,
     RespondentAccountHeaderComponent,
     RespondentAccountAtAGlanceComponent,
   ],
@@ -65,6 +80,8 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly globalStore = inject(GlobalStore);
   private readonly permissions = inject(PermissionsService);
+  private readonly router = inject(Router);
+  private readonly retryIntent = signal<RespondentAccountReadKind | null>(null);
   private readonly refreshing = signal(false);
   private readonly restoreCancelFocus = signal(
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
@@ -83,6 +100,13 @@ export class CasesAccountRespondentDetailsComponent {
   protected readonly fragmentFor = respondentAccountReturnFragment;
   protected readonly actionInfo = computed<RespondentAccountActionInfo>(() => ({ returnTab: this.tab() }));
   protected readonly loadedHeader = computed(() => this.state.header().data?.body ?? null);
+  protected readonly canViewRespondentTab = computed(() =>
+    canViewAccountDetails(this.permissions, this.globalStore.userState()),
+  );
+  protected readonly loadedParty = computed(() => this.state.party().data?.body ?? null);
+  protected readonly changeAccess = computed(() =>
+    getAccountMaintenanceAccess(this.permissions, this.globalStore.userState(), this.loadedHeader()?.businessUnitId),
+  );
   protected readonly loadedSummary = computed(() => this.state.summary().data?.body ?? null);
   protected readonly showActions = computed(() => {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
@@ -92,10 +116,15 @@ export class CasesAccountRespondentDetailsComponent {
     () => this.showActions() && canViewAccountDetails(this.permissions, this.globalStore.userState()),
   );
   protected readonly loading = computed(
-    () => this.state.header().phase === 'loading' || this.state.summary().phase === 'loading',
+    () =>
+      this.state.header().phase === 'loading' ||
+      this.state.summary().phase === 'loading' ||
+      this.state.party().phase === 'loading',
   );
   protected readonly readStatus = computed(() =>
-    !this.refreshing() && this.state.summary().phase === 'loading' ? 'Loading account details' : '',
+    !this.refreshing() && (this.state.summary().phase === 'loading' || this.state.party().phase === 'loading')
+      ? 'Loading account details'
+      : '',
   );
   protected readonly headerError = computed(() => ({
     $implicit: this.state.header().error,
@@ -106,6 +135,12 @@ export class CasesAccountRespondentDetailsComponent {
     $implicit: this.state.summary().error,
     read: 'summary' as const,
     label: 'at a glance',
+  }));
+
+  protected readonly partyError = computed(() => ({
+    $implicit: this.state.party().error,
+    read: 'party' as const,
+    label: 'respondent details',
   }));
 
   constructor() {
@@ -127,6 +162,30 @@ export class CasesAccountRespondentDetailsComponent {
       );
     });
 
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event instanceof NavigationStart) this.state.suspendPartyRead();
+      if (
+        (event instanceof NavigationCancel &&
+          event.code !== NavigationCancellationCode.Redirect &&
+          event.code !== NavigationCancellationCode.SupersededByNewNavigation) ||
+        event instanceof NavigationError ||
+        event instanceof NavigationSkipped ||
+        event instanceof NavigationEnd
+      )
+        this.state.resumePartyRead();
+    });
+    effect(() => {
+      const read = this.retryIntent();
+      if (!read || this.loading() || this.state.unavailable()) return;
+      this.retryIntent.set(null);
+      this.focusAfterSettlement(
+        this.state[read]().error
+          ? 'respondent-account-retry-' + read
+          : read === 'party'
+            ? 'respondent-tab-party-details-heading'
+            : headingId,
+      );
+    });
     merge(this.route.data, this.route.fragment)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -162,6 +221,11 @@ export class CasesAccountRespondentDetailsComponent {
 
   protected refreshAccount(): void {
     if (this.state.refresh()) this.refreshing.set(true);
+  }
+
+  protected retryRead(read: RespondentAccountReadKind): void {
+    this.retryIntent.set(read);
+    this.state.retry(read);
   }
 
   protected dismissFreshness(): void {

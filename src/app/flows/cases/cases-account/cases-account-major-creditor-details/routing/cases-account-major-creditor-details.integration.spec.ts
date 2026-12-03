@@ -99,6 +99,19 @@ describe('Major Creditor account navigation and display', () => {
     TestBed.tick();
   }
 
+  it('renders a signed negative payout with an explicit minus for screen readers', async () => {
+    const { harness, http } = await navigate(details, {
+      preload: (http) => {
+        http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: -12.5 });
+        http.expectOne(root + '/at-a-glance').flush(summary);
+      },
+    });
+    const payout = harness.routeNativeElement!.querySelector('#major-creditor-account-payout')!;
+    expect(payout.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('-£12.50');
+    expect(payout.querySelector('.govuk-visually-hidden')?.textContent?.trim()).toBe('minus £12.50');
+    http.verify();
+  });
+
   it('renders live route content from the two mock HTTP responses', async () => {
     const { harness, http } = await navigate(details, {
       preload: (http) => {

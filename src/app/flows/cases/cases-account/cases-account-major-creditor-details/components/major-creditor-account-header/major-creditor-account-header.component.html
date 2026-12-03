@@ -35,7 +35,7 @@
           class="govuk-body govuk-!-margin-0 govuk-!-text-break-word govuk-dark-blue-text-colour"
           id="major-creditor-account-payout"
         >
-          {{ account.awaitingPayout | currency: 'GBP' }}
+          <opal-lib-custom-accessible-monetary [value]="account.awaitingPayout" />
         </p>
       </opal-lib-custom-summary-metric-bar-item>
     </opal-lib-custom-summary-metric-bar>

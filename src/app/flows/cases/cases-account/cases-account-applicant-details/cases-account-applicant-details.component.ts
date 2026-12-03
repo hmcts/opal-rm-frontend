@@ -33,9 +33,9 @@ import {
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
+import { getAccountNoteAccess } from '../utils/account-details-access';
 import { AccountDetailsFocus } from '../utils/account-details-focus';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
@@ -91,13 +91,9 @@ export class CasesAccountApplicantDetailsComponent {
   protected readonly header = computed(() => this.state.header().data?.body);
   protected readonly summary = computed(() => this.state.summary().data?.body);
   protected readonly applicantRoute = APPLICANT_ACCOUNT_ROUTE;
-  protected readonly actions = computed(() => {
-    const businessUnit = this.header()?.businessUnitId;
-    const roles = this.global.userState().business_unit_users ?? [];
-    const permission = PERMISSIONS['account-maintenance'];
-    if (!businessUnit || !roles.length || !this.permissions.hasPermissionAccess(permission, roles)) return 'hidden';
-    return this.permissions.hasBusinessUnitPermissionAccess(permission, businessUnit, roles) ? 'allowed' : 'denied';
-  });
+  protected readonly actions = computed(() =>
+    getAccountNoteAccess(this.permissions, this.global.userState(), this.header()?.businessUnitId),
+  );
 
   protected readonly noteDenialMessage = 'You do not have permission for this';
   protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');

@@ -5,3 +5,15 @@ import type { PermissionsService } from '@hmcts/opal-frontend-common/services/pe
 export function canViewAccountDetails(permissions: PermissionsService, userState: IOpalUserState): boolean {
   return permissions.getUniquePermissions(userState).includes(PERMISSIONS['search-and-view-accounts']);
 }
+
+export function getAccountNoteAccess(
+  permissions: PermissionsService,
+  userState: IOpalUserState,
+  businessUnitId: number | undefined,
+): 'hidden' | 'allowed' | 'denied' {
+  const roles = userState.business_unit_users ?? [];
+  const permission = PERMISSIONS['account-maintenance'];
+  if (!businessUnitId || !roles.length || !permissions.hasPermissionAccess(permission, roles)) return 'hidden';
+
+  return permissions.hasBusinessUnitPermissionAccess(permission, businessUnitId, roles) ? 'allowed' : 'denied';
+}

@@ -170,30 +170,27 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     http.verify();
   });
 
-  it('returns focus to Retry after a repeated read failure and to the account heading after recovery', async () => {
-    const { harness, http } = await openDetails();
+  it('shows a read error above the heading and recovers when the user returns to At a glance', async () => {
+    const { harness, http, router } = await openDetails();
     const page = harness.routeNativeElement!;
     http.expectOne(summaryUrl).flush(null, { status: 204, statusText: 'No content' });
     TestBed.tick();
 
-    const retry = () => page.querySelector<HTMLButtonElement>('#respondent-account-retry-summary')!;
-    const firstRetry = retry();
-    firstRetry.focus();
-    firstRetry.click();
-    // Both clicks can reach the same control before the next render removes it.
-    firstRetry.click();
-    TestBed.tick();
-    expect(page.querySelector('#respondent-account-retry-summary')).toBeNull();
-    http.expectOne(summaryUrl).flush(null, { status: 204, statusText: 'No content' });
-    TestBed.tick();
-    expect(document.activeElement).toBe(retry());
+    const alert = page.querySelector('#respondent-account-read-error-summary')!;
+    expect(alert.textContent).toContain('There was a problem');
+    expect(alert.querySelector('button, a')).toBeNull();
+    expect(alert.compareDocumentPosition(page.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    retry().click();
+    await router.navigateByUrl(details + '#respondent');
+    await router.navigateByUrl(details);
     TestBed.tick();
     http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK);
     TestBed.tick();
-    expect(page.querySelector('#respondent-account-retry-summary')).toBeNull();
-    expect(document.activeElement).toBe(page.querySelector('h1'));
+    expect(page.querySelector('#respondent-account-read-error-summary')).toBeNull();
+    expect(page.querySelector('#respondent-account-panel-at-a-glance')?.textContent).toContain(
+      RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK.comment,
+    );
+    http.expectNone(headerUrl);
     http.verify();
   });
 
@@ -236,9 +233,9 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     { status: 503, statusText: 'Service unavailable', attempts: 2 },
     { status: 409, statusText: 'Conflict', attempts: 1 },
   ])(
-    'keeps the $status error code beside Retry when the active tab fails after Header succeeds',
+    'shows the $status error code and lets the user repeat the original Refresh action',
     async ({ status, statusText, attempts }) => {
-      const { page, global, http } = await openStaleAccount();
+      const { page, global, http, refresh } = await openStaleAccount();
       http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
       const problem = {
         retriable: true,
@@ -256,9 +253,13 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       expect(alert?.textContent).toContain(problem.title);
       expect(alert?.textContent).toContain(problem.detail);
       expect(alert?.textContent).toContain(`Error code: ${problem.operation_id}`);
-      alert?.querySelector<HTMLButtonElement>('button')?.click();
-      http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK);
-      http.expectNone(headerUrl);
+      expect(alert?.querySelector('button, a')).toBeNull();
+      refresh.click();
+      http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v3"' } });
+      http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, { headers: { ETag: '"v3"' } });
+      TestBed.tick();
+      expect(page.querySelector('#respondent-account-read-error-summary')).toBeNull();
+      expect(page.querySelector('#respondent-account-freshness-confirmation')).not.toBeNull();
       http.verify();
     },
   );

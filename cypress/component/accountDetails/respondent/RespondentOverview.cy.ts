@@ -346,7 +346,7 @@ describe('Respondent account details', () => {
         }
         if (attempts === 2) {
           cy.get(S.error('summary')).should('contain.text', retryableProblemResponse.body.title);
-          cy.get(S.retry('summary')).should('be.visible');
+          cy.get(S.error('summary')).find('button, a').should('not.exist');
         }
 
         expectRoute(detailsPath);
@@ -623,7 +623,7 @@ describe('Respondent account details', () => {
     ];
 
     recoverableProblems.forEach(({ name, response, failures, title, detail }) => {
-      it('AC4, AC5. should recover At a glance independently after ' + name, { tags: buildTags() }, () => {
+      it('AC4, AC5. should show an error and recover on tab re-entry after ' + name, { tags: buildTags() }, () => {
         let attempts = 0;
         interceptAccountRead('header-summary', ok(header, initialVersion));
         interceptAccountRead('at-a-glance', (request) =>
@@ -637,17 +637,18 @@ describe('Respondent account details', () => {
         }
         cy.get(S.error('summary')).find('[role="alert"]').should('contain.text', title);
         cy.get(S.error('summary')).should('contain.text', detail);
+        cy.get(S.error('summary')).find('button, a').should('not.exist');
         cy.get(S.heading).should(hasText(accountHeading));
         expectReadCounts(1, failures);
         injectAxe();
         cy.checkA11y();
 
-        cy.get(S.retry('summary')).should('have.attr', 'aria-label', 'Retry at a glance').focus().should('be.focused');
-        pressNativeEnter();
+        cy.get(S.tab('respondent')).click();
+        cy.get(S.tab('respondent')).should('have.attr', 'aria-current', 'page');
+        cy.get(S.tab('at-a-glance')).click();
         cy.wait('@accountSummary').its('response.statusCode').should('equal', 200);
         cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);
         cy.get(S.error('summary')).should('not.exist');
-        cy.focused().should('match', S.heading);
         expectReadCounts(1, failures + 1);
       });
     });

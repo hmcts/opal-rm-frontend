@@ -121,9 +121,10 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     applicant = 'APP-201',
     minors = '<ul><li>MINOR-1</li><li>MINOR-2</li></ul>',
     respondentLinksEnabled = false,
+    applicantLinksEnabled = false,
   ): void {
     cy.document().then((document) => {
-      document.body.innerHTML = `<div id="cases-draft-table-scroll" data-respondent-account-links-enabled="${respondentLinksEnabled}"><table><tbody><tr data-draft-id="17"><td data-column="respondentAccount">${respondent}</td><td data-column="applicantAccount">${applicant}</td><td data-column="minorCreditorAccounts">${minors}</td></tr></tbody></table></div>`;
+      document.body.innerHTML = `<div id="cases-draft-table-scroll" data-respondent-account-links-enabled="${respondentLinksEnabled}" data-applicant-account-links-enabled="${applicantLinksEnabled}"><table><tbody><tr data-draft-id="17"><td data-column="respondentAccount">${respondent}</td><td data-column="applicantAccount">${applicant}</td><td data-column="minorCreditorAccounts">${minors}</td></tr></tbody></table></div>`;
     });
   }
 
@@ -160,6 +161,26 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     () => {
       render('<a href="/cases/account/respondent/201/details">RESP-101</a>', undefined, undefined, true);
       expectDomFailure('/cases/account/respondent/101/details');
+      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+    },
+  );
+
+  it('AC4. should require the saved Applicant account link when the user can view it', { tags: buildTags() }, () => {
+    render(
+      '<a href="/cases/account/respondent/101/details">RESP-101</a>',
+      '<a href="/cases/account/applicant/201/details">APP-201</a>',
+      undefined,
+      true,
+      true,
+    );
+    cy.then(() => assertMonitoringAccounts(snapshot(), false));
+  });
+
+  it(
+    'AC4. should leave the Applicant number as text when the flag is on but access is unavailable',
+    { tags: buildTags() },
+    () => {
+      render('<a href="/cases/account/respondent/101/details">RESP-101</a>', undefined, undefined, true, false);
       cy.then(() => assertMonitoringAccounts(snapshot(), false));
     },
   );

@@ -17,7 +17,7 @@ import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from 'src/app/flows/case
 import {
   RESPONDENT_ACCOUNT_DETAILS_FLAG,
   RESPONDENT_ACCOUNT_ROUTE,
-} from 'src/app/flows/cases/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from 'src/app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
 import { CASES_DRAFT_ROUTING_PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/cases/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
 import { RESPONDENT_ACCOUNT_HEADER_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';

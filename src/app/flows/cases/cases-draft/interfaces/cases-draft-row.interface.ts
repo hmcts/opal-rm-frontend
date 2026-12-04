@@ -1,5 +1,10 @@
 import type { CasesCreateCasefileCaseType } from '../../cases-create-casefile/types/cases-create-casefile-case-type.type';
 
+interface ICasesDraftMinorCreditorAccount {
+  accountId: number | null;
+  accountNumber: string;
+}
+
 export interface ICasesDraftRow {
   id: number;
   respondent: string | null;
@@ -13,5 +18,5 @@ export interface ICasesDraftRow {
   respondentAccountId: number | null;
   applicantAccount: string | null;
   applicantAccountId: number | null;
-  minorCreditorAccounts: readonly string[];
+  minorCreditorAccounts: readonly ICasesDraftMinorCreditorAccount[];
 }

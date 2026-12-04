@@ -57,28 +57,49 @@ export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pendi
   );
   assertAccountLink(
     row + ' ' + S.column('applicantAccount'),
-    S.applicantAccountLinksEnabledAttribute,
+    S.creditorAccountLinksEnabledAttribute,
     '/cases/account/applicant/' + saved.applicant_account.account_id + '/details',
   );
-  cy.get(row).find(S.column('minorCreditorAccounts')).find('a, button, input').should('not.exist');
+  const minorCreditorColumn = row + ' ' + S.column('minorCreditorAccounts');
+  cy.get(S.scrollRegion)
+    .invoke('attr', S.creditorAccountLinksEnabledAttribute)
+    .then((enabled) => {
+      const links = cy.get(minorCreditorColumn).find('a');
+      if (enabled === 'true') {
+        links.should('have.length', creditors.length);
+      } else {
+        links.should('not.exist');
+      }
+      cy.get(minorCreditorColumn).find('button, input').should('not.exist');
+    });
+  creditors.forEach((creditor, index) => {
+    assertAccountLink(
+      minorCreditorColumn + ' li',
+      S.creditorAccountLinksEnabledAttribute,
+      '/cases/account/minor-creditor/' + creditor.account_id + '/details',
+      index,
+    );
+  });
 }
 
 /** Checks the rendered control against the dashboard's account link policy.
  * @param cellSelector Selector for the account cell or list entries.
  * @param enabledAttribute Table attribute reporting whether these account links are enabled.
  * @param expectedHref Details route for the independently persisted account ID.
+ * @param index Position of the creditor in the persisted sequence, for list entries.
  */
-function assertAccountLink(cellSelector: string, enabledAttribute: string, expectedHref: string): void {
+function assertAccountLink(cellSelector: string, enabledAttribute: string, expectedHref: string, index?: number): void {
   cy.get(S.scrollRegion)
     .should(($region) => {
       expect($region.attr(enabledAttribute), enabledAttribute).to.be.oneOf(['true', 'false']);
     })
     .then(($region) => {
+      const cell = () => (index === undefined ? cy.get(cellSelector) : cy.get(cellSelector).eq(index));
       if ($region.attr(enabledAttribute) === 'true') {
-        cy.get(cellSelector).find('a').should('have.length', 1).and('have.attr', 'href', expectedHref);
+        cell().find('a').should('have.length', 1).and('have.attr', 'href', expectedHref);
       } else {
-        cy.get(cellSelector).find('a').should('not.exist');
+        cell().find('a').should('not.exist');
       }
-      cy.get(cellSelector).find('button, input').should('not.exist');
+      cell().find('button, input').should('not.exist');
     });
 }

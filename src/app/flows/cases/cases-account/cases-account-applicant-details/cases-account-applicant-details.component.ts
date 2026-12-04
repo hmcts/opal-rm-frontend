@@ -1,33 +1,24 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   computed,
-  DOCUMENT,
-  effect,
   inject,
   Injector,
-  signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { watchState } from '@ngrx/signals';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
-import {
-  MojAlertComponent,
-  MojAlertContentComponent,
-  MojAlertHeadingComponent,
-  MojAlertIconComponent,
-  MojAlertTextComponent,
-} from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
+import { getAccountNoteAccess } from '../utils/account-details-access';
+import { AccountDetailsFocus } from '../utils/account-details-focus';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
 import { ApplicantAccountHeaderComponent } from './components/applicant-account-header/applicant-account-header.component';
@@ -38,32 +29,26 @@ import { applicantRouteId } from './routing/applicant-route-context';
 @Component({
   selector: 'app-cases-account-applicant-details',
   imports: [
-    NgTemplateOutlet,
     RouterLink,
     CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,
     ApplicantAccountAtAGlanceComponent,
     ApplicantAccountHeaderComponent,
     AccountDetailsFreshnessComponent,
-    MojAlertComponent,
-    MojAlertContentComponent,
-    MojAlertHeadingComponent,
-    MojAlertIconComponent,
-    MojAlertTextComponent,
+    AccountDetailsReadErrorComponent,
   ],
   providers: [ApplicantAccountDetailsStore, AccountDetailsReadService],
   templateUrl: './cases-account-applicant-details.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesAccountApplicantDetailsComponent {
+  private readonly focus: AccountDetailsFocus;
   private readonly route = inject(ActivatedRoute);
   private readonly navigation = inject(Router).currentNavigation();
   private readonly global = inject(GlobalStore);
   private readonly permissions = inject(PermissionsService);
-  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  private readonly focusIntent = signal<'refresh' | 'header' | 'summary' | null>(null);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
   protected readonly state = inject(ApplicantAccountDetailsStore);
@@ -77,18 +62,15 @@ export class CasesAccountApplicantDetailsComponent {
   protected readonly header = computed(() => this.state.header().data?.body);
   protected readonly summary = computed(() => this.state.summary().data?.body);
   protected readonly applicantRoute = APPLICANT_ACCOUNT_ROUTE;
-  protected readonly actions = computed(() => {
-    const businessUnit = this.header()?.businessUnitId;
-    const roles = this.global.userState().business_unit_users ?? [];
-    const permission = PERMISSIONS['account-maintenance'];
-    if (!businessUnit || !roles.length || !this.permissions.hasPermissionAccess(permission, roles)) return 'hidden';
-    return this.permissions.hasBusinessUnitPermissionAccess(permission, businessUnit, roles) ? 'allowed' : 'denied';
-  });
+  protected readonly actions = computed(() =>
+    getAccountNoteAccess(this.permissions, this.global.userState(), this.header()?.businessUnitId),
+  );
 
   protected readonly noteDenialMessage = 'You do not have permission for this';
   protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');
 
   constructor() {
+    this.focus = new AccountDetailsFocus(this.state, 'applicant');
     if (this.note) {
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
         const accountId = applicantRouteId(params.get('applicantAccountId'));
@@ -96,13 +78,12 @@ export class CasesAccountApplicantDetailsComponent {
       });
     } else {
       this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
-        this.focusIntent.set(null);
+        this.focus.reset();
         this.state.initialise(data['applicant'] as ResolvedApplicantAccount);
       });
     }
 
     afterNextRender(() => {
-      this.focus('applicant-account-heading');
       watchState(
         this.state,
         ({ unavailable }) => {
@@ -112,49 +93,21 @@ export class CasesAccountApplicantDetailsComponent {
         { injector: this.injector },
       );
     });
-    effect(() => {
-      const intent = this.focusIntent();
-      if (!intent) return;
-      if (intent === 'refresh' ? this.state.busy() : this.state[intent]().loading) return;
-      this.focusIntent.set(null);
-      if (this.state.unavailable()) return;
-      let target = 'applicant-account-heading';
-      if (intent === 'refresh') {
-        target = this.state.confirmed() ? 'applicant-account-freshness-confirmation' : 'applicant-account-refresh';
-      } else if (this.state[intent]().error) {
-        target = 'applicant-account-retry-' + intent;
-      } else if (intent === 'summary') {
-        target = 'applicant-card-heading';
-      }
-      this.focusAfterSettlement(target);
-    });
   }
 
-  private focusAfterSettlement(id: string): void {
-    afterNextRender(
-      () => {
-        if (this.document.activeElement === this.document.body) this.focus(id);
-      },
-      { injector: this.injector },
-    );
-  }
-
-  private focus(id: string): void {
-    this.document.getElementById(id)?.focus();
-  }
   protected refresh(): void {
     if (this.state.busy() || (this.applicantTab() && !this.state.canRefreshTab())) return;
-    this.focusIntent.set('refresh');
+    this.focus.track('refresh');
     this.state.refresh(!this.applicantTab());
   }
 
   protected retry(kind: 'header' | 'summary'): void {
-    this.focusIntent.set(kind);
+    this.focus.track(kind);
     this.state.retry(kind);
   }
 
   protected dismiss(): void {
     this.state.dismissConfirmation();
-    this.focusAfterSettlement('applicant-account-heading');
+    this.focus.restoreHeading();
   }
 }

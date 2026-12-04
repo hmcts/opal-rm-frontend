@@ -121,10 +121,10 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     applicant = 'APP-201',
     minors = '<ul><li>MINOR-1</li><li>MINOR-2</li></ul>',
     respondentLinksEnabled = false,
-    applicantLinksEnabled = false,
+    creditorLinksEnabled = false,
   ): void {
     cy.document().then((document) => {
-      document.body.innerHTML = `<div id="cases-draft-table-scroll" data-respondent-account-links-enabled="${respondentLinksEnabled}" data-applicant-account-links-enabled="${applicantLinksEnabled}"><table><tbody><tr data-draft-id="17"><td data-column="respondentAccount">${respondent}</td><td data-column="applicantAccount">${applicant}</td><td data-column="minorCreditorAccounts">${minors}</td></tr></tbody></table></div>`;
+      document.body.innerHTML = `<div id="cases-draft-table-scroll" data-respondent-account-links-enabled="${respondentLinksEnabled}" data-creditor-account-links-enabled="${creditorLinksEnabled}"><table><tbody><tr data-draft-id="17"><td data-column="respondentAccount">${respondent}</td><td data-column="applicantAccount">${applicant}</td><td data-column="minorCreditorAccounts">${minors}</td></tr></tbody></table></div>`;
     });
   }
 
@@ -165,19 +165,23 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     },
   );
 
-  it('AC4. should require the saved Applicant account link when the user can view it', { tags: buildTags() }, () => {
-    render(
-      '<a href="/cases/account/respondent/101/details">RESP-101</a>',
-      '<a href="/cases/account/applicant/201/details">APP-201</a>',
-      undefined,
-      true,
-      true,
-    );
-    cy.then(() => assertMonitoringAccounts(snapshot(), false));
-  });
+  it(
+    'AC4. should link the Applicant and each Minor Creditor to their saved accounts when permitted',
+    { tags: buildTags() },
+    () => {
+      render(
+        '<a href="/cases/account/respondent/101/details">RESP-101</a>',
+        '<a href="/cases/account/applicant/201/details">APP-201</a>',
+        '<ul><li><a href="/cases/account/minor-creditor/301/details">MINOR-1</a></li><li><a href="/cases/account/minor-creditor/302/details">MINOR-2</a></li></ul>',
+        true,
+        true,
+      );
+      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+    },
+  );
 
   it(
-    'AC4. should leave the Applicant number as text when the flag is on but access is unavailable',
+    'AC4. should leave creditor numbers as text when the flag is on but access is unavailable',
     { tags: buildTags() },
     () => {
       render('<a href="/cases/account/respondent/101/details">RESP-101</a>', undefined, undefined, true, false);
@@ -236,6 +240,24 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
       respondent: 'RESP-101',
       minors: '<ul><li>MINOR-2</li><li>MINOR-1</li></ul>',
       message: 'all saved creditors in sequence',
+    },
+    {
+      label: 'a stray Minor Creditor link outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><a href="#unexpected">Unexpected</a>',
+      message: 'not to exist',
+    },
+    {
+      label: 'a stray Minor Creditor button outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><button>Unexpected</button>',
+      message: 'not to exist',
+    },
+    {
+      label: 'a stray Minor Creditor input outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><input aria-label="Unexpected" />',
+      message: 'not to exist',
     },
     {
       label: 'interactive account links',

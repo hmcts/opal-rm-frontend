@@ -634,6 +634,8 @@ describe('AppComponent - browser', () => {
     ['/cases/account/applicant/11749/details', false],
     ['/cases/account/applicant/11749/details?source=test#applicant', false],
     ['/cases/account/applicant/11749/note/add', true],
+    ['/cases/account/minor-creditor/11751/details#creditor', false],
+    ['/cases/account/minor-creditor/11751/note/add', true],
     ['/cases/account/respondents/11748/details', false],
     ['/cases/draft/create-and-manage/tabs#approved', false],
   ] as const)('sets primary navigation on the initial render for %s', (url, hidden) => {

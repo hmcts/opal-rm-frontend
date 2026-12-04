@@ -1,0 +1,94 @@
+@let overview = summary();
+<ng-template #missing><span aria-hidden="true">—</span><span class="govuk-visually-hidden">No data</span></ng-template>
+<div class="govuk-grid-row">
+  <section class="govuk-grid-column-one-third" aria-labelledby="minor-creditor-card-heading">
+    <h2
+      class="govuk-heading-s govuk-!-margin-top-2 govuk-!-margin-bottom-2"
+      id="minor-creditor-card-heading"
+      tabindex="-1"
+    >
+      Minor creditor
+    </h2>
+    <hr
+      class="govuk-section-break govuk-section-break--m govuk-blue-background-colour govuk-!-padding-top-1 govuk-!-margin-bottom-3 govuk-!-margin-top-0"
+      aria-hidden="true"
+    />
+    <dl class="govuk-body-s govuk-!-margin-top-0 govuk-!-margin-bottom-0 govuk-!-text-break-word">
+      <div class="govuk-!-margin-bottom-2">
+        <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Name</dt>
+        <dd class="govuk-!-margin-left-0">
+          {{ name(overview.creditor) }}
+        </dd>
+      </div>
+      <div class="govuk-!-margin-bottom-2">
+        <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Address</dt>
+        <dd class="govuk-!-margin-left-0">
+          @for (line of address(); track $index) {
+            <div>{{ line }}</div>
+          }
+          @if (overview.creditor.address?.postcode?.trim(); as postcode) {
+            <div>{{ postcode }}</div>
+          }
+          @if (overview.creditor.address?.country?.trim(); as country) {
+            <div>{{ country }}</div>
+          }
+          @if (
+            !address().length &&
+            !overview.creditor.address?.postcode?.trim() &&
+            !overview.creditor.address?.country?.trim()
+          ) {
+            <ng-container [ngTemplateOutlet]="missing" />
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+  @if (overview.respondent; as respondent) {
+    <section class="govuk-grid-column-one-third" aria-labelledby="minor-creditor-linked-respondent-heading">
+      <h2
+        class="govuk-heading-s govuk-!-margin-top-2 govuk-!-margin-bottom-2"
+        id="minor-creditor-linked-respondent-heading"
+      >
+        Respondent
+      </h2>
+      <hr
+        class="govuk-section-break govuk-section-break--m govuk-blue-background-colour govuk-!-padding-top-1 govuk-!-margin-bottom-3 govuk-!-margin-top-0"
+        aria-hidden="true"
+      />
+      <dl class="govuk-body-s govuk-!-margin-top-0 govuk-!-margin-bottom-0 govuk-!-text-break-word">
+        <div class="govuk-!-margin-bottom-2">
+          <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Respondent account</dt>
+          <dd class="govuk-!-margin-left-0">
+            <a class="govuk-link" [routerLink]="[respondentRoute, respondent.respondentAccountId, 'details']">{{
+              respondent.accountNumber
+            }}</a>
+            <div>{{ name(respondent) }}</div>
+          </dd>
+        </div>
+      </dl>
+    </section>
+  }
+  <section class="govuk-grid-column-one-third" aria-labelledby="minor-creditor-payout-status-heading">
+    <h2 class="govuk-heading-s govuk-!-margin-top-2 govuk-!-margin-bottom-2" id="minor-creditor-payout-status-heading">
+      Payout status
+    </h2>
+    <hr
+      class="govuk-section-break govuk-section-break--m govuk-blue-background-colour govuk-!-padding-top-1 govuk-!-margin-bottom-3 govuk-!-margin-top-0"
+      aria-hidden="true"
+    />
+    <dl class="govuk-body-s govuk-!-margin-top-0 govuk-!-margin-bottom-0 govuk-!-text-break-word">
+      <div class="govuk-!-margin-bottom-2">
+        <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Payment method</dt>
+        <dd class="govuk-!-margin-left-0">
+          @if (overview.paymentMethod?.trim(); as paymentMethod) {
+            <opal-lib-moj-badge badgeId="minor-creditor-payment-method" badgeClasses="moj-badge--blue">
+              {{ paymentMethod }}
+            </opal-lib-moj-badge>
+          } @else {
+            <ng-container [ngTemplateOutlet]="missing" />
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+</div>

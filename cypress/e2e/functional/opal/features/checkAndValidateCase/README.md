@@ -230,7 +230,7 @@ and `@retries(0)`. There are no pending/skip tags. Each scenario constructs fres
 | AC1 | Own SUBMITTED, REJECTED, PUBLISHED and DELETED records appear only in their matching tabs. Four date-window examples consult at actual persisted lifecycle D+7 and D+8; only Approved/Deleted use inclusive calendar filters. In review/Rejected omit both dates. |
 | AC2 | Empty/populated View all rejected entry remains controlled coverage; its live third-inputter acceptance is unverified (see ledger). |
 | AC3 | Controlled collection, actor and traversal checks remain; live third-inputter amendment entry and consultation restoration are unverified. The original own/other-row acceptance mismatch also remains (see ledger). |
-| AC4 | Actual PUBLISHED detail supplies positive IDs and all respondent/applicant/two minor-creditor numbers, rendered in creditor sequence with the expected Respondent and Applicant link state. Pending exclusion remains controlled coverage; backend stable-pending duration is unverified. |
+| AC4 | Actual PUBLISHED detail supplies positive IDs and all respondent/applicant/two minor-creditor numbers, rendered in creditor sequence with the expected account link states. Pending exclusion remains controlled coverage; backend stable-pending duration is unverified. |
 | AC5 | Successful authorised entry precedes an existing ACTIVE denied user's direct dashboard attempt; no counts, rows, collection GETs or writes are exposed. |
 | AC6 | Three live scenarios retain strict Axe checks: populated tabs, published multi-account row and actual denied destination. Empty tabs use mounted controlled coverage. Native keyboard/focus checks remain on those journeys; third-inputter sorting/paging/amendment/return accessibility remains controlled coverage. |
 
@@ -440,8 +440,8 @@ rendered To review pages. Rejection follows the owning inputter's real rejected 
 Publication requires actual GET polling to **PUBLISHED**, complete respondent/applicant accounts and both minor
 creditors. Every account ID and number must exist; all four numbers must match the exact inputter Approved row,
 in persisted creditor sequence. The Respondent number links to its saved account ID when Account Details is enabled
-and remains plain text when disabled. Applicant links additionally require Search and View Accounts. Minor Creditor
-numbers remain plain text on PO-11749. Account cells contain no inputs or buttons. `PUBLISHING_PENDING` is only
+and remains plain text when disabled. Applicant and Minor Creditor links additionally require Search and View Accounts.
+Each Minor Creditor link uses the ID of the saved creditor in that list position. Account cells contain no inputs or buttons. `PUBLISHING_PENDING` is only
 a receipt state, `PUBLISHING_FAILED` and polling timeout fail full acceptance. No publication observation endpoint
 or manufactured completion is used. A stale UI decision competes with an actual API rejection bearing
 `Synthetic winning concurrent decision`, then requires one original-ETag UI attempt, HTTP 409, the shared safe

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import {
   GENERIC_HTTP_ERROR_MESSAGE,
   GENERIC_HTTP_ERROR_TITLE,
@@ -10,7 +11,7 @@ import { RespondentAccountReadService } from './respondent-account-read.service'
 
 describe('RespondentAccountReadService', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [RespondentAccountReadService] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), RespondentAccountReadService] });
   });
 
   it.each([

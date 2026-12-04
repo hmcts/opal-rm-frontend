@@ -13,27 +13,41 @@ import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { filter, firstValueFrom, of } from 'rxjs';
+import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from '../../cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
+import { CASES_DRAFT_ROUTING_PATHS } from '../../cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { casesAccountRespondentRoutes } from './cases-account-respondent.routes';
+import { respondentAccountDenialRecoveryRoutes } from './respondent-account-denial-recovery.routes';
 
 @Component({ selector: 'app-test-respondent-permission-denied', template: '<h1>Permission denied</h1>' })
 class PermissionDeniedPage {}
+
+@Component({ selector: 'app-test-respondent-approved', template: '<h1>Approved cases</h1>' })
+class ApprovedCasesPage {}
 
 describe('Respondent account reads through the common HTTP interceptors', () => {
   const details = '/cases/account/respondent/11748/details';
   const reads = '/opal-maintenance-service/respondent-accounts/11748';
   const headerUrl = reads + '/header-summary';
   const summaryUrl = reads + '/at-a-glance';
+  const approvedPaths = [CASES_DRAFT_ROUTING_PATHS, CASES_DRAFT_CHECKER_ROUTING_PATHS].map(
+    ({ root, children }) => `${root}/${children.tabs}`,
+  );
 
-  async function openDetails(loadError = async () => PermissionDeniedPage) {
+  async function openDetails(loadError = async () => PermissionDeniedPage, from?: string) {
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
         provideRouter(
-          [...casesAccountRespondentRoutes, { path: 'error/permission-denied', loadComponent: loadError }],
+          [
+            ...respondentAccountDenialRecoveryRoutes,
+            ...casesAccountRespondentRoutes,
+            ...approvedPaths.map((path) => ({ path, component: ApprovedCasesPage })),
+            { path: 'error/permission-denied', loadComponent: loadError },
+          ],
           withRouterConfig({ canceledNavigationResolution: 'computed' }),
         ),
         provideHttpClient(withInterceptors([httpErrorInterceptor, contentDigestInterceptor, httpRetryInterceptor])),
@@ -46,9 +60,37 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     const global = TestBed.inject(GlobalStore);
     global.setFeatureFlags({ 'release-1c-rm-account-details': true });
     const harness = await RouterTestingHarness.create();
+    if (from) await harness.navigateByUrl(from);
     await harness.navigateByUrl(details);
     return { harness, global, http: TestBed.inject(HttpTestingController) };
   }
+
+  it.each(approvedPaths)(
+    'returns an Approved-origin denial to /%s#approved without rereading the account',
+    async (path) => {
+      const approvedUrl = `/${path}#approved`;
+      const { harness, http } = await openDetails(undefined, approvedUrl);
+      const router = TestBed.inject(Router);
+      const pendingSummary = http.expectOne(summaryUrl);
+      const denied = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+      http.expectOne(headerUrl).flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+      await denied;
+      harness.detectChanges();
+
+      expect(router.url).toBe('/error/permission-denied');
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('You do not have permission for this');
+      expect(pendingSummary.cancelled).toBe(true);
+      const goBack = harness.routeNativeElement?.querySelector<HTMLAnchorElement>('#respondent-account-denied-go-back');
+      expect(goBack?.getAttribute('href')).toBe(approvedUrl);
+      const returned = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+      goBack?.click();
+      await returned;
+
+      expect(router.url).toBe(approvedUrl);
+      http.expectNone((request) => request.url.startsWith(reads));
+      http.verify();
+    },
+  );
 
   async function openStaleAccount() {
     const { harness, http } = await openDetails();
@@ -161,6 +203,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
 
     expect(router.url).toBe('/error/permission-denied');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Permission denied');
+    expect(harness.routeNativeElement?.querySelector('#respondent-account-denied-go-back')).toBeNull();
     expect(pendingHeader.cancelled).toBe(true);
     expect(textWhileRedirecting).not.toContain('Loading account details');
     expect(textWhileRedirecting).not.toContain(RESPONDENT_ACCOUNT_HEADER_MOCK.accountNumber);

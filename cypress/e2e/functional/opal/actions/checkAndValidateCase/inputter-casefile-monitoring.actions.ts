@@ -507,10 +507,20 @@ export class InputterCasefileMonitoringActions {
    * @param scanStates Whether every visited account-search page requires a strict accessibility scan.
    */
   public expectAccounts(owned: IOwnedDraftCasefile, pending: boolean, scanStates = false): void {
+    const configuredRelease: unknown = pending ? undefined : Cypress.expose('RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED');
+    const expectRespondentLink = configuredRelease === true || configuredRelease === 'true';
+    if (
+      !expectRespondentLink &&
+      configuredRelease !== undefined &&
+      configuredRelease !== false &&
+      configuredRelease !== 'false'
+    ) {
+      throw new Error('CYPRESS_RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED must be true or false');
+    }
     this.firstPage(scanStates);
     if (pending) this.expectRows([], [owned], scanStates);
     else this.findRow(owned.id, scanStates);
-    readDraftSnapshot(owned.id).then((snapshot) => assertMonitoringAccounts(snapshot, pending));
+    readDraftSnapshot(owned.id).then((snapshot) => assertMonitoringAccounts(snapshot, pending, expectRespondentLink));
     this.expectNoWrites();
   }
 

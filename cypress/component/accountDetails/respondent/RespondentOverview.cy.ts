@@ -179,7 +179,14 @@ describe('Respondent account details', () => {
         cy.get('@accountHeader.all').should('have.length', 1);
         cy.get('@accountSummary.all').should('have.length', 1);
 
-        cy.get(S.refresh).focus().should('be.focused');
+        cy.get(S.heading).focus();
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        expectKeyboardFocus(S.addNote);
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        expectKeyboardFocus(S.moreActions);
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        expectKeyboardFocus(S.refresh);
+        cy.screenshot('respondent-refresh-keyboard', { capture: 'viewport' });
         pressNativeEnter();
         cy.wait('@accountHeader').its('response.statusCode').should('equal', 200);
         cy.get('@refreshSummaryStarted').should('have.been.calledOnce');
@@ -556,8 +563,34 @@ describe('Respondent account details', () => {
       cy.get('main h1').should(hasText(permissionDeniedHeading));
       cy.get(S.header).should('not.exist');
       cy.get('@accountSummary.all').should('have.length', 1);
+      cy.get(S.deniedGoBack).should('not.exist');
       injectAxe();
       cy.checkA11y();
+    });
+
+    it('AC3. should return to Approved from a denied Respondent account', { tags: buildTags() }, () => {
+      interceptApprovedDashboard();
+      interceptAccountRead('header-summary', ok(header, initialVersion));
+      interceptAccountRead('at-a-glance', deniedProblemResponse);
+      setupRespondentOverview(approvedPath);
+
+      cy.get(DraftSelectors.row(publishedRespondent.draft_casefile_id))
+        .find(DraftSelectors.column('respondentAccount'))
+        .find('a')
+        .click();
+      cy.wait('@accountSummary').its('response.statusCode').should('equal', 403);
+      expectRoute(permissionDeniedPath);
+      cy.get('main h1').should(hasText(permissionDeniedHeading));
+      cy.get(S.deniedGoBack).should('have.attr', 'href', approvedPath).and(hasText('Go back')).and('be.visible');
+      injectAxe();
+      cy.checkA11y();
+      cy.screenshot('respondent-denial-go-back', { capture: 'viewport' });
+      cy.get(S.deniedGoBack).click();
+
+      expectRoute(approvedPath);
+      cy.get(DraftSelectors.tab('approved')).should('have.attr', 'aria-current', 'page');
+      cy.get(DraftSelectors.row(publishedRespondent.draft_casefile_id)).should('be.visible');
+      expectReadCounts(1, 1);
     });
 
     it(

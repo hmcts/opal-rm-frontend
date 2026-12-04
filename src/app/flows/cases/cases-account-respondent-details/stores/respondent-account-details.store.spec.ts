@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { Subject, throwError } from 'rxjs';
@@ -33,6 +34,7 @@ describe('RespondentAccountDetailsStore', () => {
     summaryResults = [];
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: GlobalStore, useValue: new GlobalStore() },
         RespondentAccountDetailsStore,
         RespondentAccountReadService,

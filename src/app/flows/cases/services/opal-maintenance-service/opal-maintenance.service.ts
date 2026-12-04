@@ -1,4 +1,12 @@
 import type {
+  MajorCreditorAccountAtAGlance,
+  MajorCreditorAccountHeaderSummary,
+} from './interfaces/opal-maintenance-major-creditor-account.interface';
+import {
+  isMajorCreditorAccountAtAGlance,
+  isMajorCreditorAccountHeader,
+} from './utils/opal-maintenance-major-creditor-account-response';
+import type {
   MinorCreditorAccountHeaderSummary,
   MinorCreditorAccountAtAGlance,
 } from './interfaces/opal-maintenance-minor-creditor-account.interface';
@@ -60,12 +68,16 @@ export class OpalMaintenanceService {
   >();
 
   private readCreditorAccount<T>(
-    collection: 'applicant-accounts' | 'minor-creditor-accounts',
+    collection: 'applicant-accounts' | 'minor-creditor-accounts' | 'major-creditor-accounts',
     id: number,
     resource: 'header-summary' | 'at-a-glance',
     isValid: (body: unknown, id: number) => body is T,
   ): Observable<AccountDetailsRead<T>> {
-    const label = collection === 'applicant-accounts' ? 'applicant' : 'minor creditor';
+    const label = {
+      'applicant-accounts': 'applicant',
+      'minor-creditor-accounts': 'minor creditor',
+      'major-creditor-accounts': 'major creditor',
+    }[collection];
     if (!Number.isSafeInteger(id) || id <= 0) {
       throw new Error(`Invalid ${label} account ID`);
     }
@@ -214,6 +226,16 @@ export class OpalMaintenanceService {
 
   public getMinorCreditorAccountAtAGlance(id: number): Observable<AccountDetailsRead<MinorCreditorAccountAtAGlance>> {
     return this.readCreditorAccount('minor-creditor-accounts', id, 'at-a-glance', isMinorCreditorAccountAtAGlance);
+  }
+
+  public getMajorCreditorAccountHeaderSummary(
+    id: number,
+  ): Observable<AccountDetailsRead<MajorCreditorAccountHeaderSummary>> {
+    return this.readCreditorAccount('major-creditor-accounts', id, 'header-summary', isMajorCreditorAccountHeader);
+  }
+
+  public getMajorCreditorAccountAtAGlance(id: number): Observable<AccountDetailsRead<MajorCreditorAccountAtAGlance>> {
+    return this.readCreditorAccount('major-creditor-accounts', id, 'at-a-glance', isMajorCreditorAccountAtAGlance);
   }
 
   public getRespondentAccountHeaderSummary(

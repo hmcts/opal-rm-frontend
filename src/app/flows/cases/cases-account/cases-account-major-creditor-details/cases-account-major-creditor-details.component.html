@@ -1,0 +1,44 @@
+@if (!state.unavailable()) {
+  <div class="govuk-grid-column-full">
+    <app-major-creditor-account-header [header]="leaving() || opening() ? undefined : header()" />
+
+    <opal-lib-custom-deferred-live-region-announcement
+      id="major-creditor-account-loading"
+      [message]="!leaving() && (opening() || state.busy()) ? 'Loading account details' : ''"
+    />
+    @if (!leaving() && (opening() || state.busy())) {
+      <p class="govuk-body" aria-hidden="true">Loading account details</p>
+    }
+    @if (!leaving() && !opening()) {
+      <app-account-details-freshness
+        idPrefix="major-creditor-account"
+        [warning]="state.warning()"
+        [confirmed]="state.confirmed()"
+        [refreshDisabled]="state.busy()"
+        (refresh)="refresh()"
+        (dismissConfirmation)="dismiss()"
+      />
+
+      <app-account-details-read-error
+        [failure]="state.header().error"
+        label="Major creditor account header"
+        retryButtonId="major-creditor-account-retry-header"
+        (retry)="retry('header')"
+      />
+      <app-account-details-read-error
+        [failure]="state.summary().error"
+        label="At a glance"
+        retryButtonId="major-creditor-account-retry-summary"
+        (retry)="retry('summary')"
+      />
+      <opal-lib-moj-sub-navigation subNavId="major-creditor-account-tabs">
+        <li class="moj-sub-navigation__item moj-sub-navigation__item--active">
+          <span class="moj-sub-navigation__link" aria-current="page">At a glance</span>
+        </li>
+      </opal-lib-moj-sub-navigation>
+      @if (summary(); as overview) {
+        <app-major-creditor-account-at-a-glance [summary]="overview" />
+      }
+    }
+  </div>
+}

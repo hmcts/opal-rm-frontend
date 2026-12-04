@@ -200,6 +200,34 @@ describe('Major Creditor account navigation and display', () => {
     http.verify();
   });
 
+  it.each(['header', 'summary'] as const)('restores %s Retry after navigation is rejected', async (kind) => {
+    const failedRead = root + (kind === 'header' ? '/header-summary' : '/at-a-glance');
+    const { harness, http, router } = await navigate(details, {
+      preload: (http) => {
+        http.expectOne(root + '/header-summary').flush(kind === 'header' ? {} : header);
+        http.expectOne(root + '/at-a-glance').flush(kind === 'summary' ? {} : summary);
+      },
+    });
+    const retry = () =>
+      harness.routeNativeElement?.querySelector<HTMLButtonElement>('#major-creditor-account-retry-' + kind);
+
+    retry()!.click();
+    const pending = http.expectOne(failedRead);
+    expect(await router.navigateByUrl('/rejected-navigation')).toBe(false);
+    expect(pending.cancelled).toBe(true);
+    expect(router.url).toBe(details);
+    TestBed.tick();
+    http.expectNone(failedRead);
+    expect(retry(), 'Retry remains available on the current account').not.toBeNull();
+
+    retry()!.click();
+    http.expectOne(failedRead).flush(kind === 'header' ? header : summary);
+    TestBed.tick();
+    expect(retry()).toBeNull();
+    expect(harness.routeNativeElement?.textContent).toContain(kind === 'header' ? header.accountNumber : 'Poland');
+    http.verify();
+  });
+
   it('restores focus to Retry after another header failure, then to the heading after recovery', async () => {
     const { harness, http } = await navigate(details, {
       preload: (http) => {

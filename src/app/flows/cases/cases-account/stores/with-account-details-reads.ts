@@ -6,6 +6,7 @@ import {
   EMPTY,
   finalize,
   forkJoin,
+  isEmpty,
   map,
   type Observable,
   of,
@@ -212,7 +213,13 @@ export function withAccountDetailsReads<Header, Summary>(
           const accountId = store.accountId();
           const read = store[kind]();
           if (accountId === null || store.unavailable() || read.loading || !read.error) return;
-          (kind === 'header' ? readHeader(accountId, true) : readSummary(accountId, true)).subscribe();
+          const request = kind === 'header' ? readHeader(accountId, true) : readSummary(accountId, true);
+          request.pipe(isEmpty()).subscribe((cancelled) => {
+            // A navigation can cancel the read after Retry has cleared the original error.
+            if (cancelled && !store.unavailable()) {
+              patchState(store, (state) => ({ [kind]: { ...state[kind], error: read.error } }));
+            }
+          });
         },
 
         dismissConfirmation(): void {

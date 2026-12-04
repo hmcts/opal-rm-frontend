@@ -8,7 +8,7 @@ const approvedDashboardUrls = [CASES_DRAFT_ROUTING_PATHS, CASES_DRAFT_CHECKER_RO
   ({ root, children }) => `/${root}/${children.tabs}#approved`,
 );
 
-interface ApprovedOrigin {
+export interface ApprovedOrigin {
   url: UrlTree;
   accountPath: string;
 }

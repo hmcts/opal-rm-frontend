@@ -14,8 +14,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   MojAlertComponent,
   MojAlertContentComponent,
@@ -25,17 +24,17 @@ import {
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { distinctUntilChanged, filter, map } from 'rxjs';
+import { merge } from 'rxjs';
 import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
 import { RespondentAccountHeaderComponent } from './components/respondent-account-header/respondent-account-header.component';
 import {
   RESPONDENT_ACCOUNT_DETAILS_FLAG,
+  RESPONDENT_ACTION_CANCEL_INFO,
   type RespondentAccountActionInfo,
   respondentAccountReturnFragment,
-  respondentAccountRouteId,
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
-import { RespondentAccountReadService } from './services/respondent-account-read.service';
+import type { ResolvedRespondentHeader } from './routing/respondent-account-header.resolver';
 import {
   RespondentAccountDetailsStore,
   type RespondentAccountReadKind,
@@ -54,11 +53,10 @@ const headingId = 'respondent-account-heading';
     MojAlertHeadingComponent,
     MojAlertIconComponent,
     MojAlertTextComponent,
-    CustomDeferredLiveRegionAnnouncement,
     RespondentAccountHeaderComponent,
     RespondentAccountAtAGlanceComponent,
   ],
-  providers: [RespondentAccountDetailsStore, RespondentAccountReadService],
+  providers: [RespondentAccountDetailsStore],
   templateUrl: './cases-account-respondent-details.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -68,6 +66,9 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly globalStore = inject(GlobalStore);
   private readonly focusIntent = signal<'refresh' | RespondentAccountReadKind | null>(null);
+  private readonly restoreCancelFocus = signal(
+    inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
+  );
 
   private readonly route = inject(ActivatedRoute);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
@@ -118,20 +119,22 @@ export class CasesAccountRespondentDetailsComponent {
           { capture: true },
         ),
       );
-      this.document.getElementById(headingId)?.focus();
-      this.route.parent?.paramMap
-        .pipe(
-          map((params) => respondentAccountRouteId(params.get('respondentAccountId'))),
-          filter((id) => id !== null),
-          distinctUntilChanged(),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((id) => {
-          this.focusIntent.set(null);
-          this.state.open(id, null);
-        });
     });
 
+    merge(this.route.data, this.route.fragment)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const { data, fragment } = this.route.snapshot;
+        const header = data['respondentHeader'] as ResolvedRespondentHeader | null;
+        if (!header) return;
+        if (this.state.open(header)) this.focusIntent.set(null);
+        this.state.selectTab(respondentAccountTab(fragment));
+      });
+    effect(() => {
+      if (!this.restoreCancelFocus() || this.loading() || this.state.unavailable()) return;
+      this.restoreCancelFocus.set(false);
+      if (!this.state.freshness().warning) this.focusAfterSettlement(headingId);
+    });
     effect(() => this.restoreOperationFocus());
   }
 
@@ -147,7 +150,8 @@ export class CasesAccountRespondentDetailsComponent {
     } else {
       const phase = this.state[intent]().phase;
       if (phase === 'loading') return;
-      this.focusAfterSettlement(phase === 'error' ? 'respondent-account-retry-' + intent : headingId);
+      if (phase !== 'idle')
+        this.focusAfterSettlement(phase === 'error' ? 'respondent-account-retry-' + intent : headingId);
     }
     this.focusIntent.set(null);
   }
@@ -162,9 +166,7 @@ export class CasesAccountRespondentDetailsComponent {
   }
 
   protected refreshAccount(): void {
-    if (this.loading()) return;
-    this.focusIntent.set('refresh');
-    this.state.refresh();
+    if (this.state.refresh()) this.focusIntent.set('refresh');
   }
 
   protected retryRead(read: RespondentAccountReadKind): void {

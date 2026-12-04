@@ -120,10 +120,9 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     respondent = 'RESP-101',
     applicant = 'APP-201',
     minors = '<ul><li>MINOR-1</li><li>MINOR-2</li></ul>',
-    respondentLinksEnabled = false,
   ): void {
     cy.document().then((document) => {
-      document.body.innerHTML = `<div id="cases-draft-table-scroll" data-respondent-account-links-enabled="${respondentLinksEnabled}"><table><tbody><tr data-draft-id="17"><td data-column="respondentAccount">${respondent}</td><td data-column="applicantAccount">${applicant}</td><td data-column="minorCreditorAccounts">${minors}</td></tr></tbody></table></div>`;
+      document.body.innerHTML = `<table><tbody><tr data-draft-id="17"><td data-column="respondentAccount">${respondent}</td><td data-column="applicantAccount">${applicant}</td><td data-column="minorCreditorAccounts">${minors}</td></tr></tbody></table>`;
     });
   }
 
@@ -141,7 +140,7 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     { tags: buildTags() },
     () => {
       render();
-      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+      cy.then(() => assertMonitoringAccounts(snapshot(), false, false));
     },
   );
 
@@ -149,8 +148,8 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     'AC4. should require the saved Respondent account link when Account Details is enabled',
     { tags: buildTags() },
     () => {
-      render('<a href="/cases/account/respondent/101/details">RESP-101</a>', undefined, undefined, true);
-      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+      render('<a href="/cases/account/respondent/101/details">RESP-101</a>');
+      cy.then(() => assertMonitoringAccounts(snapshot(), false, true));
     },
   );
 
@@ -158,9 +157,9 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     'AC4. should reject a Respondent link to the wrong saved ID',
     { tags: buildTags(), defaultCommandTimeout: 100 },
     () => {
-      render('<a href="/cases/account/respondent/201/details">RESP-101</a>', undefined, undefined, true);
+      render('<a href="/cases/account/respondent/201/details">RESP-101</a>');
       expectDomFailure('/cases/account/respondent/101/details');
-      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+      cy.then(() => assertMonitoringAccounts(snapshot(), false, true));
     },
   );
 
@@ -171,7 +170,7 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
       cy.document().then((document) => {
         document.body.innerHTML = '<table><tbody></tbody></table>';
       });
-      cy.then(() => assertMonitoringAccounts(snapshot(true), true));
+      cy.then(() => assertMonitoringAccounts(snapshot(true), true, false));
     },
   );
 
@@ -179,21 +178,21 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     'AC4. should reject pending as completed publication and incomplete generated accounts',
     { tags: buildTags() },
     () => {
-      expect(() => assertMonitoringAccounts(snapshot(true), false)).to.throw();
+      expect(() => assertMonitoringAccounts(snapshot(true), false, false)).to.throw();
       const incomplete = snapshot();
       incomplete.draft.casefile_snapshot['respondent_account'] = {
         account_id: 101,
         account_number: null,
         respondent_name: 'Synthetic',
       };
-      expect(() => assertMonitoringAccounts(incomplete, false)).to.throw();
+      expect(() => assertMonitoringAccounts(incomplete, false, false)).to.throw();
       const pendingNumber = snapshot(true);
       pendingNumber.draft.casefile_snapshot['applicant_account'] = {
         account_id: null,
         account_number: 'UNEXPECTED',
         applicant_name: 'Synthetic',
       };
-      expect(() => assertMonitoringAccounts(pendingNumber, true)).to.throw();
+      expect(() => assertMonitoringAccounts(pendingNumber, true, false)).to.throw();
     },
   );
 
@@ -226,7 +225,7 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     it(`AC4. should reject ${invalid.label}`, { tags: buildTags(), defaultCommandTimeout: 100 }, () => {
       render(invalid.respondent, 'APP-201', invalid.minors);
       expectDomFailure(invalid.message);
-      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+      cy.then(() => assertMonitoringAccounts(snapshot(), false, false));
     });
   }
 
@@ -236,7 +235,7 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     () => {
       render('RESP-101', '—', '—');
       expectDomFailure('not to exist');
-      cy.then(() => assertMonitoringAccounts(snapshot(true), true));
+      cy.then(() => assertMonitoringAccounts(snapshot(true), true, false));
     },
   );
 

@@ -43,3 +43,17 @@ the equivalent `TAGS` parameter. No new release selector or automatic flag mutat
 
 A Cucumber dry run proves scenario selection and step binding only; it is not evidence of a completed browser
 journey or deployed authentication.
+
+## Respondent account links in Approved
+
+The live checker publication and inputter monitoring suites use an independent runner expectation for the
+Respondent link, including their accessibility scenarios. The runner defaults to expecting plain text, which
+matches the committed default for `release-1c-rm-account-details`. When the target environment enables Account
+Details, set `CYPRESS_RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED=true` on the existing Cypress command and require the
+link to the account ID from the persisted snapshot. `false` explicitly expects plain text. Applicant and Minor
+Creditor numbers remain plain text in both cases.
+
+Configure the application separately. For a local override, start it with `FEATURE_FLAGS_OVERRIDE=true`,
+`RELEASE_1C_RM_CREATE_CASE_FILES_ENABLED=true` and `RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED=true` before running
+the enabled expectation. For deployed runs, verify the LaunchDarkly variation for the anonymous test contexts
+before choosing the expectation. The Cypress setting only supplies the expected outcome to the assertions.

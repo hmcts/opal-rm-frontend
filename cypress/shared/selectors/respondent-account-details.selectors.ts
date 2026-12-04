@@ -21,4 +21,5 @@ export const RespondentAccountDetailsSelectors = {
   changeCaseType: '#respondent-account-change-case-type',
   changeComment: '#respondent-account-change-comment',
   cancel: '#respondent-account-placeholder-cancel',
+  deniedGoBack: '#respondent-account-denied-go-back',
 } as const;

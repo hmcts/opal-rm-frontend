@@ -35,10 +35,7 @@ import {
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
 import type { ResolvedRespondentHeader } from './routing/respondent-account-header.resolver';
-import {
-  RespondentAccountDetailsStore,
-  type RespondentAccountReadKind,
-} from './stores/respondent-account-details.store';
+import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
 
 const headingId = 'respondent-account-heading';
 
@@ -65,7 +62,7 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly globalStore = inject(GlobalStore);
-  private readonly focusIntent = signal<'refresh' | RespondentAccountReadKind | null>(null);
+  private readonly restoreRefreshFocus = signal(false);
   private readonly restoreCancelFocus = signal(
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
   );
@@ -127,7 +124,7 @@ export class CasesAccountRespondentDetailsComponent {
         const { data, fragment } = this.route.snapshot;
         const header = data['respondentHeader'] as ResolvedRespondentHeader | null;
         if (!header) return;
-        if (this.state.open(header)) this.focusIntent.set(null);
+        if (this.state.open(header)) this.restoreRefreshFocus.set(false);
         this.state.selectTab(respondentAccountTab(fragment));
       });
     effect(() => {
@@ -135,25 +132,14 @@ export class CasesAccountRespondentDetailsComponent {
       this.restoreCancelFocus.set(false);
       if (!this.state.freshness().warning) this.focusAfterSettlement(headingId);
     });
-    effect(() => this.restoreOperationFocus());
-  }
-
-  private restoreOperationFocus(): void {
-    const intent = this.focusIntent();
-    if (!intent || this.state.unavailable()) return;
-    if (intent === 'refresh') {
-      if (this.loading()) return;
+    effect(() => {
+      if (!this.restoreRefreshFocus() || this.state.unavailable() || this.loading()) return;
+      this.restoreRefreshFocus.set(false);
       const target = this.state.freshness().confirmed
         ? 'respondent-account-freshness-confirmation'
         : 'respondent-account-refresh';
       this.focusAfterSettlement(target);
-    } else {
-      const phase = this.state[intent]().phase;
-      if (phase === 'loading') return;
-      if (phase !== 'idle')
-        this.focusAfterSettlement(phase === 'error' ? 'respondent-account-retry-' + intent : headingId);
-    }
-    this.focusIntent.set(null);
+    });
   }
 
   private focusAfterSettlement(id: string): void {
@@ -166,13 +152,7 @@ export class CasesAccountRespondentDetailsComponent {
   }
 
   protected refreshAccount(): void {
-    if (this.state.refresh()) this.focusIntent.set('refresh');
-  }
-
-  protected retryRead(read: RespondentAccountReadKind): void {
-    if (this.state[read]().phase !== 'error') return;
-    this.focusIntent.set(read);
-    this.state.retry(read);
+    if (this.state.refresh()) this.restoreRefreshFocus.set(true);
   }
 
   protected dismissFreshness(): void {

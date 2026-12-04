@@ -12,6 +12,7 @@ This is an [Angular SSR](https://angular.dev/guide/ssr) application. There are t
 - [Shared Codex Skills](#shared-codex-skills)
 - [Local Development Strategy](#local-development-strategy)
 - [Production Server](#5-production-server)
+- [Dynatrace runtime configuration](#dynatrace-runtime-configuration)
 - [Running Unit Tests](#running-unit-tests)
 - [Running End-to-End Tests](#running-end-to-end-tests)
 - [Accessibility Tests](#running-accessibility-tests)
@@ -229,6 +230,16 @@ yarn dev:ssr
 ```
 
 Leave `FEATURE_FLAGS_OVERRIDE` unset or set to `false` in deployed environments so Launch Darkly remains the source of truth.
+
+## Dynatrace runtime configuration
+
+The SSR server reads `DYNATRACE_ENABLED` and `DYNATRACE_SCRIPT_URL` at startup. Dynatrace is off by default. To add the asynchronous script to the rendered `<head>`, set `DYNATRACE_ENABLED=true` and set `DYNATRACE_SCRIPT_URL` to the complete HTTPS `.js` URL supplied for that environment on a `dynatrace.com` subdomain. The server omits the script if the flag is disabled or the URL is missing or invalid.
+
+The base Helm values set the flag to `false` and the URL to an empty string. Set both variables through the deployment values for each environment where monitoring is needed. The development and staging Helm templates accept both variables.
+
+After `yarn build:ssr`, run `node --test scripts/dynatrace-ssr.test.cjs` to check the rendered HTML locally.
+
+Confirm the script URL, ingestion endpoints and automatic-start setting with the Dynatrace team before enabling monitoring. After deployment, check the rendered page source for the script in `<head>`, use the browser's Network panel to verify that the script and ingestion requests succeed, and confirm telemetry in the intended Dynatrace environment. With monitoring off, verify that the script is absent from the rendered page source.
 
 ## Build
 

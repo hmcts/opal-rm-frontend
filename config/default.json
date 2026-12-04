@@ -4,6 +4,10 @@
     "dev": "http://localhost:5200",
     "prod": "http://localhost:5000"
   },
+  "dynatrace": {
+    "enabled": false,
+    "scriptUrl": ""
+  },
   "opal-api": {
     "opal-user-service": "http://localhost:4555",
     "opal-maintenance-service": "http://localhost:4551",

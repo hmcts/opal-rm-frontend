@@ -1,7 +1,8 @@
 <div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
   <app-respondent-account-header
     [header]="loadedHeader()"
-    [showActions]="showActions()"
+    [showActions]="showActions() && (tab() !== 'respondent' || changeAccess() !== 'hidden')"
+    [actionsDenied]="tab() === 'respondent' && changeAccess() === 'denied'"
     [actionInfo]="actionInfo()"
     [freshness]="state.freshness()"
     [loading]="loading()"
@@ -40,7 +41,10 @@
     }
   </ng-template>
   <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="headerError()" />
-  <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="summaryError()" />
+  <ng-container
+    [ngTemplateOutlet]="readError"
+    [ngTemplateOutletContext]="tab() === 'respondent' ? partyError() : summaryError()"
+  />
   <opal-lib-custom-deferred-live-region-announcement
     id="respondent-account-loading"
     [message]="loading() ? 'Loading account details' : ''"
@@ -50,16 +54,18 @@
   }
   <opal-lib-moj-sub-navigation subNavId="respondent-account-tabs">
     @for (item of tabs; track item.key) {
-      <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="tab() === item.key">
-        <a
-          class="moj-sub-navigation__link"
-          [id]="'respondent-account-tab-' + item.key"
-          [routerLink]="[]"
-          [fragment]="fragmentFor(item.key)"
-          [attr.aria-current]="tab() === item.key ? 'page' : null"
-          >{{ item.label }}</a
-        >
-      </li>
+      @if (item.key !== 'respondent' || canViewRespondentTab()) {
+        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="tab() === item.key">
+          <a
+            class="moj-sub-navigation__link"
+            [id]="'respondent-account-tab-' + item.key"
+            [routerLink]="[]"
+            [fragment]="fragmentFor(item.key)"
+            [attr.aria-current]="tab() === item.key ? 'page' : null"
+            >{{ item.label }}</a
+          >
+        </li>
+      }
     }
   </opal-lib-moj-sub-navigation>
   <div [id]="'respondent-account-panel-' + tab()">
@@ -70,6 +76,10 @@
           [showActions]="showActions()"
           [actionInfo]="actionInfo()"
         />
+      }
+    } @else if (tab() === 'respondent' && canViewRespondentTab()) {
+      @if (loadedParty(); as party) {
+        <app-cases-account-respondent-tab [party]="party" [changeAccess]="changeAccess()" />
       }
     }
   </div>

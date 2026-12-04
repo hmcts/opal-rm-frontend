@@ -17,7 +17,7 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
-import { getAccountNoteAccess } from '../utils/account-details-access';
+import { getAccountMaintenanceAccess } from '../utils/account-details-access';
 import { AccountDetailsFocus } from '../utils/account-details-focus';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
@@ -63,7 +63,7 @@ export class CasesAccountApplicantDetailsComponent {
   protected readonly summary = computed(() => this.state.summary().data?.body);
   protected readonly applicantRoute = APPLICANT_ACCOUNT_ROUTE;
   protected readonly actions = computed(() =>
-    getAccountNoteAccess(this.permissions, this.global.userState(), this.header()?.businessUnitId),
+    getAccountMaintenanceAccess(this.permissions, this.global.userState(), this.header()?.businessUnitId),
   );
 
   protected readonly noteDenialMessage = 'You do not have permission for this';

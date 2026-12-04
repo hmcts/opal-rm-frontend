@@ -3,7 +3,7 @@ import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constan
 import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
-import { respondentAccountDetailsGuard } from './respondent-account-details.guard';
+import { respondentAccountDetailsGuard, respondentTabPermissionGuard } from './respondent-account-details.guard';
 
 const loadPlaceholder = () =>
   import('../components/respondent-account-action-placeholder/respondent-account-action-placeholder.component').then(
@@ -23,7 +23,22 @@ export const casesAccountRespondentRoutes: Routes = [
           import('../cases-account-respondent-details.component').then(
             (module) => module.CasesAccountRespondentDetailsComponent,
           ),
+        canActivate: [respondentTabPermissionGuard],
+        runGuardsAndResolvers: (from, to) =>
+          (from.fragment === 'respondent') !== (to.fragment === 'respondent') ||
+          from.parent?.paramMap.get('respondentAccountId') !== to.parent?.paramMap.get('respondentAccountId'),
         data: { title: 'Respondent account details' },
+        resolve: { title: TitleResolver },
+      },
+      {
+        path: 'respondent/change/permission-denied',
+        loadComponent: loadPlaceholder,
+        data: {
+          title: 'Permission denied',
+          actionHeading: 'You do not have permission for this',
+          returnTab: 'respondent',
+          cancelText: 'Go back',
+        },
         resolve: { title: TitleResolver },
       },
       {

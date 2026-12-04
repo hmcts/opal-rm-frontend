@@ -53,6 +53,39 @@ export interface RespondentAccountAtAGlance extends RespondentAccountIdentity {
   authorityReference?: string | null;
 }
 
+export interface RespondentAccountParty {
+  respondentAccountId: number;
+  respondentAccountPartyId: number;
+  partyId: number;
+  version: string;
+  name: RespondentAccountName & { forenames: string };
+  dateOfBirth?: string | null;
+  age?: number;
+  nationalInsuranceNumber?: string | null;
+  otherPersonalInformation?: string | null;
+  aliases?: { aliasId: number; sequence: number; forenames?: string | null; surname: string }[] | null;
+  mainEmail?: string | null;
+  otherEmail?: string | null;
+  mainTelephone?: string | null;
+  otherTelephone?: string | null;
+  address?: RespondentAccountAddress | null;
+  thirdParty?: {
+    name: string;
+    relationship?: string | null;
+    reference?: string | null;
+    address?: RespondentAccountAddress | null;
+  } | null;
+  employment?: {
+    name: string;
+    reference?: string | null;
+    email?: string | null;
+    telephone?: string | null;
+    address?: RespondentAccountAddress | null;
+  } | null;
+  restricted: boolean;
+  restrictionReason?: string | null;
+}
+
 export interface RespondentAccountRead<T> {
   body: T;
   etag: string | null;

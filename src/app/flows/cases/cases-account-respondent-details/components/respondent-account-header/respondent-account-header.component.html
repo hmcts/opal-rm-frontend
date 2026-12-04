@@ -1,43 +1,4 @@
 <header id="respondent-account-header">
-  @if (freshness().warning) {
-    <opal-lib-moj-alert
-      id="respondent-account-freshness-warning"
-      type="warning"
-      ariaLabel="Some information on this page may be out of date."
-    >
-      <opal-lib-moj-alert-icon icon type="warning" />
-      <opal-lib-moj-alert-content content>
-        <opal-lib-moj-alert-content-text
-          >Some information on this page may be out of date.</opal-lib-moj-alert-content-text
-        >
-        <button
-          type="button"
-          class="govuk-button govuk-button--secondary"
-          id="respondent-account-refresh"
-          [attr.aria-disabled]="loading() ? 'true' : null"
-          (click)="refresh.emit()"
-        >
-          Refresh
-        </button>
-      </opal-lib-moj-alert-content>
-    </opal-lib-moj-alert>
-  }
-  @if (freshness().confirmed) {
-    <opal-lib-moj-alert
-      id="respondent-account-freshness-confirmation"
-      tabindex="-1"
-      type="success"
-      ariaLabel="Information is up to date"
-      [showDismiss]="true"
-      (dismissed)="dismissConfirmation.emit()"
-    >
-      <opal-lib-moj-alert-icon icon type="success" />
-      <opal-lib-moj-alert-content content>
-        <opal-lib-moj-alert-content-text>Information is up to date</opal-lib-moj-alert-content-text>
-      </opal-lib-moj-alert-content>
-    </opal-lib-moj-alert>
-  }
-
   @let account = header();
   @if (account) {
     <opal-lib-govuk-tag tagId="respondent-account-type" tagClasses="govuk-tag govuk-!-margin-bottom-3"
@@ -90,6 +51,45 @@
       }
     </ng-container>
   </opal-lib-custom-page-header>
+
+  @if (freshness().warning) {
+    <opal-lib-moj-alert
+      id="respondent-account-freshness-warning"
+      type="warning"
+      ariaLabel="Some information on this page may be out of date."
+    >
+      <opal-lib-moj-alert-icon icon type="warning" />
+      <opal-lib-moj-alert-content content>
+        <opal-lib-moj-alert-content-text
+          >Some information on this page may be out of date.</opal-lib-moj-alert-content-text
+        >
+        <button
+          type="button"
+          class="govuk-button govuk-button--secondary"
+          id="respondent-account-refresh"
+          [attr.aria-disabled]="loading() ? 'true' : null"
+          (click)="refresh.emit()"
+        >
+          Refresh
+        </button>
+      </opal-lib-moj-alert-content>
+    </opal-lib-moj-alert>
+  }
+  @if (freshness().confirmed) {
+    <opal-lib-moj-alert
+      id="respondent-account-freshness-confirmation"
+      tabindex="-1"
+      type="success"
+      ariaLabel="Information is up to date"
+      [showDismiss]="true"
+      (dismissed)="dismissConfirmation.emit()"
+    >
+      <opal-lib-moj-alert-icon icon type="success" />
+      <opal-lib-moj-alert-content content>
+        <opal-lib-moj-alert-content-text>Information is up to date</opal-lib-moj-alert-content-text>
+      </opal-lib-moj-alert-content>
+    </opal-lib-moj-alert>
+  }
 
   @if (metrics(); as headerMetrics) {
     <opal-lib-custom-summary-metric-bar>

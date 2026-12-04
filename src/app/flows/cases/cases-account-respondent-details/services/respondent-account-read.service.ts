@@ -7,6 +7,7 @@ import {
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { catchError, defaultIfEmpty, defer, map, type Observable, of } from 'rxjs';
 import type { RespondentAccountRead } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import { RespondentAccountDenialRecoveryService } from '../routing/respondent-account-denial-recovery.service';
 
 export interface RespondentAccountReadError {
   title: string;
@@ -28,6 +29,8 @@ const genericReadError: RespondentAccountReadError = {
 @Injectable()
 export class RespondentAccountReadService {
   private readonly globalStore = inject(GlobalStore);
+  private readonly denialRecovery = inject(RespondentAccountDenialRecoveryService);
+  private readonly approvedOrigin = this.denialRecovery.captureApprovedOrigin();
 
   private takeSharedError(): RespondentAccountReadError {
     const banner = this.globalStore.bannerError();
@@ -55,6 +58,9 @@ export class RespondentAccountReadService {
         }
 
         const problem = error.error as { retriable?: unknown } | null;
+        if (error.status === 403 && problem?.retriable === false) {
+          this.denialRecovery.recordReadDenial(this.approvedOrigin);
+        }
         return of<RespondentAccountReadResult<T>>(
           problem?.retriable === false
             ? { status: 'unavailable' }

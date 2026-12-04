@@ -343,7 +343,8 @@ undefined or ambiguous bindings. Discovery is no browser or live acceptance evid
 runtime verification, remove only `dryRun=true,` from `--env`; retain the identical tag selectors and ordinary
 configuration. This invokes real authentication, owned creation, decisions, bounded publication polling, dashboard
 navigation, strict Axe and required original-endpoint cleanup. Preserve raw outputs and failed receipts before any
-runner reset.
+runner reset. Use the [Approved Respondent link expectation](../../../../../../docs/CYPRESS_RELEASE_SELECTION.md#respondent-account-links-in-approved)
+for the target release state.
 
 Controlled helper verification is separate:
 
@@ -440,7 +441,8 @@ rendered To review pages. Rejection follows the owning inputter's real rejected 
 Publication requires actual GET polling to **PUBLISHED**, complete respondent/applicant accounts and both minor
 creditors. Every account ID and number must exist; all four numbers must match the exact inputter Approved row,
 in persisted creditor sequence. The Respondent number links to its saved account ID when Account Details is enabled
-and remains plain text when disabled. Applicant and Minor Creditor numbers remain plain text on PO-11748. Account
+and remains plain text when disabled. Set the [independent Cypress release expectation](../../../../../../docs/CYPRESS_RELEASE_SELECTION.md#respondent-account-links-in-approved)
+to match the target release state. Applicant and Minor Creditor numbers remain plain text on PO-11748. Account
 cells contain no inputs or buttons. `PUBLISHING_PENDING` is only
 a receipt state, `PUBLISHING_FAILED` and polling timeout fail full acceptance. No publication observation endpoint
 or manufactured completion is used. A stale UI decision competes with an actual API rejection bearing

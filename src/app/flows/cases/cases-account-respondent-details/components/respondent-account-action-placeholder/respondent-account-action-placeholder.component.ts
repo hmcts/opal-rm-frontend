@@ -13,6 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import {
   RESPONDENT_ACCOUNT_ROUTE,
+  RESPONDENT_ACTION_CANCEL_INFO,
   type RespondentAccountActionInfo,
   respondentAccountReturnFragment,
   respondentAccountTab,
@@ -35,6 +36,7 @@ const commentHeadings = {
         id="respondent-account-placeholder-cancel"
         [routerLink]="details()"
         [fragment]="returnFragment"
+        [info]="cancelInfo"
         >Cancel</a
       >
     </div>
@@ -57,6 +59,7 @@ export class RespondentAccountActionPlaceholderComponent {
     this.route.parent!.paramMap.pipe(map((params) => params.get('respondentAccountId'))),
     { initialValue: this.route.parent!.snapshot.paramMap.get('respondentAccountId') },
   );
+  protected readonly cancelInfo = RESPONDENT_ACTION_CANCEL_INFO;
   readonly heading = this.commentHeading ?? this.action;
   readonly details = computed(() => [RESPONDENT_ACCOUNT_ROUTE, this.accountId(), 'details']);
   readonly returnFragment = respondentAccountReturnFragment(respondentAccountTab(this.info?.returnTab));

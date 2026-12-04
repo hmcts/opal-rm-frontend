@@ -1,12 +1,15 @@
 import { computed, DestroyRef, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { defer, forkJoin, type Observable, Subject, takeUntil, tap } from 'rxjs';
+import { defer, EMPTY, type Observable, Subject, switchMap, takeUntil, tap } from 'rxjs';
 import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
   RespondentAccountRead,
 } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import type { RespondentAccountTab } from '../routing/cases-account-respondent-navigation';
+import type { ApprovedOrigin } from '../routing/respondent-account-denial-recovery.service';
+import type { ResolvedRespondentHeader } from '../routing/respondent-account-header.resolver';
 import {
   type RespondentAccountReadError,
   type RespondentAccountReadResult,
@@ -16,7 +19,7 @@ import {
 export type RespondentAccountReadKind = 'header' | 'summary';
 
 interface ReadSlot<T> {
-  phase: 'loading' | 'ready' | 'error' | 'unavailable';
+  phase: 'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
   data: RespondentAccountRead<T> | null;
   error: RespondentAccountReadError | null;
 }
@@ -29,6 +32,7 @@ interface Freshness {
 
 interface AccountDetailsState {
   _scope: { accountId: number; selectedApplicantAccountId: number | null } | null;
+  _activeTab: RespondentAccountTab | null;
   header: ReadSlot<RespondentAccountHeaderSummary>;
   summary: ReadSlot<RespondentAccountAtAGlance>;
   freshness: Freshness;
@@ -37,8 +41,9 @@ interface AccountDetailsState {
 const unavailableRead = { phase: 'unavailable', data: null, error: null } as const;
 const initialState: AccountDetailsState = {
   _scope: null,
+  _activeTab: null,
   header: { phase: 'loading', data: null, error: null },
-  summary: { phase: 'loading', data: null, error: null },
+  summary: { phase: 'idle', data: null, error: null },
   freshness: { baseline: null, warning: false, confirmed: false },
 };
 
@@ -59,10 +64,13 @@ export const RespondentAccountDetailsStore = signalStore(
   withMethods((store, accountReads = inject(RespondentAccountReadService)) => {
     const maintenance = inject(OpalMaintenanceService);
     const cancelRequests = new Subject<void>();
+    const cancelSummaryRequests = new Subject<void>();
+    let approvedOrigin: ApprovedOrigin | null = null;
 
     inject(DestroyRef).onDestroy(() => {
       cancelRequests.next();
       cancelRequests.complete();
+      cancelSummaryRequests.complete();
     });
 
     function markUnavailable(): void {
@@ -77,7 +85,7 @@ export const RespondentAccountDetailsStore = signalStore(
       return defer(() => {
         updateSlot({ phase: 'loading', error: null });
 
-        return accountReads.read(request).pipe(
+        return accountReads.read(request, approvedOrigin).pipe(
           tap((result) => {
             if (result.status === 'unavailable') {
               markUnavailable();
@@ -121,6 +129,7 @@ export const RespondentAccountDetailsStore = signalStore(
         () => maintenance.getRespondentAccountAtAGlance(id),
         (changes) => patchState(store, ({ summary }) => ({ summary: { ...summary, ...changes } })),
       ).pipe(
+        takeUntil(cancelSummaryRequests),
         tap((result) => {
           if (observeFreshness && result.status === 'success') {
             patchState(store, ({ freshness }) => ({ freshness: observeTag(freshness, result.value.etag) }));
@@ -129,31 +138,64 @@ export const RespondentAccountDetailsStore = signalStore(
       );
     }
 
-    function loadPair(id: number, refresh: boolean): void {
-      forkJoin({
-        header: readHeader(id, !refresh),
-        summary: readSummary(id, !refresh),
-      }).subscribe(({ header, summary }) => {
-        if (!refresh || header.status !== 'success' || summary.status !== 'success') return;
+    function refreshAccount(id: number): void {
+      readHeader(id, false)
+        .pipe(
+          switchMap((header) => {
+            if (header.status !== 'success' || store._activeTab() !== 'at-a-glance') return EMPTY;
 
-        const tag = comparableTag(header.value.etag);
-        if (tag !== null && tag === comparableTag(summary.value.etag)) {
-          patchState(store, { freshness: { baseline: tag, warning: false, confirmed: true } });
-        }
-      });
+            // A tab re-entry can start its own read while the refreshed Header is pending.
+            cancelSummaryRequests.next();
+            const tag = comparableTag(header.value.etag);
+            return readSummary(id, false).pipe(
+              tap((summary) => {
+                if (summary.status === 'success' && tag !== null && tag === comparableTag(summary.value.etag)) {
+                  patchState(store, { freshness: { baseline: tag, warning: false, confirmed: true } });
+                }
+              }),
+            );
+          }),
+          takeUntil(cancelRequests),
+        )
+        .subscribe();
     }
 
     return {
-      open(accountId: number, selectedApplicantAccountId: number | null): void {
+      open(
+        { accountId, header, approvedOrigin: origin }: ResolvedRespondentHeader,
+        selectedApplicantAccountId: number | null = null,
+      ): boolean {
         const scope = store._scope();
-        if (scope?.accountId === accountId && scope.selectedApplicantAccountId === selectedApplicantAccountId) return;
+        if (scope?.accountId === accountId && scope.selectedApplicantAccountId === selectedApplicantAccountId)
+          return false;
 
         cancelRequests.next();
-        patchState(store, { ...initialState, _scope: { accountId, selectedApplicantAccountId } });
-        loadPair(accountId, false);
+        approvedOrigin = origin;
+        patchState(store, {
+          ...initialState,
+          _scope: { accountId, selectedApplicantAccountId },
+          header:
+            header.status === 'success'
+              ? { phase: 'ready', data: header.value, error: null }
+              : { phase: 'error', data: null, error: header.error },
+          freshness: {
+            ...initialState.freshness,
+            baseline: header.status === 'success' ? comparableTag(header.value.etag) : null,
+          },
+        });
+        return true;
       },
 
-      refresh(): void {
+      selectTab(tab: RespondentAccountTab): void {
+        const scope = store._scope();
+        if (!scope || store.unavailable() || tab === store._activeTab()) return;
+
+        cancelSummaryRequests.next();
+        patchState(store, { _activeTab: tab, summary: initialState.summary });
+        if (tab === 'at-a-glance') readSummary(scope.accountId, true).subscribe();
+      },
+
+      refresh(): boolean {
         const scope = store._scope();
         if (
           !scope ||
@@ -161,9 +203,10 @@ export const RespondentAccountDetailsStore = signalStore(
           store.header().phase === 'loading' ||
           store.summary().phase === 'loading'
         ) {
-          return;
+          return false;
         }
-        loadPair(scope.accountId, true);
+        refreshAccount(scope.accountId);
+        return true;
       },
 
       retry(read: RespondentAccountReadKind): void {

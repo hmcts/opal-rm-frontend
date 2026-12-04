@@ -1,16 +1,23 @@
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
-import { Component, PLATFORM_ID, signal } from '@angular/core';
+import { Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { type ActivatedRouteSnapshot, convertToParamMap, provideRouter, Router, UrlTree } from '@angular/router';
+import {
+  type ActivatedRouteSnapshot,
+  convertToParamMap,
+  provideRouter,
+  ResolveStart,
+  Router,
+  UrlTree,
+} from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routing as commonRouting } from '@hmcts/opal-frontend-common/pages';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { of, Subject } from 'rxjs';
+import { filter, firstValueFrom, of, Subject } from 'rxjs';
 import { routing } from '@routing/pages/pages.routes';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
@@ -20,6 +27,7 @@ import {
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
 import { RESPONDENT_ACCOUNT_ROUTE } from './cases-account-respondent-navigation';
 import { respondentAccountDetailsGuard } from './respondent-account-details.guard';
+import { respondentAccountHeaderResolver } from './respondent-account-header.resolver';
 
 @Component({ selector: 'app-test-respondent-access-denied', template: 'Access denied' })
 class AccessDeniedPage {}
@@ -49,12 +57,13 @@ describe('Respondent account routes', () => {
     authenticated.mockReset().mockReturnValue(of(true));
     userState.mockReset().mockReturnValue(of({ status: 'active' }));
     getHeader.mockClear();
-    getSummary.mockClear();
+    getSummary.mockReset();
 
     const account = routing.find((route) => route.path === RESPONDENT_ACCOUNT_ROUTE.slice(1) + '/:respondentAccountId');
     const error = commonRouting.find((route) => route.path === 'error/internal-server')!;
     TestBed.configureTestingModule({
       providers: [
+        provideZonelessChangeDetection(),
         provideLocationMocks(),
         { provide: AuthService, useValue: { checkAuthenticated: authenticated } },
         { provide: OpalUserService, useValue: { getLoggedInUserState: userState, clearUserStateCache: vi.fn() } },
@@ -164,32 +173,105 @@ describe('Respondent account routes', () => {
     expect(page?.querySelector('a[aria-current="page"]')?.id).toBe('respondent-account-tab-' + tab);
     expect(page?.querySelector('#respondent-account-panel-' + tab)).toBeTruthy();
     expect(getHeader).toHaveBeenCalledExactlyOnceWith(11748);
-    expect(getSummary).toHaveBeenCalledExactlyOnceWith(11748);
+    if (tab === 'at-a-glance') {
+      expect(getSummary).toHaveBeenCalledExactlyOnceWith(11748);
+    } else {
+      expect(getSummary).not.toHaveBeenCalled();
+    }
   });
 
-  it('shows the overview while the Header is pending and reveals metrics when it arrives', async () => {
+  it('reloads At a glance on re-entry and compares its version against the retained Header', async () => {
+    const updatedComment = 'Updated synthetic account comment.';
+    getSummary.mockReturnValueOnce(of({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
+    getSummary.mockReturnValueOnce(
+      of({
+        body: { ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, comment: updatedComment },
+        etag: '"updated-summary"',
+      }),
+    );
+    flags.set({ [key]: true });
+    const harness = await RouterTestingHarness.create(root + '/details#authority');
+    expect(getHeader).toHaveBeenCalledExactlyOnceWith(11748);
+    expect(getSummary).not.toHaveBeenCalled();
+
+    await harness.navigateByUrl(root + '/details');
+    const page = harness.routeNativeElement!;
+    const header = page.querySelector('#respondent-account-header');
+    const summaryPanel = () => page.querySelector('#respondent-account-panel-at-a-glance');
+    const warning = () => page.querySelector('#respondent-account-freshness-warning');
+    expect(summaryPanel()?.textContent).toContain('Synthetic account comment.');
+    expect(warning()).toBeNull();
+
+    await harness.navigateByUrl(root + '/details#authority');
+    await harness.navigateByUrl(root + '/details');
+    expect(summaryPanel()?.textContent).toContain(updatedComment);
+    expect(warning()?.textContent).toContain('Some information on this page may be out of date.');
+    expect(harness.routeNativeElement?.querySelector('#respondent-account-header')).toBe(header);
+    expect(getHeader).toHaveBeenCalledExactlyOnceWith(11748);
+    expect(getSummary.mock.calls).toEqual([[11748], [11748]]);
+  });
+
+  it('resolves the new Header when the Details route is reused for a different account', async () => {
+    getHeader.mockReturnValueOnce(of({ body: RESPONDENT_ACCOUNT_HEADER_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
+    getHeader.mockReturnValueOnce(
+      of({
+        body: { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountId: 11749, accountNumber: 'RM0011749' },
+        etag: '"11749"',
+      }),
+    );
+    flags.set({ [key]: true });
+    const harness = await RouterTestingHarness.create(root + '/details#authority');
+    const initialPage = harness.routeNativeElement;
+    await harness.navigateByUrl('/cases/account/respondent/11749/details#authority');
+
+    expect(harness.routeNativeElement).toBe(initialPage);
+    expect(initialPage?.querySelector('#respondent-account-number')?.textContent?.trim()).toBe('RM0011749');
+    expect(getHeader.mock.calls).toEqual([[11748], [11749]]);
+    expect(getSummary).not.toHaveBeenCalled();
+  });
+
+  it('defers server account reads to the browser', () => {
+    TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
+    const snapshot = TestBed.inject(Router).routerState.snapshot;
+    expect(TestBed.runInInjectionContext(() => respondentAccountHeaderResolver(snapshot.root, snapshot))).toBeNull();
+    expectNoAccountReads();
+  });
+
+  it('resolves the Header before opening Details and loads At a glance after activation', async () => {
     const pendingHeader = new Subject<{ body: typeof RESPONDENT_ACCOUNT_HEADER_MOCK; etag: string }>();
+    const pendingSummary = new Subject<{ body: typeof RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK; etag: string }>();
     getHeader.mockReturnValueOnce(pendingHeader.asObservable());
+    getSummary.mockReturnValueOnce(pendingSummary.asObservable());
     flags.set({ [key]: true });
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(root + '/details');
-    TestBed.tick();
-    const page = harness.routeNativeElement!;
+    const router = TestBed.inject(Router);
+    const resolving = firstValueFrom(router.events.pipe(filter((event) => event instanceof ResolveStart)));
+    const navigation = router.navigateByUrl(root + '/details');
+    await resolving;
 
-    expect(page.querySelector('h1')?.textContent?.trim()).toBe('Respondent account details');
-    expect(page.querySelector('opal-lib-custom-summary-metric-bar')).toBeNull();
-    expect(page.querySelector('#respondent-account-add-note')).toBeNull();
-    expect(page.querySelector('#respondent-account-panel-at-a-glance')?.textContent).toContain(
-      'Synthetic account comment.',
-    );
+    expect(getHeader).toHaveBeenCalledExactlyOnceWith(11748);
+    expect(router.url).toBe('/');
+    expect(harness.routeNativeElement).toBeNull();
+    expect(getSummary).not.toHaveBeenCalled();
 
     pendingHeader.next({ body: RESPONDENT_ACCOUNT_HEADER_MOCK, etag: RESPONDENT_ACCOUNT_ETAG });
     pendingHeader.complete();
-    TestBed.tick();
+    expect(await navigation).toBe(true);
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
 
     expect(page.querySelector('#respondent-account-number')?.textContent?.trim()).toBe('RM0011748');
     expect(page.querySelector('opal-lib-custom-summary-metric-bar')?.textContent).toContain('£125.50');
     expect(page.querySelector('#respondent-account-add-note')).not.toBeNull();
+    expect(getSummary).toHaveBeenCalledExactlyOnceWith(11748);
+    expect(page.querySelector('#respondent-account-panel-at-a-glance')?.textContent?.trim()).toBe('');
+
+    pendingSummary.next({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag: RESPONDENT_ACCOUNT_ETAG });
+    pendingSummary.complete();
+    TestBed.tick();
+    expect(page.querySelector('#respondent-account-panel-at-a-glance')?.textContent).toContain(
+      'Synthetic account comment.',
+    );
   });
 
   it.each([undefined, ' \n '])('offers Add comment for an absent or blank comment (%j)', async (comment) => {

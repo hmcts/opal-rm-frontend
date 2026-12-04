@@ -4,7 +4,6 @@
     [showActions]="showActions()"
     [actionInfo]="actionInfo()"
     [freshness]="state.freshness()"
-    [loading]="loading()"
     (refresh)="refreshAccount()"
     (dismissConfirmation)="dismissFreshness()"
   />
@@ -41,13 +40,6 @@
   </ng-template>
   <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="headerError()" />
   <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="summaryError()" />
-  <opal-lib-custom-deferred-live-region-announcement
-    id="respondent-account-loading"
-    [message]="loading() ? 'Loading account details' : ''"
-  />
-  @if (loading()) {
-    <p class="govuk-body" aria-hidden="true">Loading account details</p>
-  }
   <opal-lib-moj-sub-navigation subNavId="respondent-account-tabs">
     @for (item of tabs; track item.key) {
       <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="tab() === item.key">

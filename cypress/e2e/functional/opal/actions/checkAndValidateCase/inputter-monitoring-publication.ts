@@ -2,7 +2,7 @@ import { decodeDraftCasefileDetail } from 'src/app/flows/cases/services/opal-mai
 import { CasesDraftSelectors as S } from '../../../../../shared/selectors/cases-draft.selectors';
 import type { IDraftCasefileSnapshot } from './interfaces/draft-casefile-snapshot.interface';
 
-/** Checks generated wire accounts and their exact read-only dashboard projection.
+/** Checks generated wire accounts and their exact Approved dashboard projection.
  * @param snapshot Independent authenticated persisted GET, never a manufactured publication result.
  * @param pending Whether the persisted pending state is required.
  */
@@ -50,7 +50,23 @@ export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pendi
         'all saved creditors in sequence',
       ).to.deep.equal(creditors.map((account) => account.account_number));
     });
-  for (const column of ['respondentAccount', 'applicantAccount', 'minorCreditorAccounts']) {
+  cy.get(S.scrollRegion)
+    .should(($region) => {
+      expect($region.attr(S.respondentAccountLinksEnabledAttribute)).to.be.oneOf(['true', 'false']);
+    })
+    .then(($region) => {
+      const respondent = cy.get(row).find(S.column('respondentAccount'));
+      if ($region.attr(S.respondentAccountLinksEnabledAttribute) === 'true') {
+        respondent
+          .find('a')
+          .should('have.length', 1)
+          .and('have.attr', 'href', '/cases/account/respondent/' + saved.respondent_account.account_id + '/details');
+      } else {
+        respondent.find('a').should('not.exist');
+      }
+    });
+  cy.get(row).find(S.column('respondentAccount')).find('button, input').should('not.exist');
+  for (const column of ['applicantAccount', 'minorCreditorAccounts']) {
     cy.get(row).find(S.column(column)).find('a, button, input').should('not.exist');
   }
 }

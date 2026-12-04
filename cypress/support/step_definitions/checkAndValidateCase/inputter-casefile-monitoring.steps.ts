@@ -26,7 +26,7 @@ Given('my live monitoring scenario owns a published casefile with two minor cred
   flow.prepareStatus('PUBLISHED'),
 );
 When('I inspect its Approved row', () => flow.inspectApproved());
-Then('all generated respondent applicant and minor creditor numbers match the saved snapshot as read-only text', () =>
+Then('all generated respondent applicant and minor creditor numbers match the saved snapshot', () =>
   flow.expectAccounts(false),
 );
 Given('my live monitoring scenario owns a verified pending casefile', () => flow.prepareStatus('PUBLISHING_PENDING'));

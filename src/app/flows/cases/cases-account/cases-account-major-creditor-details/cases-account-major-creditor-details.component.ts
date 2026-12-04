@@ -1,25 +1,25 @@
-import {
-  afterNextRender,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  computed,
-  inject,
-  Injector,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { watchState } from '@ngrx/signals';
+import {
+  ActivatedRoute,
+  NavigationCancel,
+  NavigationCancellationCode,
+  NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
+  NavigationStart,
+  Router,
+} from '@angular/router';
+import { combineLatest, distinctUntilChanged, EMPTY, filter, map, startWith, switchMap, tap } from 'rxjs';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { AccountDetailsFocus } from '../utils/account-details-focus';
-import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { MajorCreditorAccountAtAGlanceComponent } from './components/major-creditor-account-at-a-glance/major-creditor-account-at-a-glance.component';
 import { MajorCreditorAccountHeaderComponent } from './components/major-creditor-account-header/major-creditor-account-header.component';
 import { MajorCreditorAccountDetailsStore } from './stores/major-creditor-account-details.store';
-import type { ResolvedMajorCreditorAccount } from './routing/major-creditor-account-details.resolver';
+import type { MajorCreditorAccountLoad } from './routing/major-creditor-account-details.resolver';
 
 @Component({
   selector: 'app-cases-account-major-creditor-details',
@@ -31,36 +31,60 @@ import type { ResolvedMajorCreditorAccount } from './routing/major-creditor-acco
     AccountDetailsFreshnessComponent,
     AccountDetailsReadErrorComponent,
   ],
-  providers: [MajorCreditorAccountDetailsStore, AccountDetailsReadService],
+  providers: [MajorCreditorAccountDetailsStore],
   templateUrl: './cases-account-major-creditor-details.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesAccountMajorCreditorDetailsComponent {
   private readonly focus: AccountDetailsFocus;
   private readonly route = inject(ActivatedRoute);
-  private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly routeAccountId = signal<number | null>(null);
 
   protected readonly state = inject(MajorCreditorAccountDetailsStore);
   protected readonly header = computed(() => this.state.header().data?.body);
   protected readonly summary = computed(() => this.state.summary().data?.body);
+  protected readonly leaving = signal(false);
+  protected readonly opening = computed(() => this.state.accountId() !== this.routeAccountId());
   constructor() {
     this.focus = new AccountDetailsFocus(this.state, 'major-creditor');
-    this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
-      this.focus.reset();
-      this.state.initialise(data['creditor'] as ResolvedMajorCreditorAccount);
-    });
-
-    afterNextRender(() => {
-      watchState(
-        this.state,
-        ({ unavailable }) => {
-          // Remove stale links before another click can supersede the interceptor's redirect.
-          if (unavailable) this.changeDetector.detectChanges();
-        },
-        { injector: this.injector },
-      );
-    });
+    const accountLoad = this.route.data.pipe(
+      map((data) => data['creditor'] as MajorCreditorAccountLoad),
+      tap(({ accountId }) => this.routeAccountId.set(accountId)),
+    );
+    const navigating = this.router.events.pipe(
+      filter(
+        (event) =>
+          event instanceof NavigationStart ||
+          event instanceof NavigationEnd ||
+          (event instanceof NavigationCancel &&
+            event.code !== NavigationCancellationCode.Redirect &&
+            event.code !== NavigationCancellationCode.SupersededByNewNavigation) ||
+          event instanceof NavigationError ||
+          event instanceof NavigationSkipped,
+      ),
+      map((event) => event instanceof NavigationStart),
+      startWith(false),
+      distinctUntilChanged(),
+      tap((pending) => {
+        this.leaving.set(pending);
+        if (!pending) return;
+        this.focus.reset();
+        this.state.cancelPendingReads();
+        // The interceptor can start a redirect before the store receives the terminal error.
+        this.changeDetector.detectChanges();
+      }),
+    );
+    combineLatest([accountLoad, navigating])
+      .pipe(
+        switchMap(([load, pending]) => (pending || load.accountId === this.state.accountId() ? EMPTY : load.reads)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((account) => {
+        this.state.initialise(account);
+        this.focus.restoreHeading();
+      });
   }
 
   protected refresh(): void {

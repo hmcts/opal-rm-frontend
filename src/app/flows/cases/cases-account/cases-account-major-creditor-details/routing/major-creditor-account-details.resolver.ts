@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import type { ResolveFn } from '@angular/router';
-import { filter, forkJoin, map } from 'rxjs';
+import { filter, forkJoin, map, type Observable } from 'rxjs';
 import type {
   MajorCreditorAccountAtAGlance,
   MajorCreditorAccountHeaderSummary,
@@ -13,19 +13,26 @@ export type ResolvedMajorCreditorAccount = ResolvedAccountDetails<
   MajorCreditorAccountAtAGlance
 >;
 
-export const majorCreditorAccountDetailsResolver: ResolveFn<ResolvedMajorCreditorAccount> = (route) => {
+export interface MajorCreditorAccountLoad {
+  accountId: number;
+  reads: Observable<ResolvedMajorCreditorAccount>;
+}
+
+export const majorCreditorAccountDetailsResolver: ResolveFn<MajorCreditorAccountLoad> = (route) => {
   // The Major Creditor route guard validates this ID before resolution.
   const accountId = Number(route.paramMap.get('creditorAccountId'));
 
   const maintenance = inject(OpalMaintenanceService);
   const accountReads = inject(AccountDetailsReadService);
   // The shared interceptor owns terminal redirects. Completing either read without a value cancels its sibling.
-  return forkJoin({
+  // Resolve the guarded context immediately so the page can announce progress during the reads.
+  const reads = forkJoin({
     header: accountReads
       .read(() => maintenance.getMajorCreditorAccountHeaderSummary(accountId))
       .pipe(filter((result) => result.status !== 'unavailable')),
     summary: accountReads
       .read(() => maintenance.getMajorCreditorAccountAtAGlance(accountId))
       .pipe(filter((result) => result.status !== 'unavailable')),
-  }).pipe(map((reads) => ({ accountId, ...reads })));
+  }).pipe(map((results) => ({ accountId, ...results })));
+  return { accountId, reads };
 };

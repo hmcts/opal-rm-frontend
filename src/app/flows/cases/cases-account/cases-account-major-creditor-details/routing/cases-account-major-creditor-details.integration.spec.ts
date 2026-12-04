@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideLocationMocks } from '@angular/common/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ResolveStart, provideRouter, Router, withRouterConfig } from '@angular/router';
+import { provideRouter, Router, withRouterConfig } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { contentDigestInterceptor } from '@hmcts/opal-frontend-common/interceptors/content-digest';
 import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
@@ -13,7 +13,7 @@ import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { filter, firstValueFrom, of } from 'rxjs';
+import { of } from 'rxjs';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
 import {
   MAJOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,
@@ -55,6 +55,7 @@ describe('Major Creditor account navigation and display', () => {
           [
             ...casesAccountDetailsRoutes,
             { path: 'access-denied', component: ErrorPage },
+            { path: 'rejected-navigation', canActivate: [() => false], component: ErrorPage },
             { path: 'error/internal-server', component: ErrorPage },
             {
               path: 'error/permission-denied',
@@ -76,21 +77,10 @@ describe('Major Creditor account navigation and display', () => {
     const harness = await RouterTestingHarness.create();
     const http = TestBed.inject(HttpTestingController);
     const router = TestBed.inject(Router);
-    if (options.preload) {
-      await navigateWithPreload(router, url, () => options.preload!(http));
-      harness.detectChanges();
-    } else {
-      await harness.navigateByUrl(url);
-    }
+    await harness.navigateByUrl(url);
+    options.preload?.(http);
+    TestBed.tick();
     return { harness, http, router };
-  }
-
-  async function navigateWithPreload(router: Router, url: string, preload: () => void) {
-    const resolving = firstValueFrom(router.events.pipe(filter((event) => event instanceof ResolveStart)));
-    const navigation = router.navigateByUrl(url);
-    await resolving;
-    preload();
-    await navigation;
   }
 
   function respond(http: HttpTestingController, summaryVersion = '"v1"') {
@@ -112,18 +102,21 @@ describe('Major Creditor account navigation and display', () => {
     http.verify();
   });
 
-  it('renders live route content from the two mock HTTP responses', async () => {
+  it('shows loading while the guarded parallel reads are pending, then renders the account', async () => {
     const { harness, http } = await navigate(details, {
       preload: (http) => {
         const summaryRead = http.expectOne(root + '/at-a-glance');
         http.expectOne(root + '/header-summary').flush(header);
-        expect(TestBed.inject(Router).url).toBe('/');
-        expect(document.querySelector('app-cases-account-major-creditor-details')).toBeNull();
+        TestBed.tick();
+        const page = document.querySelector('app-cases-account-major-creditor-details')!;
+        expect(page.textContent).toContain('Loading account details');
+        expect(page.textContent).not.toContain(header.accountNumber);
         summaryRead.flush(summary);
       },
     });
     const page = harness.routeNativeElement!;
     expect(page.querySelector('h1')?.textContent).toContain('Example Support Agency');
+    expect(page.textContent).not.toContain('Loading account details');
     expect(page.querySelector('#major-creditor-account-payout')?.textContent).toContain('£360.00');
     expect(page.textContent).not.toContain('Add account note');
     expect(page.textContent).toContain('Poland');
@@ -168,20 +161,42 @@ describe('Major Creditor account navigation and display', () => {
     const oldHeader = http.expectOne(root + '/header-summary');
     const oldSummary = http.expectOne(root + '/at-a-glance');
     const nextId = 11754;
-    await navigateWithPreload(router, details.replace('11753', String(nextId)), () => {
-      const nextRoot = root.replace('11753', String(nextId));
-      http
-        .expectOne(nextRoot + '/header-summary')
-        .flush({ ...header, creditorAccountId: nextId, organisationName: 'Second Agency' });
-      http
-        .expectOne(nextRoot + '/at-a-glance')
-        .flush({ ...summary, creditorAccountId: nextId, organisationName: 'Second Agency' });
-    });
-    harness.detectChanges();
+    const nextDetails = details.replace('11753', String(nextId));
+    const navigation = router.navigateByUrl(nextDetails);
+    await navigation;
+    const nextRoot = root.replace('11753', String(nextId));
+    const nextHeader = http.expectOne(nextRoot + '/header-summary');
+    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
+    // A cancelled request cannot deliver a late terminal error to the redirect interceptor.
     expect(oldHeader.cancelled).toBe(true);
     expect(oldSummary.cancelled).toBe(true);
+    expect(() => oldHeader.flush({ retriable: false }, { status: 500, statusText: 'Server Error' })).toThrow(
+      'Cannot flush a cancelled request',
+    );
+    TestBed.tick();
+    expect(router.url).toBe(nextDetails);
+    expect(harness.routeNativeElement?.textContent).not.toContain(header.accountNumber);
+    nextHeader.flush({ ...header, creditorAccountId: nextId, organisationName: 'Second Agency' });
+    nextSummary.flush({ ...summary, creditorAccountId: nextId, organisationName: 'Second Agency' });
+    harness.detectChanges();
+    expect(router.url).toBe(nextDetails);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Second Agency');
     expect(harness.routeNativeElement?.querySelector('#major-creditor-account-freshness-warning')).toBeNull();
+    http.verify();
+  });
+
+  it('resumes the pending account load if navigation is rejected', async () => {
+    const { router, http, harness } = await navigate(details);
+    const oldHeader = http.expectOne(root + '/header-summary');
+    const oldSummary = http.expectOne(root + '/at-a-glance');
+
+    expect(await router.navigateByUrl('/rejected-navigation')).toBe(false);
+    expect(oldHeader.cancelled).toBe(true);
+    expect(oldSummary.cancelled).toBe(true);
+    expect(router.url).toBe(details);
+
+    respond(http);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(header.organisationName);
     http.verify();
   });
 

@@ -52,6 +52,25 @@ describe('Major Creditor account overview', () => {
     cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
     cy.screenshot('major-creditor-overview-reflow');
   });
+  it('AC5. shows and announces loading while the direct-entry summary is pending', { tags: tags() }, () => {
+    interceptReads();
+    let releaseSummary!: () => void;
+    const pendingSummary = new Cypress.Promise<void>((resolve) => {
+      releaseSummary = resolve;
+    });
+    cy.intercept({ method: 'GET', pathname: root + '/11753/at-a-glance' }, (request) =>
+      pendingSummary.then(() => request.reply({ body: summary, headers: { ETag: '"v1"' } })),
+    ).as('pendingSummary');
+    setupMajorCreditorOverview();
+    cy.wait('@header');
+    cy.contains('p', 'Loading account details').should('be.visible');
+    cy.get('#major-creditor-account-loading [role="status"]').should('contain.text', 'Loading account details');
+    cy.then(() => releaseSummary());
+    cy.wait('@pendingSummary');
+    cy.contains('h1', header.organisationName);
+    cy.contains('p', 'Loading account details').should('not.exist');
+  });
+
   it('AC2, AC4. renders a genuine zero and missing optional fields', { tags: tags() }, () => {
     interceptReads(
       { ...header, awaitingPayout: 0 },
@@ -83,6 +102,19 @@ describe('Major Creditor account overview', () => {
     cy.get('@header.all').should('have.length', 1);
   });
 
+  it('AC3, AC4. opens Permission Denied after a denied read', { tags: tags() }, () => {
+    interceptReads();
+    cy.intercept(
+      { method: 'GET', pathname: root + '/11753/at-a-glance' },
+      { statusCode: 403, body: { status: 403, retriable: false, title: 'Permission denied' } },
+    ).as('deniedSummary');
+    setupMajorCreditorOverview();
+    cy.wait('@deniedSummary');
+    route().should('eq', '/error/permission-denied');
+    cy.contains('main h1', 'You do not have permission for this');
+    cy.get('#major-creditor-account-header').should('not.exist');
+  });
+
   it('AC6–AC8. confirms matching versions after keyboard Refresh', { tags: tags() }, () => {
     interceptReads(header, summary, { header: '"v1"', summary: '"v2"' });
     setupMajorCreditorOverview();
@@ -93,7 +125,9 @@ describe('Major Creditor account overview', () => {
       { ...summary, paymentMethod: 'Cheque' },
       { header: '"v3"', summary: '"v3"' },
     );
-    cy.get('#major-creditor-account-refresh').focus();
+    cy.focused().should('have.id', 'major-creditor-account-heading');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.id', 'major-creditor-account-refresh');
     pressDashboardEnter();
     cy.wait(['@header', '@summary']);
     cy.contains('Information is up to date');

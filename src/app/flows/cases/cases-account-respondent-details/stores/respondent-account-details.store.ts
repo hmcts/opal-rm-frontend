@@ -16,8 +16,6 @@ import {
   RespondentAccountReadService,
 } from '../services/respondent-account-read.service';
 
-export type RespondentAccountReadKind = 'header' | 'summary';
-
 interface ReadSlot<T> {
   phase: 'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
   data: RespondentAccountRead<T> | null;
@@ -99,25 +97,10 @@ export const RespondentAccountDetailsStore = signalStore(
       }).pipe(takeUntil(cancelRequests));
     }
 
-    function observeHeader(headerTag: string | null): void {
-      patchState(store, ({ freshness, summary }) => {
-        if (freshness.baseline !== null) return { freshness: observeTag(freshness, headerTag) };
-        const summaryTag = summary.phase === 'ready' ? (summary.data?.etag ?? null) : null;
-        return { freshness: observeTag({ ...freshness, baseline: comparableTag(headerTag) }, summaryTag) };
-      });
-    }
-
-    function readHeader(
-      id: number,
-      observeFreshness: boolean,
-    ): Observable<RespondentAccountReadResult<RespondentAccountHeaderSummary>> {
+    function readHeader(id: number): Observable<RespondentAccountReadResult<RespondentAccountHeaderSummary>> {
       return load(
         () => maintenance.getRespondentAccountHeaderSummary(id),
         (changes) => patchState(store, ({ header }) => ({ header: { ...header, ...changes } })),
-      ).pipe(
-        tap((result) => {
-          if (observeFreshness && result.status === 'success') observeHeader(result.value.etag);
-        }),
       );
     }
 
@@ -139,7 +122,7 @@ export const RespondentAccountDetailsStore = signalStore(
     }
 
     function refreshAccount(id: number): void {
-      readHeader(id, false)
+      readHeader(id)
         .pipe(
           switchMap((header) => {
             if (header.status !== 'success' || store._activeTab() !== 'at-a-glance') return EMPTY;
@@ -207,17 +190,6 @@ export const RespondentAccountDetailsStore = signalStore(
         }
         refreshAccount(scope.accountId);
         return true;
-      },
-
-      retry(read: RespondentAccountReadKind): void {
-        const scope = store._scope();
-        if (!scope || store[read]().phase !== 'error') return;
-
-        if (read === 'header') {
-          readHeader(scope.accountId, true).subscribe();
-        } else {
-          readSummary(scope.accountId, true).subscribe();
-        }
       },
 
       dismissConfirmation(): void {

@@ -77,13 +77,6 @@ describe('RespondentAccountDetailsStore', () => {
     );
   }
 
-  function openWithFailedHeader() {
-    openResolved({
-      status: 'failed',
-      error: { title: 'Header unavailable', message: 'Try again later.', operationId: null },
-    });
-  }
-
   it('reads Header first and waits for matching At a glance before confirming Refresh', () => {
     openAccount();
     reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
@@ -119,7 +112,7 @@ describe('RespondentAccountDetailsStore', () => {
     expect(state.freshness()).toEqual({ baseline: '"v1"', warning: false, confirmed: false });
   });
 
-  it('keeps the Header and retries only the failed Summary', () => {
+  it('keeps the Header and reloads only the failed Summary on tab re-entry', () => {
     openAccount();
     reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
     state.refresh();
@@ -134,26 +127,29 @@ describe('RespondentAccountDetailsStore', () => {
     expect(globalStore.bannerError()).toEqual(GLOBAL_ERROR_STATE);
     expect(state.header().phase).toBe('ready');
     expect(state.summary().error?.message).toBe('Synthetic read failure');
-    state.retry('summary');
-    state.retry('summary');
+    state.selectTab('respondent');
+    state.selectTab('at-a-glance');
+    state.selectTab('at-a-glance');
     expect(headerResults).toHaveLength(1);
     expect(summaryResults).toHaveLength(3);
     reply(summaryResults[2], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
     expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
   });
 
-  it('recovers a failed Header Refresh without replacing the established baseline', () => {
+  it('recovers a failed Header when the user repeats Refresh', () => {
     openAccount();
     reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
     state.refresh();
     headerResults[0].error(new HttpErrorResponse({ status: 503 }));
 
-    state.retry('header');
+    expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
+    state.refresh();
     reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v2"');
 
     expect(state.header().phase).toBe('ready');
-    expect(summaryResults).toHaveLength(1);
-    expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
+    expect(summaryResults).toHaveLength(2);
+    reply(summaryResults[1], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
+    expect(state.freshness()).toEqual({ baseline: '"v2"', warning: false, confirmed: true });
   });
 
   it.each([
@@ -191,7 +187,7 @@ describe('RespondentAccountDetailsStore', () => {
     expect(state.header().phase).toBe('ready');
   });
 
-  it('settles an empty response stream with the shared banner and allows Retry', () => {
+  it('settles an empty response stream with the shared banner', () => {
     openAccount();
     globalStore.setBannerError({
       ...GLOBAL_ERROR_STATE,
@@ -204,8 +200,7 @@ describe('RespondentAccountDetailsStore', () => {
     expect(state.summary().error?.title).toBe('Summary unavailable');
     expect(globalStore.bannerError()).toEqual(GLOBAL_ERROR_STATE);
 
-    state.retry('summary');
-    expect(summaryResults).toHaveLength(2);
+    expect(summaryResults).toHaveLength(1);
     expect(headerResults).toHaveLength(0);
   });
 
@@ -236,24 +231,15 @@ describe('RespondentAccountDetailsStore', () => {
     });
   });
 
-  it.each(['header-retry-first', 'summary-first'] as const)(
-    'detects a mismatch after Header Retry with %s',
-    (order) => {
-      openWithFailedHeader();
-      state.retry('header');
-      if (order === 'summary-first') reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
-      reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v1"');
-      if (order === 'header-retry-first') {
-        expect(state.freshness()).toEqual({ baseline: '"v1"', warning: false, confirmed: false });
-        reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
-      }
-      expect(state.header().phase).toBe('ready');
-      expect(state.summary().phase).toBe('ready');
-      expect(headerResults).toHaveLength(1);
-      expect(summaryResults).toHaveLength(1);
-      expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
-    },
-  );
+  it('retains the resolved Header error and shows no freshness warning without a baseline', () => {
+    const error = { title: 'Header unavailable', message: 'Try again later.', operationId: null };
+    openResolved({ status: 'failed', error });
+    reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
+
+    expect(state.header()).toEqual({ phase: 'error', data: null, error });
+    expect(state.summary().phase).toBe('ready');
+    expect(state.freshness()).toEqual({ baseline: null, warning: false, confirmed: false });
+  });
 
   it.each(['header', 'summary'] as const)('clears the account after a terminal %s Refresh failure', (read) => {
     openAccount();
@@ -329,14 +315,21 @@ describe('RespondentAccountDetailsStore', () => {
     expect(headerResults).toHaveLength(0);
   });
 
-  it('stops further work and cancels the pending Summary after a terminal Header Retry failure', () => {
-    openWithFailedHeader();
-    state.retry('header');
+  it('cancels the pending Summary after a terminal Header Refresh failure', () => {
+    openAccount();
+    reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
+    state.refresh();
+    state.selectTab('respondent');
+    state.selectTab('at-a-glance');
+    expect(summaryResults[1].observed).toBe(true);
     headerResults[0].error(new HttpErrorResponse({ status: 500, error: { retriable: false } }));
 
-    state.retry('header');
+    state.refresh();
+    state.selectTab('respondent');
+    state.selectTab('at-a-glance');
     expect(headerResults).toHaveLength(1);
-    expect(summaryResults[0].observed).toBe(false);
+    expect(summaryResults).toHaveLength(2);
+    expect(summaryResults[1].observed).toBe(false);
   });
 
   it('cancels pending reads when the page state is destroyed', () => {

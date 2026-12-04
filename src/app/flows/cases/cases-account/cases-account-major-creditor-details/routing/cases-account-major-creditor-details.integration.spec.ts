@@ -228,6 +228,60 @@ describe('Major Creditor account navigation and display', () => {
     http.verify();
   });
 
+  it('reads the first creditor again when the user returns before the second one loads', async () => {
+    const { router, http, harness } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const nextRoot = root.replace('11753', '11754');
+    await router.navigateByUrl(details.replace('11753', '11754'));
+    const nextHeader = http.expectOne(nextRoot + '/header-summary');
+    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
+
+    await router.navigateByUrl(details);
+    harness.detectChanges();
+    expect(nextHeader.cancelled).toBe(true);
+    expect(nextSummary.cancelled).toBe(true);
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).toContain('Loading account details');
+    expect(page.textContent).not.toContain(header.accountNumber);
+    expect(page.querySelector('#major-creditor-account-freshness-warning')).toBeNull();
+
+    http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: 125.5 }, { headers: { ETag: '"v3"' } });
+    http.expectOne(root + '/at-a-glance').flush(summary, { headers: { ETag: '"v3"' } });
+    TestBed.tick();
+    expect(page.querySelector('#major-creditor-account-payout')?.textContent).toContain('£125.50');
+    expect(page.querySelector('#major-creditor-account-freshness-warning')).toBeNull();
+    http.verify();
+  });
+
+  it('keeps Refresh available and focused after navigation is rejected during Refresh', async () => {
+    const { router, http, harness } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const refresh = () =>
+      harness.routeNativeElement?.querySelector<HTMLButtonElement>('#major-creditor-account-refresh');
+    refresh()!.focus();
+    refresh()!.click();
+    const pendingHeader = http.expectOne(root + '/header-summary');
+    const pendingSummary = http.expectOne(root + '/at-a-glance');
+
+    expect(await router.navigateByUrl('/rejected-navigation')).toBe(false);
+    TestBed.tick();
+    expect(pendingHeader.cancelled).toBe(true);
+    expect(pendingSummary.cancelled).toBe(true);
+    expect(router.url).toBe(details);
+    expect(harness.routeNativeElement?.textContent).toContain(header.accountNumber);
+    expect(harness.routeNativeElement?.textContent).not.toContain('Loading account details');
+    expect(document.activeElement, 'focus returns to the control the user was on').toBe(refresh());
+
+    refresh()!.click();
+    const headers = { ETag: '"v3"' };
+    http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: 125.5 }, { headers });
+    http.expectOne(root + '/at-a-glance').flush(summary, { headers });
+    TestBed.tick();
+    expect(harness.routeNativeElement?.querySelector('#major-creditor-account-payout')?.textContent).toContain(
+      '£125.50',
+    );
+    expect(harness.routeNativeElement?.textContent).toContain('Information is up to date');
+    http.verify();
+  });
+
   it('restores focus to Retry after another header failure, then to the heading after recovery', async () => {
     const { harness, http } = await navigate(details, {
       preload: (http) => {

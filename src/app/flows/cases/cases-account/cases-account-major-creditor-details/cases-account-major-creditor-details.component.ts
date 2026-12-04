@@ -40,18 +40,19 @@ export class CasesAccountMajorCreditorDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  private readonly routeAccountId = signal<number | null>(null);
+  private readonly routeLoad = signal<MajorCreditorAccountLoad | null>(null);
+  private readonly initialisedLoad = signal<MajorCreditorAccountLoad | null>(null);
 
   protected readonly state = inject(MajorCreditorAccountDetailsStore);
   protected readonly header = computed(() => this.state.header().data?.body);
   protected readonly summary = computed(() => this.state.summary().data?.body);
   protected readonly leaving = signal(false);
-  protected readonly opening = computed(() => this.state.accountId() !== this.routeAccountId());
+  protected readonly opening = computed(() => this.routeLoad() !== this.initialisedLoad());
   constructor() {
     this.focus = new AccountDetailsFocus(this.state, 'major-creditor');
     const accountLoad = this.route.data.pipe(
       map((data) => data['creditor'] as MajorCreditorAccountLoad),
-      tap(({ accountId }) => this.routeAccountId.set(accountId)),
+      tap((load) => this.routeLoad.set(load)),
     );
     const navigating = this.router.events.pipe(
       filter(
@@ -69,8 +70,11 @@ export class CasesAccountMajorCreditorDetailsComponent {
       distinctUntilChanged(),
       tap((pending) => {
         this.leaving.set(pending);
-        if (!pending) return;
-        this.focus.reset();
+        if (!pending) {
+          this.focus.resume();
+          return;
+        }
+        this.focus.suspend();
         this.state.cancelPendingReads();
         // The interceptor can start a redirect before the store receives the terminal error.
         this.changeDetector.detectChanges();
@@ -78,11 +82,14 @@ export class CasesAccountMajorCreditorDetailsComponent {
     );
     combineLatest([accountLoad, navigating])
       .pipe(
-        switchMap(([load, pending]) => (pending || load.accountId === this.state.accountId() ? EMPTY : load.reads)),
+        switchMap(([load, pending]) =>
+          pending || load === this.initialisedLoad() ? EMPTY : load.reads.pipe(map((account) => ({ load, account }))),
+        ),
         takeUntilDestroyed(),
       )
-      .subscribe((account) => {
+      .subscribe(({ load, account }) => {
         this.state.initialise(account);
+        this.initialisedLoad.set(load);
         this.focus.restoreHeading();
       });
   }

@@ -17,6 +17,7 @@ export class AccountDetailsFocus {
   private readonly injector = inject(Injector);
   private readonly intent = signal<FocusIntent | null>(null);
   private readonly heading: string;
+  private suspended?: string;
 
   constructor(state: FocusReadState, accountType: string) {
     const prefix = accountType + '-account';
@@ -56,6 +57,16 @@ export class AccountDetailsFocus {
 
   reset(): void {
     this.intent.set(null);
+  }
+
+  suspend(): void {
+    this.reset();
+    this.suspended = this.document.activeElement?.id;
+  }
+
+  resume(): void {
+    if (this.suspended) this.restore(this.suspended);
+    this.suspended = undefined;
   }
 
   restoreHeading(): void {

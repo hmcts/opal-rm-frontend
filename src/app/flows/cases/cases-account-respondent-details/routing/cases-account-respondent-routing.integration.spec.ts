@@ -27,7 +27,6 @@ import {
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
 import { RESPONDENT_ACCOUNT_ROUTE } from './cases-account-respondent-navigation';
 import { respondentAccountDetailsGuard } from './respondent-account-details.guard';
-import { respondentAccountDetailsResolver } from './respondent-account-details.resolver';
 
 @Component({ selector: 'app-test-respondent-access-denied', template: 'Access denied' })
 class AccessDeniedPage {}
@@ -201,7 +200,8 @@ describe('Respondent account routes', () => {
 
     await harness.navigateByUrl(root + '/details#authority');
     await harness.navigateByUrl(root + '/details');
-    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.tagName).toBe('OUTPUT');
+    expect(status?.getAttribute('aria-live')).toBe('polite');
     expect(status?.textContent?.trim()).toBe('Loading account details');
     expect(harness.routeNativeElement?.querySelector('#respondent-account-header')).toBe(header);
 
@@ -240,10 +240,16 @@ describe('Respondent account routes', () => {
     expect(getSummary).not.toHaveBeenCalled();
   });
 
-  it('defers server account reads to the browser', () => {
+  it('renders only the Details shell on the server and defers account reads to the browser', async () => {
     TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
-    const snapshot = TestBed.inject(Router).routerState.snapshot;
-    expect(TestBed.runInInjectionContext(() => respondentAccountDetailsResolver(snapshot.root, snapshot))).toBeNull();
+    flags.set({ [key]: true });
+    const detailsUrl = root + '/details';
+    const harness = await RouterTestingHarness.create(detailsUrl);
+
+    expect(TestBed.inject(Router).url).toBe(detailsUrl);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Respondent account details');
+    expect(harness.routeNativeElement?.querySelector('#respondent-account-number')).toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-respondent-account-at-a-glance')).toBeNull();
     expectNoAccountReads();
   });
 
@@ -318,7 +324,8 @@ describe('Respondent account routes', () => {
     refresh.focus();
     refresh.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
     TestBed.tick();
-    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.tagName).toBe('OUTPUT');
+    expect(status?.getAttribute('aria-live')).toBe('polite');
     expect(status?.textContent?.trim()).toBe('');
     expect(refresh.getAttribute('aria-disabled')).toBe('true');
     expect(document.activeElement).toBe(refresh);
@@ -435,6 +442,32 @@ describe('Respondent account routes', () => {
     harness.detectChanges();
     expect(cancel()?.getAttribute('href')).toBe(detailsUrl);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(heading);
+  });
+
+  it.each([
+    { etag: RESPONDENT_ACCOUNT_ETAG, warning: false },
+    { etag: '"stale-summary"', warning: true },
+  ])('handles focus after Cancel with an out-of-date warning of $warning', async ({ etag, warning }) => {
+    flags.set({ [key]: true });
+    getSummary.mockReturnValueOnce(of({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag }));
+    const harness = await RouterTestingHarness.create(root + '/note/add');
+    const cancel = harness.routeNativeElement!.querySelector<HTMLAnchorElement>(
+      '#respondent-account-placeholder-cancel',
+    )!;
+    cancel.focus();
+    expect(document.activeElement).toBe(cancel);
+
+    cancel.click();
+    const router = TestBed.inject(Router);
+    await vi.waitFor(() => expect(router.url).toBe(root + '/details'));
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    const page = harness.routeNativeElement!;
+    const heading = page.querySelector('#respondent-account-heading');
+    expect(heading).not.toBeNull();
+    expect(page.querySelector('#respondent-account-freshness-warning') !== null).toBe(warning);
+    expect(document.activeElement).toBe(warning ? document.body : heading);
   });
 
   it('uses the bare details URL on initial navigation with an existing browser history state', async () => {

@@ -46,9 +46,15 @@
       </li>
     }
   </opal-lib-moj-sub-navigation>
-  <div id="respondent-account-read-status" role="status" [class.govuk-body]="readStatus() !== ''">
+  <output
+    id="respondent-account-read-status"
+    aria-live="polite"
+    aria-atomic="true"
+    class="govuk-!-display-block"
+    [class.govuk-body]="readStatus() !== ''"
+  >
     {{ readStatus() }}
-  </div>
+  </output>
   <div [id]="'respondent-account-panel-' + tab()">
     @if (tab() === 'at-a-glance') {
       @if (loadedSummary(); as summary) {

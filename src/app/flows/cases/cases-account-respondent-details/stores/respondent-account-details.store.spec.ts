@@ -14,7 +14,6 @@ import {
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import type { ResolvedRespondentAccountDetails } from '../routing/respondent-account-details.resolver';
 import { RespondentAccountReadService } from '../services/respondent-account-read.service';
 import { observeTag, RespondentAccountDetailsStore } from './respondent-account-details.store';
 
@@ -57,24 +56,16 @@ describe('RespondentAccountDetailsStore', () => {
     result.complete();
   }
 
-  function openResolved(
-    header: ResolvedRespondentAccountDetails['header'],
-    accountId = 11748,
-    applicantId: number | null = null,
-  ) {
-    state.open({ accountId, header, approvedOrigin: null }, applicantId);
-    state.selectTab('at-a-glance');
-  }
-
-  function openAccount(accountId = 11748, applicantId: number | null = null, etag = '"v1"') {
-    openResolved(
+  function openAccount(accountId = 11748, applicantId: number | null = null, etag: string | null = '"v1"') {
+    state.open(
       {
-        status: 'success',
-        value: { body: { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountId: accountId }, etag },
+        accountId,
+        header: { body: { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountId: accountId }, etag },
+        approvedOrigin: null,
       },
-      accountId,
       applicantId,
     );
+    state.selectTab('at-a-glance');
   }
 
   it('reads Header first and waits for matching At a glance before confirming Refresh', () => {
@@ -231,12 +222,11 @@ describe('RespondentAccountDetailsStore', () => {
     });
   });
 
-  it('retains the resolved Header error and shows no freshness warning without a baseline', () => {
-    const error = { title: 'Header unavailable', message: 'Try again later.', operationId: null };
-    openResolved({ status: 'failed', error });
+  it('shows no freshness warning when the resolved Header has no version', () => {
+    openAccount(11748, null, null);
     reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
 
-    expect(state.header()).toEqual({ phase: 'error', data: null, error });
+    expect(state.header().phase).toBe('ready');
     expect(state.summary().phase).toBe('ready');
     expect(state.freshness()).toEqual({ baseline: null, warning: false, confirmed: false });
   });

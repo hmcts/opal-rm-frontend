@@ -103,6 +103,33 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     http.verify();
   }
 
+  it.each([
+    { status: 503, statusText: 'Service unavailable', attempts: 2 },
+    { status: 409, statusText: 'Conflict', attempts: 1 },
+    { status: 204, statusText: 'No content', attempts: 1 },
+  ])('keeps Approved and the shared banner when Header returns $status', async ({ status, statusText, attempts }) => {
+    const approvedUrl = `/${approvedPaths[0]}#approved`;
+    const { global, harness, http, router, navigation } = await startDetails(undefined, approvedUrl);
+    const operationId = status === 204 ? null : 'synthetic-header-error';
+    const problem = operationId ? { retriable: true, operation_id: operationId } : null;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      http.expectOne(headerUrl).flush(problem, { status, statusText });
+    }
+
+    http.expectNone(summaryUrl);
+    expect(await navigation).toBe(false);
+    harness.detectChanges();
+    expect(router.url).toBe(approvedUrl);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Approved cases');
+    expect(global.bannerError()).toEqual({
+      error: true,
+      title: 'There was a problem',
+      message: 'You can try again. If the problem persists, contact the service desk.',
+      operationId,
+    });
+    http.verify();
+  });
+
   it('uses the shared Permission Denied page when Header resolution fails before activation', async () => {
     const approvedUrl = `/${approvedPaths[0]}#approved`;
     const { harness, http, router, navigation } = await startDetails(undefined, approvedUrl);

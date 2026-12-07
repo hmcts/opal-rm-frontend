@@ -66,3 +66,7 @@ corepack yarn test:functional:serial
 For a local application override, set `FEATURE_FLAGS_OVERRIDE=true` and
 `RELEASE_1C_RM_CREATE_CASE_FILES_ENABLED=true`, then set `RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED` to `true` for the
 link scenarios or `false` for the plain-text scenarios.
+
+The Respondent component tests also cover opening the account from Approved. A retryable Header failure leaves
+Approved open with the shared error banner. Selecting the same link again starts a new Header read before At a glance
+loads.

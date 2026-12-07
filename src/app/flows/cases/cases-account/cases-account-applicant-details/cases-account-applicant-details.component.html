@@ -16,6 +16,11 @@
         </a>
       }
     } @else {
+      <app-applicant-account-header
+        [header]="account"
+        [showActions]="actions() !== 'hidden'"
+        [returnTab]="applicantTab() ? 'applicant' : undefined"
+      />
       <app-account-details-freshness
         idPrefix="applicant-account"
         [warning]="state.warning()"
@@ -23,11 +28,6 @@
         [refreshDisabled]="state.busy() || (applicantTab() && !state.canRefreshTab())"
         (refresh)="refresh()"
         (dismissConfirmation)="dismiss()"
-      />
-      <app-applicant-account-header
-        [header]="account"
-        [showActions]="actions() !== 'hidden'"
-        [returnTab]="applicantTab() ? 'applicant' : undefined"
       />
     }
 

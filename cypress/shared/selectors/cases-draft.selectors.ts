@@ -46,7 +46,5 @@ export const CasesDraftSelectors = {
   tabs: '#cases-draft-tabs',
   table: 'app-cases-draft-table',
   scrollRegion: '#cases-draft-table-scroll',
-  respondentAccountLinksEnabledAttribute: 'data-respondent-account-links-enabled',
-  applicantAccountLinksEnabledAttribute: 'data-applicant-account-links-enabled',
   pageStatus: 'app-cases-draft-table output',
 };

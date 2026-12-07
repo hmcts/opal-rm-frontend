@@ -3,11 +3,10 @@
     idPrefix="respondent-account"
     [warning]="freshness().warning"
     [confirmed]="freshness().confirmed"
-    [refreshDisabled]="loading()"
+    [refreshDisabled]="refreshUnavailable()"
     (refresh)="refresh.emit()"
     (dismissConfirmation)="dismissConfirmation.emit()"
   />
-
   @let account = header();
   @if (account) {
     <opal-lib-govuk-tag tagId="respondent-account-type" tagClasses="govuk-tag govuk-!-margin-bottom-3"

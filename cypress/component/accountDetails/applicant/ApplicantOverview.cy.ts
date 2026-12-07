@@ -274,7 +274,11 @@ describe('Applicant account overview', () => {
     cy.contains('a', /^Applicant$/).click();
     cy.get('#applicant-account-refresh').should('have.attr', 'aria-disabled', 'true');
     cy.contains('a', 'At a glance').click();
-    cy.get('#applicant-account-refresh').focus();
+    cy.get('#applicant-account-heading').focus();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.id', 'applicant-account-add-note');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.id', 'applicant-account-refresh');
     pressDashboardEnter();
     cy.wait(['@header', '@summary', '@header', '@summary']);
     cy.get('#applicant-account-freshness-confirmation').should('contain.text', 'Information is up to date');

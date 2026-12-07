@@ -2,11 +2,19 @@ import { decodeDraftCasefileDetail } from 'src/app/flows/cases/services/opal-mai
 import { CasesDraftSelectors as S } from '../../../../../shared/selectors/cases-draft.selectors';
 import type { IDraftCasefileSnapshot } from './interfaces/draft-casefile-snapshot.interface';
 
+export type RespondentAccountDisplay = 'link' | 'plain text';
+
 /** Checks generated wire accounts and their exact Approved dashboard projection.
  * @param snapshot Independent authenticated persisted GET, never a manufactured publication result.
- * @param pending Whether the persisted pending state is required.
+ * @param expected Expected Respondent presentation or exclusion of pending publication.
+ * @param applicantCanView Whether the actor has Search and View Accounts.
  */
-export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pending: boolean): void {
+export function assertMonitoringAccounts(
+  snapshot: IDraftCasefileSnapshot,
+  expected: RespondentAccountDisplay | 'pending',
+  applicantCanView = false,
+): void {
+  const pending = expected === 'pending';
   const { draft } = decodeDraftCasefileDetail(snapshot.draft, snapshot.etag, snapshot.draft.draft_casefile_id);
   expect(draft.casefile_status).to.equal(pending ? 'PUBLISHING_PENDING' : 'PUBLISHED');
   const saved = draft.casefile_snapshot;
@@ -50,35 +58,19 @@ export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pendi
         'all saved creditors in sequence',
       ).to.deep.equal(creditors.map((account) => account.account_number));
     });
-  assertAccountLink(
-    row + ' ' + S.column('respondentAccount'),
-    S.respondentAccountLinksEnabledAttribute,
-    '/cases/account/respondent/' + saved.respondent_account.account_id + '/details',
-  );
-  assertAccountLink(
-    row + ' ' + S.column('applicantAccount'),
-    S.applicantAccountLinksEnabledAttribute,
-    '/cases/account/applicant/' + saved.applicant_account.account_id + '/details',
-  );
+  for (const [column, type, account, link] of [
+    ['respondentAccount', 'respondent', saved.respondent_account, expected === 'link'],
+    ['applicantAccount', 'applicant', saved.applicant_account, expected === 'link' && applicantCanView],
+  ] as const) {
+    const links = cy.get(row).find(S.column(column)).find('a');
+    if (link) {
+      links
+        .should('have.length', 1)
+        .and('have.attr', 'href', '/cases/account/' + type + '/' + account.account_id + '/details');
+    } else {
+      links.should('not.exist');
+    }
+    cy.get(row).find(S.column(column)).find('button, input').should('not.exist');
+  }
   cy.get(row).find(S.column('minorCreditorAccounts')).find('a, button, input').should('not.exist');
-}
-
-/** Checks the rendered control against the dashboard's account link policy.
- * @param cellSelector Selector for the account cell or list entries.
- * @param enabledAttribute Table attribute reporting whether these account links are enabled.
- * @param expectedHref Details route for the independently persisted account ID.
- */
-function assertAccountLink(cellSelector: string, enabledAttribute: string, expectedHref: string): void {
-  cy.get(S.scrollRegion)
-    .should(($region) => {
-      expect($region.attr(enabledAttribute), enabledAttribute).to.be.oneOf(['true', 'false']);
-    })
-    .then(($region) => {
-      if ($region.attr(enabledAttribute) === 'true') {
-        cy.get(cellSelector).find('a').should('have.length', 1).and('have.attr', 'href', expectedHref);
-      } else {
-        cy.get(cellSelector).find('a').should('not.exist');
-      }
-      cy.get(cellSelector).find('button, input').should('not.exist');
-    });
 }

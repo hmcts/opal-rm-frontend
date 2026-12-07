@@ -45,7 +45,10 @@ export class AccountDetailsReadService {
     };
   }
 
-  public read<T>(request: () => Observable<AccountDetailsRead<T>>): Observable<AccountDetailsReadResult<T>> {
+  public read<T>(
+    request: () => Observable<AccountDetailsRead<T>>,
+    onForbidden?: () => void,
+  ): Observable<AccountDetailsReadResult<T>> {
     return defer(request).pipe(
       // A retryable 409 sets the shared banner and completes without a response.
       defaultIfEmpty(null),
@@ -58,6 +61,7 @@ export class AccountDetailsReadService {
         }
 
         const problem = error.error as { retriable?: unknown } | null;
+        if (error.status === 403 && problem?.retriable === false) onForbidden?.();
         return of<AccountDetailsReadResult<T>>(
           problem?.retriable === false
             ? { status: 'unavailable' }

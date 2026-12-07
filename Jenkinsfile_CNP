@@ -481,7 +481,7 @@ if (tagLabel) {
     echo "Running scenarios matching TAGS=${env.TAGS}"
     echo "Skipping smoke tests for tagged run: ${tagLabel}"
 } else {
-    env.TAGS = "${skipTagExpression} and not @R1CRmCreateCaseFilesOff"
+    env.TAGS = "${skipTagExpression} and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff"
     env.CYPRESS_TAGS = env.TAGS
     env.SKIP_SMOKE = stringFalse
     echo "Running default release-enabled selection (TAGS=${env.TAGS})"

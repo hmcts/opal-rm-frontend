@@ -56,6 +56,18 @@ const expectKeyboardFocus = (selector: string) =>
       expect($element[0].matches(':focus-visible'), 'native keyboard focus').to.equal(true);
     });
 
+function tabToFirstAccountControl(remainingTabs = 8): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.press(Cypress.Keyboard.Keys.TAB).then(() =>
+    cy.document().then((document) => {
+      const headerElement = document.querySelector(S.header);
+      if (headerElement?.contains(document.activeElement) || remainingTabs === 1) {
+        return expectKeyboardFocus(S.refresh);
+      }
+      return tabToFirstAccountControl(remainingTabs - 1);
+    }),
+  );
+}
+
 const expectRoute = (path: string) => cy.get('@respondentRouter').its('url').should('equal', path);
 
 const accountHeading = 'Ms Alex TEST';
@@ -77,6 +89,18 @@ const expectReadCounts = (headerCount: number, summaryCount: number) => {
   cy.get('@accountSummary.all').should('have.length', summaryCount);
 };
 
+const expectReadStatus = (message: string) => {
+  cy.get(`output${S.readStatus}`)
+    .should('have.length', 1)
+    .and('have.attr', 'aria-live', 'polite')
+    .and('be.visible')
+    .and(hasText(message));
+  cy.get('main output, main [role="status"]').should(($regions) => {
+    const matching = $regions.toArray().filter((region) => region.textContent?.trim() === message);
+    expect(matching, 'one live region for the current read').to.have.length(1);
+  });
+};
+
 const expectNoData = () => {
   cy.get('[aria-hidden="true"]').should('be.visible').and(hasText('—'));
   cy.get('.govuk-visually-hidden').should(hasText('No data'));
@@ -93,9 +117,25 @@ describe('Respondent account details', () => {
     'AC1. should open the published Respondent from Approved and read that same account',
     { tags: buildTags() },
     () => {
+      let releaseHeader!: () => void;
+      let releaseSummary!: () => void;
+      const heldHeader = new Promise<void>((resolve) => {
+        releaseHeader = resolve;
+      });
+      const heldSummary = new Promise<void>((resolve) => {
+        releaseSummary = resolve;
+      });
+      const initialHeaderStarted = cy.spy().as('initialHeaderStarted');
+      const initialSummaryStarted = cy.spy().as('initialSummaryStarted');
       interceptApprovedDashboard();
-      interceptAccountRead('header-summary', ok(header, initialVersion));
-      interceptAccountRead('at-a-glance', ok(summary, initialVersion));
+      interceptAccountRead('header-summary', (request) => {
+        initialHeaderStarted();
+        return heldHeader.then(() => request.reply(ok(header, initialVersion)));
+      });
+      interceptAccountRead('at-a-glance', (request) => {
+        initialSummaryStarted();
+        return heldSummary.then(() => request.reply(ok(summary, initialVersion)));
+      });
       setupRespondentOverview(approvedPath);
 
       cy.wait(['@approvedCasefiles', '@rejectedCasefileCount']);
@@ -108,23 +148,38 @@ describe('Respondent account details', () => {
         .and(hasText(header.accountNumber))
         .click();
 
-      expectRoute(detailsPath);
+      cy.get('@initialHeaderStarted').should('have.been.calledOnce');
+      cy.get('@initialSummaryStarted').should('not.have.been.called');
+      expectRoute(approvedPath);
+      cy.get(DraftSelectors.tab('approved')).should('have.attr', 'aria-current', 'page');
+      cy.get(S.header).should('not.exist');
+
+      cy.then(() => releaseHeader());
       const publishedAccountId = header.respondentAccountId;
       cy.wait('@accountHeader')
         .its('request.url')
         .should((url: string) => {
           expect(new URL(url).pathname).to.equal(accountReadPath(publishedAccountId, 'header-summary'));
         });
+      cy.get('@initialSummaryStarted').should('have.been.calledOnce');
+      expectRoute(approvedPath);
+      cy.get(DraftSelectors.row(publishedRespondent.draft_casefile_id)).should('be.visible');
+      cy.get(S.header).should('not.exist');
+
+      cy.then(() => releaseSummary());
       cy.wait('@accountSummary')
         .its('request.url')
         .should((url: string) => {
           expect(new URL(url).pathname).to.equal(accountReadPath(publishedAccountId, 'at-a-glance'));
         });
 
+      expectRoute(detailsPath);
       cy.get(S.accountNumber).should(
         'contain.text',
         publishedRespondent.casefile_snapshot.respondent_account?.account_number,
       );
+      cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);
+      expectReadCounts(1, 1);
       cy.get(S.tab('at-a-glance')).should('have.attr', 'aria-current', 'page');
       cy.get(S.heading).closest('.govuk-grid-column-full').should('exist');
       cy.get(Nav.container).should('not.exist');
@@ -133,67 +188,96 @@ describe('Respondent account details', () => {
 
   describe('Refresh', () => {
     it(
-      'AC5, AC8, AC9, AC10. should confirm freshness after two fresh reads and preserve the selected tab',
+      'AC5, AC8, AC9, AC10. should refresh the Header before At a glance and confirm matching versions',
       { tags: buildTags() },
       () => {
         let headerRequests = 0;
         let summaryRequests = 0;
+        let releaseHeader!: () => void;
         let releaseSummary!: () => void;
+        const heldHeader = new Promise<void>((resolve) => {
+          releaseHeader = resolve;
+        });
         const heldSummary = new Promise<void>((resolve) => {
           releaseSummary = resolve;
         });
+        const refreshedComment = 'Updated account comment';
+        const refreshHeaderStarted = cy.spy().as('refreshHeaderStarted');
         const refreshSummaryStarted = cy.spy().as('refreshSummaryStarted');
 
-        interceptAccountRead('header-summary', (request) =>
-          request.reply(
-            ++headerRequests === 1 ? ok(header, initialVersion) : ok({ ...header, arrears: 126.5 }, refreshedVersion),
-          ),
-        );
+        interceptAccountRead('header-summary', (request) => {
+          if (++headerRequests === 1) {
+            request.reply(ok(header, initialVersion));
+            return;
+          }
+          refreshHeaderStarted();
+          return heldHeader.then(() => request.reply(ok({ ...header, arrears: 126.5 }, refreshedVersion)));
+        });
         interceptAccountRead('at-a-glance', (request) => {
           if (++summaryRequests === 1) {
             request.reply(ok(summary, mismatchedVersion));
             return;
           }
           refreshSummaryStarted();
-          return heldSummary.then(() => request.reply(ok(summary, refreshedVersion)));
+          return heldSummary.then(() => request.reply(ok({ ...summary, comment: refreshedComment }, refreshedVersion)));
         });
 
         setupRespondentOverview();
         waitForAccountPair();
+        let readStatus!: HTMLElement;
+        cy.get(S.readStatus).then(($status) => {
+          readStatus = $status[0];
+        });
+        const expectSilentRefresh = () => {
+          cy.get(S.readStatus).should(($status) => {
+            expect($status[0], 'persistent status region').to.equal(readStatus);
+            expect($status.text().trim()).to.equal('');
+          });
+          cy.get('main')
+            .should('not.contain.text', loadingMessage)
+            .and('not.contain.text', 'Refreshing account details');
+        };
         injectAxe();
         cy.get(S.warning).find('[role="alert"]').should('contain.text', staleMessage);
+        cy.get(S.warning)
+          .find('opal-lib-moj-alert-content-text')
+          .should('contain.text', staleMessage)
+          .find(`a${S.refresh}[role="link"]`)
+          .should(hasText('Refresh'))
+          .and('have.css', 'display', 'inline');
         cy.checkA11y();
-        cy.get(S.tab('at-a-glance')).focus();
-        cy.press(Cypress.Keyboard.Keys.TAB);
-        expectKeyboardFocus(S.tab('respondent'));
-        cy.press(Cypress.Keyboard.Keys.TAB);
-        expectKeyboardFocus(S.tab('authority'));
-        cy.press(Cypress.Keyboard.Keys.ENTER);
-        expectRoute(authorityPath);
-        cy.get(S.tab('authority')).should('have.attr', 'aria-current', 'page');
-        cy.get(S.panel('authority')).should('exist').and('not.have.attr', 'hidden');
-        cy.get(S.panel('authority')).should(($panel) => expect($panel.text().trim()).to.equal(''));
-        cy.get(S.heading).should(hasText(accountHeading));
-        cy.get(S.warning).should('contain.text', staleMessage);
-        cy.get(S.loading).should('not.contain.text', loadingMessage);
-        cy.get('@accountHeader.all').should('have.length', 1);
-        cy.get('@accountSummary.all').should('have.length', 1);
-
-        cy.get(S.refresh).focus().should('be.focused');
+        tabToFirstAccountControl();
+        cy.screenshot('respondent-refresh-keyboard', { capture: 'viewport' });
         pressNativeEnter();
+        cy.get('@refreshHeaderStarted').should('have.been.calledOnce');
+        cy.get('@refreshSummaryStarted').should('not.have.been.called');
+        cy.get(S.warning).should('contain.text', staleMessage);
+        expectSilentRefresh();
+        cy.get(S.refresh).should('have.attr', 'aria-disabled', 'true').and('be.focused');
+        pressNativeEnter();
+        expectReadCounts(2, 1);
+        cy.get(S.confirmation).should('not.exist');
+        cy.then(() => releaseHeader());
         cy.wait('@accountHeader').its('response.statusCode').should('equal', 200);
         cy.get('@refreshSummaryStarted').should('have.been.calledOnce');
         cy.get(S.header).should('contain.text', '£126.50');
-        cy.get(S.loading).should('contain.text', loadingMessage);
         cy.get(S.warning).should('contain.text', staleMessage);
-        cy.get(S.refresh).should('have.attr', 'aria-disabled', 'true');
+        expectSilentRefresh();
+        cy.get(S.refresh).should('have.attr', 'aria-disabled', 'true').and('be.focused');
+        pressNativeEnter();
+        expectReadCounts(2, 2);
         cy.get(S.confirmation).should('not.exist');
         cy.then(() => releaseSummary());
         cy.wait('@accountSummary').its('response.statusCode').should('equal', 200);
-        cy.get(S.loading).should('not.contain.text', loadingMessage);
-        expectRoute(authorityPath);
-        cy.get(S.panel('authority')).should('exist').and('not.have.attr', 'hidden');
+        expectRoute(detailsPath);
+        cy.get(S.tab('at-a-glance')).should('have.attr', 'aria-current', 'page');
+        cy.get(S.panel('at-a-glance')).should('contain.text', refreshedComment);
         cy.get(S.warning).should('not.exist');
+        cy.get(S.readStatus).should(($status) => {
+          expect($status).to.have.length(1);
+          expect($status[0], 'persistent status region').to.equal(readStatus);
+          expect($status.text().trim()).to.equal('');
+        });
         cy.get(S.confirmation).find('[role="status"]').should('contain.text', refreshedMessage);
         cy.focused().should('have.attr', 'id', 'respondent-account-freshness-confirmation');
         cy.checkA11y();
@@ -201,63 +285,123 @@ describe('Respondent account details', () => {
         pressNativeEnter();
         cy.get(S.confirmation).should('not.exist');
         cy.focused().should('have.attr', 'id', 'respondent-account-heading');
-        expectRoute(authorityPath);
-        cy.get('@accountHeader.all').should('have.length', 2);
-        cy.get('@accountSummary.all').should('have.length', 2);
+        expectRoute(detailsPath);
+        expectReadCounts(2, 2);
       },
     );
-    it(
-      'AC4, AC10. should route a denied Refresh while the other read is still in flight',
-      { tags: buildTags() },
-      () => {
-        let headerReads = 0;
-        let summaryReads = 0;
-        let releaseHeader!: () => void;
-        let releaseDenial!: () => void;
-        const holdHeader = new Promise<void>((resolve) => {
-          releaseHeader = resolve;
-        });
-        const holdDenial = new Promise<void>((resolve) => {
-          releaseDenial = resolve;
-        });
-        const refreshedHeaderStarted = cy.spy().as('deniedRefreshHeaderStarted');
+    it('AC4, AC10. should route a denied At a glance Refresh after the Header succeeds', { tags: buildTags() }, () => {
+      let headerReads = 0;
+      let summaryReads = 0;
+      let releaseDenial!: () => void;
+      const holdDenial = new Promise<void>((resolve) => {
+        releaseDenial = resolve;
+      });
 
-        interceptAccountRead('header-summary', (request) => {
-          if (++headerReads === 1) {
-            request.reply(ok(header, initialVersion));
-            return;
-          }
-          refreshedHeaderStarted();
-          return holdHeader.then(() => request.reply(ok(header, refreshedVersion)));
-        });
-        interceptAccountRead('at-a-glance', (request) => {
-          if (++summaryReads === 1) {
-            request.reply(ok(summary, mismatchedVersion));
-            return;
-          }
-          return holdDenial.then(() => request.reply(deniedProblemResponse));
-        });
+      interceptAccountRead('header-summary', (request) =>
+        request.reply(ok(header, ++headerReads === 1 ? initialVersion : refreshedVersion)),
+      );
+      interceptAccountRead('at-a-glance', (request) => {
+        if (++summaryReads === 1) {
+          request.reply(ok(summary, mismatchedVersion));
+          return;
+        }
+        return holdDenial.then(() => request.reply(deniedProblemResponse));
+      });
 
-        setupRespondentOverview(authorityPath);
-        cy.wait(['@accountHeader', '@accountSummary']);
-        cy.get(S.warning).should('be.visible');
-        cy.get(S.refresh).click();
-        cy.get('@deniedRefreshHeaderStarted').should('have.been.calledOnce');
-        cy.get(S.confirmation).should('not.exist');
-        cy.then(() => {
-          releaseDenial();
-        });
-        cy.wait('@accountSummary').its('response.statusCode').should('equal', 403);
-        expectRoute(permissionDeniedPath);
-        cy.get('main h1').should(hasText(permissionDeniedHeading));
-        cy.get(S.header).should('not.exist');
-        cy.get(S.confirmation).should('not.exist');
-        cy.get('@accountSummary.all').should('have.length', 2);
-        cy.then(() => {
-          releaseHeader();
-        });
-      },
-    );
+      setupRespondentOverview();
+      waitForAccountPair();
+      cy.get(S.warning).should('be.visible');
+      cy.get(S.refresh).click();
+      cy.wait('@accountHeader').its('response.statusCode').should('equal', 200);
+      cy.get(S.confirmation).should('not.exist');
+      cy.then(() => {
+        releaseDenial();
+      });
+      cy.wait('@accountSummary').its('response.statusCode').should('equal', 403);
+      expectRoute(permissionDeniedPath);
+      cy.get('main h1').should(hasText(permissionDeniedHeading));
+      cy.get(S.header).should('not.exist');
+      cy.get(S.confirmation).should('not.exist');
+      expectReadCounts(2, 2);
+    });
+
+    it('AC8, AC9, AC10. should refresh only the Header when a placeholder is active', { tags: buildTags() }, () => {
+      let headerReads = 0;
+      let summaryReads = 0;
+      let releaseHeader!: () => void;
+      let releaseSummary!: () => void;
+      const heldHeader = new Promise<void>((resolve) => {
+        releaseHeader = resolve;
+      });
+      const heldSummary = new Promise<void>((resolve) => {
+        releaseSummary = resolve;
+      });
+      const refreshHeaderStarted = cy.spy().as('refreshHeaderStarted');
+      const returnedSummaryStarted = cy.spy().as('returnedSummaryStarted');
+
+      interceptAccountRead('header-summary', (request) => {
+        if (++headerReads === 1) {
+          request.reply(ok(header, initialVersion));
+          return;
+        }
+        if (headerReads === 2) {
+          refreshHeaderStarted();
+          return heldHeader.then(() => request.reply(ok({ ...header, arrears: 126.5 }, refreshedVersion)));
+        }
+        return request.reply(ok({ ...header, arrears: 127.5 }, refreshedVersion));
+      });
+      interceptAccountRead('at-a-glance', (request) => {
+        if (++summaryReads === 1) {
+          request.reply(ok(summary, mismatchedVersion));
+          return;
+        }
+        returnedSummaryStarted();
+        return heldSummary.then(() => request.reply(ok(summary, refreshedVersion)));
+      });
+
+      setupRespondentOverview();
+      waitForAccountPair();
+      cy.get(S.refresh).click();
+      cy.get('@refreshHeaderStarted').should('have.been.calledOnce');
+      cy.get(S.tab('authority')).click();
+      expectRoute(authorityPath);
+      cy.then(() => releaseHeader());
+      cy.wait('@accountHeader').its('response.statusCode').should('equal', 200);
+      cy.get(S.header).should('contain.text', '£126.50');
+      cy.get(S.warning).should('contain.text', staleMessage);
+      cy.get(S.confirmation).should('not.exist');
+      expectReadCounts(2, 1);
+
+      cy.get(S.refresh).focus();
+      pressNativeEnter();
+      cy.wait('@accountHeader').its('response.statusCode').should('equal', 200);
+      cy.get(S.header).should('contain.text', '£127.50');
+      cy.get(S.warning).should('contain.text', staleMessage);
+      cy.get(S.confirmation).should('not.exist');
+      expectReadCounts(3, 1);
+
+      cy.get(S.tab('respondent')).click();
+      expectRoute(detailsPath + '#respondent');
+      cy.get(S.warning).should('contain.text', staleMessage);
+      cy.get(S.refresh).should('be.visible');
+      expectReadCounts(3, 1);
+
+      cy.get(S.tab('at-a-glance')).click();
+      cy.get('@returnedSummaryStarted').should('have.been.calledOnce');
+      expectReadStatus(loadingMessage);
+      cy.get(S.refresh).should('have.attr', 'aria-disabled', 'true').focus();
+      pressNativeEnter();
+      expectReadCounts(3, 2);
+
+      cy.then(() => releaseSummary());
+      cy.wait('@accountSummary');
+      expectRoute(detailsPath);
+      cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);
+      cy.get(S.warning).should('contain.text', staleMessage);
+      cy.get(S.refresh).should('be.visible').and('not.have.attr', 'aria-disabled', 'true');
+      cy.get(S.confirmation).should('not.exist');
+      expectReadCounts(3, 2);
+    });
 
     const incompleteRefreshes = [
       { name: 'a retryable Summary failure', response: retryableProblemResponse, attempts: 2 },
@@ -281,9 +425,6 @@ describe('Respondent account details', () => {
         setupRespondentOverview();
         waitForAccountPair();
         cy.get(S.warning).should('contain.text', staleMessage);
-        cy.get(S.tab('authority')).click();
-        expectRoute(authorityPath);
-        cy.get(S.panel('authority')).should('exist');
         cy.get(S.refresh).click();
         cy.wait('@accountHeader').its('response.statusCode').should('equal', 200);
         for (let attempt = 0; attempt < attempts; attempt++) {
@@ -291,13 +432,13 @@ describe('Respondent account details', () => {
         }
         if (attempts === 2) {
           cy.get(S.error('summary')).should('contain.text', retryableProblemResponse.body.title);
-          cy.get(S.retry('summary')).should('be.visible');
+          cy.get(S.error('summary')).find('button, a').should('not.exist');
         }
 
-        expectRoute(authorityPath);
-        cy.get(S.tab('authority')).should('have.attr', 'aria-current', 'page');
+        expectRoute(detailsPath);
+        cy.get(S.tab('at-a-glance')).should('have.attr', 'aria-current', 'page');
         cy.get(S.header).should('contain.text', '£126.50');
-        cy.get(S.refresh).should('not.have.attr', 'aria-disabled');
+        cy.get(S.refresh).should('be.visible');
         cy.get(S.warning).should('contain.text', staleMessage);
         cy.get(S.confirmation).should('not.exist');
         expectReadCounts(2, 1 + attempts);
@@ -394,8 +535,11 @@ describe('Respondent account details', () => {
         injectAxe();
         cy.checkA11y();
 
+        cy.get(S.tab('at-a-glance')).focus();
         for (const tab of ['respondent', 'authority'] as const) {
-          cy.get(S.tab(tab)).click();
+          cy.press(Cypress.Keyboard.Keys.TAB);
+          expectKeyboardFocus(S.tab(tab));
+          pressNativeEnter();
           expectRoute(detailsPath + '#' + tab);
           cy.get(S.tab(tab)).should('have.attr', 'aria-current', 'page');
           cy.get(S.panel(tab)).should(($panel) => {
@@ -411,6 +555,61 @@ describe('Respondent account details', () => {
           cy.checkA11y();
         }
         expectReadCounts(1, 1);
+
+        cy.get(S.tab('at-a-glance')).click();
+        expectRoute(detailsPath);
+        cy.wait('@accountSummary');
+        cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);
+        expectReadCounts(1, 2);
+      },
+    );
+
+    it(
+      'AC2, AC4. should ignore a pending At a glance denial after changing tabs and read again on return',
+      { tags: buildTags() },
+      () => {
+        let summaryReads = 0;
+        let releaseDenial!: () => void;
+        const heldDenial = new Promise<void>((resolve) => {
+          releaseDenial = resolve;
+        });
+        const initialSummaryStarted = cy.spy().as('initialSummaryStarted');
+        const summaryDenialReleased = cy.spy().as('summaryDenialReleased');
+
+        interceptAccountRead('header-summary', ok(header, initialVersion));
+        interceptAccountRead('at-a-glance', (request) => {
+          if (++summaryReads === 1) {
+            initialSummaryStarted();
+            return heldDenial.then(() => {
+              request.reply(deniedProblemResponse);
+              summaryDenialReleased();
+            });
+          }
+          request.alias = 'returnedSummary';
+          return request.reply(ok(summary, initialVersion));
+        });
+
+        setupRespondentOverview(authorityPath);
+        cy.wait('@accountHeader');
+        cy.get(S.heading).should(hasText(accountHeading));
+        expectReadCounts(1, 0);
+
+        cy.get(S.tab('at-a-glance')).click();
+        cy.get('@initialSummaryStarted').should('have.been.calledOnce');
+        expectReadStatus(loadingMessage);
+        cy.get(S.tab('authority')).click();
+        expectRoute(authorityPath);
+        cy.then(() => releaseDenial());
+        cy.get('@summaryDenialReleased').should('have.been.calledOnce');
+        cy.get(S.panel('authority')).should('exist');
+        cy.get(S.readStatus).should(hasText(''));
+        expectRoute(authorityPath);
+
+        cy.get(S.tab('at-a-glance')).click();
+        expectRoute(detailsPath);
+        cy.wait('@returnedSummary').its('response.statusCode').should('eq', 200);
+        cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);
+        cy.get('@accountHeader.all').should('have.length', 1);
       },
     );
 
@@ -448,7 +647,7 @@ describe('Respondent account details', () => {
     }
 
     it(
-      'AC2, AC4, AC5, AC6, AC7. should announce loading and show optional omissions when the summary arrives',
+      'AC2, AC4, AC5, AC6, AC7. should keep the Header while reloading At a glance and render optional omissions',
       { tags: buildTags() },
       () => {
         let releaseSummary!: () => void;
@@ -460,17 +659,22 @@ describe('Respondent account details', () => {
           heldSummary.then(() => request.reply(ok(sparseSummary, initialVersion))),
         );
 
-        setupRespondentOverview();
+        setupRespondentOverview(authorityPath);
         cy.wait('@accountHeader');
         cy.get(S.heading).should(hasText(accountHeading));
-        cy.get(S.loading).should('contain.text', loadingMessage);
+        expectReadCounts(1, 0);
+
+        cy.get(S.tab('at-a-glance')).click();
+        expectReadStatus(loadingMessage);
+        cy.get(S.heading).should(hasText(accountHeading));
         cy.get(S.header).should('contain.text', 'Unknown');
         injectAxe();
         cy.checkA11y();
 
         cy.then(() => releaseSummary());
         cy.wait('@accountSummary');
-        cy.get(S.loading).should('not.contain.text', loadingMessage);
+        expectRoute(detailsPath);
+        expectReadCounts(1, 1);
         cy.get(S.panel('at-a-glance')).within(() => {
           for (const label of [
             'Date of birth',
@@ -499,6 +703,44 @@ describe('Respondent account details', () => {
   });
 
   describe('Read recovery and denial', () => {
+    it('AC1, AC4, AC5. should keep Approved available after Header retry is exhausted', { tags: buildTags() }, () => {
+      const approvedAccountLink = `${DraftSelectors.row(publishedRespondent.draft_casefile_id)} ${DraftSelectors.column('respondentAccount')} a`;
+      const problem = { statusCode: 503, body: { retriable: true, operation_id: 'synthetic-header-reference' } };
+      let headerAttempts = 0;
+      interceptApprovedDashboard();
+      interceptAccountRead('header-summary', (request) =>
+        request.reply(++headerAttempts <= 2 ? problem : ok(header, initialVersion)),
+      );
+      interceptAccountRead('at-a-glance', ok(summary, initialVersion));
+      setupRespondentOverview(approvedPath);
+
+      cy.wait(['@approvedCasefiles', '@rejectedCasefileCount']);
+      cy.get(approvedAccountLink).focus();
+      pressNativeEnter();
+      cy.wait('@accountHeader').its('response.statusCode').should('equal', 503);
+      cy.wait('@accountHeader').its('response.statusCode').should('equal', 503);
+
+      cy.contains('main [role="alert"]', 'There was a problem')
+        .should('be.visible')
+        .and('contain.text', 'Error code: synthetic-header-reference')
+        .find('button, a')
+        .should('not.exist');
+      expectRoute(approvedPath);
+      cy.get(DraftSelectors.tab('approved')).should('have.attr', 'aria-current', 'page');
+      cy.get(S.header).should('not.exist');
+      expectReadCounts(2, 0);
+      injectAxe();
+      cy.checkA11y();
+
+      cy.get(approvedAccountLink).focus();
+      pressNativeEnter();
+      waitForAccountPair();
+      expectRoute(detailsPath);
+      cy.get(S.heading).should(hasText(accountHeading));
+      cy.contains('main [role="alert"]', 'There was a problem').should('not.exist');
+      expectReadCounts(3, 1);
+    });
+
     const recoverableProblems = [
       {
         name: 'the automatic retry is exhausted',
@@ -517,7 +759,7 @@ describe('Respondent account details', () => {
     ];
 
     recoverableProblems.forEach(({ name, response, failures, title, detail }) => {
-      it('AC4, AC5. should recover At a glance independently after ' + name, { tags: buildTags() }, () => {
+      it('AC4, AC5. should show an error and recover on tab re-entry after ' + name, { tags: buildTags() }, () => {
         let attempts = 0;
         interceptAccountRead('header-summary', ok(header, initialVersion));
         interceptAccountRead('at-a-glance', (request) =>
@@ -531,17 +773,18 @@ describe('Respondent account details', () => {
         }
         cy.get(S.error('summary')).find('[role="alert"]').should('contain.text', title);
         cy.get(S.error('summary')).should('contain.text', detail);
+        cy.get(S.error('summary')).find('button, a').should('not.exist');
         cy.get(S.heading).should(hasText(accountHeading));
         expectReadCounts(1, failures);
         injectAxe();
         cy.checkA11y();
 
-        cy.get(S.retry('summary')).should('have.attr', 'aria-label', 'Retry at a glance').focus().should('be.focused');
-        pressNativeEnter();
+        cy.get(S.tab('respondent')).click();
+        cy.get(S.tab('respondent')).should('have.attr', 'aria-current', 'page');
+        cy.get(S.tab('at-a-glance')).click();
         cy.wait('@accountSummary').its('response.statusCode').should('equal', 200);
         cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);
         cy.get(S.error('summary')).should('not.exist');
-        cy.focused().should('match', S.heading);
         expectReadCounts(1, failures + 1);
       });
     });
@@ -556,8 +799,34 @@ describe('Respondent account details', () => {
       cy.get('main h1').should(hasText(permissionDeniedHeading));
       cy.get(S.header).should('not.exist');
       cy.get('@accountSummary.all').should('have.length', 1);
+      cy.get(S.deniedGoBack).should('not.exist');
       injectAxe();
       cy.checkA11y();
+    });
+
+    it('AC3. should return to Approved from a denied Respondent account', { tags: buildTags() }, () => {
+      interceptApprovedDashboard();
+      interceptAccountRead('header-summary', ok(header, initialVersion));
+      interceptAccountRead('at-a-glance', deniedProblemResponse);
+      setupRespondentOverview(approvedPath);
+
+      cy.get(DraftSelectors.row(publishedRespondent.draft_casefile_id))
+        .find(DraftSelectors.column('respondentAccount'))
+        .find('a')
+        .click();
+      cy.wait('@accountSummary').its('response.statusCode').should('equal', 403);
+      expectRoute(permissionDeniedPath);
+      cy.get('main h1').should(hasText(permissionDeniedHeading));
+      cy.get(S.deniedGoBack).should('have.attr', 'href', approvedPath).and(hasText('Go back')).and('be.visible');
+      injectAxe();
+      cy.checkA11y();
+      cy.screenshot('respondent-denial-go-back', { capture: 'viewport' });
+      cy.get(S.deniedGoBack).click();
+
+      expectRoute(approvedPath);
+      cy.get(DraftSelectors.tab('approved')).should('have.attr', 'aria-current', 'page');
+      cy.get(DraftSelectors.row(publishedRespondent.draft_casefile_id)).should('be.visible');
+      expectReadCounts(1, 1);
     });
 
     it(
@@ -605,7 +874,8 @@ describe('Respondent account details', () => {
       () => {
         interceptMatchingPair();
         setupRespondentOverview(authorityPath);
-        waitForAccountPair();
+        cy.wait('@accountHeader');
+        expectReadCounts(1, 0);
 
         cy.get(S.addNote).click();
         expectRoute(accountPath + '/note/add');
@@ -619,7 +889,8 @@ describe('Respondent account details', () => {
         expectRoute(authorityPath);
         cy.get(S.panel('authority')).should('exist');
         cy.focused().should('match', S.heading);
-        waitForAccountPair();
+        cy.wait('@accountHeader');
+        expectReadCounts(2, 0);
         cy.get(S.heading).should(hasText(accountHeading)).and('be.focused');
       },
     );
@@ -630,7 +901,7 @@ describe('Respondent account details', () => {
       () => {
         interceptMatchingPair();
         setupRespondentOverview(authorityPath);
-        waitForAccountPair();
+        cy.wait('@accountHeader');
 
         cy.get(S.moreActions).focus().should('be.focused').and('have.attr', 'aria-expanded', 'false');
         pressNativeEnter();

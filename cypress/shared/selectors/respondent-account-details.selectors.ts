@@ -4,9 +4,8 @@ export const RespondentAccountDetailsSelectors = {
   header: '#respondent-account-header',
   heading: '#respondent-account-heading',
   accountNumber: '#respondent-account-number',
-  loading: '#respondent-account-loading output[role="status"]',
+  readStatus: '#respondent-account-read-status',
   error: (read: 'header' | 'summary') => '#respondent-account-read-error-' + read,
-  retry: (read: 'header' | 'summary') => '#respondent-account-retry-' + read,
   warning: '#respondent-account-freshness-warning',
   refresh: '#respondent-account-refresh',
   confirmation: '#respondent-account-freshness-confirmation',
@@ -21,4 +20,5 @@ export const RespondentAccountDetailsSelectors = {
   changeCaseType: '#respondent-account-change-case-type',
   changeComment: '#respondent-account-change-comment',
   cancel: '#respondent-account-placeholder-cancel',
+  deniedGoBack: '#respondent-account-denied-go-back',
 } as const;

@@ -1,14 +1,4 @@
 <div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
-  <app-respondent-account-header
-    [header]="loadedHeader()"
-    [showActions]="showActions()"
-    [actionInfo]="actionInfo()"
-    [freshness]="state.freshness()"
-    [loading]="loading()"
-    (refresh)="refreshAccount()"
-    (dismissConfirmation)="dismissFreshness()"
-  />
-
   <ng-template #readError let-error let-read="read" let-label="label">
     @if (error) {
       @let errorCode = error.operationId ? 'Error code: ' + error.operationId : '';
@@ -26,28 +16,22 @@
               <p class="govuk-body-s govuk-dark-grey-text-colour govuk-!-margin-top-1">{{ errorCode }}</p>
             </opal-lib-moj-alert-content-text>
           }
-          <button
-            type="button"
-            class="govuk-button govuk-button--secondary"
-            [id]="'respondent-account-retry-' + read"
-            [attr.aria-label]="'Retry ' + label"
-            (click)="retryRead(read)"
-          >
-            Retry
-          </button>
         </opal-lib-moj-alert-content>
       </opal-lib-moj-alert>
     }
   </ng-template>
   <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="headerError()" />
   <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="summaryError()" />
-  <opal-lib-custom-deferred-live-region-announcement
-    id="respondent-account-loading"
-    [message]="loading() ? 'Loading account details' : ''"
+
+  <app-respondent-account-header
+    [header]="loadedHeader()"
+    [showActions]="showActions()"
+    [actionInfo]="actionInfo()"
+    [freshness]="state.freshness()"
+    [refreshUnavailable]="loading()"
+    (refresh)="refreshAccount()"
+    (dismissConfirmation)="dismissFreshness()"
   />
-  @if (loading()) {
-    <p class="govuk-body" aria-hidden="true">Loading account details</p>
-  }
   <opal-lib-moj-sub-navigation subNavId="respondent-account-tabs">
     @for (item of tabs; track item.key) {
       <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="tab() === item.key">
@@ -62,6 +46,15 @@
       </li>
     }
   </opal-lib-moj-sub-navigation>
+  <output
+    id="respondent-account-read-status"
+    aria-live="polite"
+    aria-atomic="true"
+    class="govuk-!-display-block"
+    [class.govuk-body]="readStatus() !== ''"
+  >
+    {{ readStatus() }}
+  </output>
   <div [id]="'respondent-account-panel-' + tab()">
     @if (tab() === 'at-a-glance') {
       @if (loadedSummary(); as summary) {

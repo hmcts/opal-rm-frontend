@@ -18,14 +18,21 @@ When('its checker attempts the protected review route', () => checker.attemptPro
 When('its checker submits stale {string} after a competing rejection', (decision: string) => checker.compete(decision));
 Then('the case leaves To review and confirms approval', () => checker.assertDecision('approve'));
 Then('the case leaves To review and confirms rejection to its inputter', () => checker.assertDecision('reject'));
-Then('actual publication supplies every generated account number on its inputter dashboard', () =>
-  checker.assertPublication(),
+Then('actual publication supplies every generated account number with a Respondent account link', () =>
+  checker.assertPublication('link'),
+);
+Then('actual publication supplies every generated account number with a plain-text Respondent account number', () =>
+  checker.assertPublication('plain text'),
 );
 Then('linked rejection validation prevents every change to the saved case', () => checker.assertValidation());
 Then('checker protection exposes no decision and leaves the saved case unchanged', () => checker.assertProtected());
 Then('the safe conflict preserves the competing checker decision', () => checker.assertConflict());
-Then('the live checker {string} journey is accessible with its business outcome verified', (kind: string) =>
-  checker.accessible(kind),
+Then('the live checker {string} journey is accessible with its business outcome verified', (kind: string) => {
+  if (kind === 'publication') checker.accessiblePublication('link');
+  else checker.accessible(kind);
+});
+Then('the live checker publication journey with a plain-text Respondent account number is accessible', () =>
+  checker.accessiblePublication('plain text'),
 );
 
 const checkerWindow = new CheckerDashboardWindowFlow();

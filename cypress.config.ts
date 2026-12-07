@@ -230,15 +230,11 @@ export default defineConfig({
   experimentalModifyObstructiveThirdPartyCode: true,
   chromeWebSecurity: false,
 
-  expose: {
-    RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED: process.env.CYPRESS_RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED ?? false,
-  },
-
   env: {
     CYPRESS_TEST_EMAIL: process.env.OPAL_TEST_USER_EMAIL,
     CYPRESS_TEST_PASSWORD: process.env.OPAL_TEST_USER_PASSWORD,
     TEST_MODE: process.env.TEST_MODE || 'OPAL',
-    TAGS: process.env.TAGS || 'not @skip and not @R1CRmCreateCaseFilesOff',
+    TAGS: process.env.TAGS || 'not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff',
     omitFiltered: true,
     filterSpecs: true,
   },

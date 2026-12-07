@@ -243,43 +243,39 @@ describe('PO-10625 published account traversal support', () => {
             scans.push(state.page);
           });
         });
-        new InputterCasefileMonitoringActions().expectAccounts(owned, true, scanning);
+        new InputterCasefileMonitoringActions().expectAccounts(owned, 'pending', scanning);
         cy.then(() => {
           expect(scans).to.deep.equal(scanning ? [2, 1, 1, 2, 3] : []);
           expect(state.page).to.equal(3);
         });
       },
     );
-    it(
-      `AC1. should search every account page with strict scanning boolean ${scanning}`,
-      { tags: buildTags(), expose: { RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED: false } },
-      () => {
-        const state = controlledAccountTable();
-        const scans: number[] = [];
-        cy.stub(accessibilityActions, 'checkAccessibilityOnly').callsFake(() => {
-          cy.then(() => {
-            scans.push(state.page);
-          });
-        });
-        new InputterCasefileMonitoringActions().expectAccounts(owned, false, scanning);
+    it(`AC1. should search every account page with strict scanning boolean ${scanning}`, { tags: buildTags() }, () => {
+      const state = controlledAccountTable();
+      const scans: number[] = [];
+      cy.stub(accessibilityActions, 'checkAccessibilityOnly').callsFake(() => {
         cy.then(() => {
-          expect(scans).to.deep.equal(scanning ? [2, 1, 2] : []);
-          expect(state.page).to.equal(2);
+          scans.push(state.page);
         });
-      },
-    );
+      });
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'plain text', scanning);
+      cy.then(() => {
+        expect(scans).to.deep.equal(scanning ? [2, 1, 2] : []);
+        expect(state.page).to.equal(2);
+      });
+    });
   }
   it(
     'AC1. should accept the exact Respondent link for the enabled Account Details release',
-    { tags: buildTags(), expose: { RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED: 'true' } },
+    { tags: buildTags() },
     () => {
       controlledAccountTable({ respondentHref: '/cases/account/respondent/101/details' });
-      new InputterCasefileMonitoringActions().expectAccounts(owned, false);
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'link');
     },
   );
   it(
     'AC1. should reject a missing Respondent link for the enabled Account Details release',
-    { tags: buildTags(), expose: { RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED: true }, defaultCommandTimeout: 100 },
+    { tags: buildTags(), defaultCommandTimeout: 100 },
     () => {
       controlledAccountTable();
       expectedFailure = true;
@@ -288,59 +284,56 @@ describe('PO-10625 published account traversal support', () => {
         observedFailure = true;
         return false;
       });
-      new InputterCasefileMonitoringActions().expectAccounts(owned, false);
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'link');
     },
   );
   it(
-    'AC1. should reject an invalid Account Details release expectation',
-    { tags: buildTags(), expose: { RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED: 'enabled' } },
+    'AC1. should reject a Respondent link pointing to a different saved account',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
     () => {
-      expect(() => new InputterCasefileMonitoringActions().expectAccounts(owned, false)).to.throw(
-        'CYPRESS_RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED must be true or false',
-      );
-    },
-  );
-  for (const fault of ['missingCreditor', 'linkedNumber'] as const) {
-    it(
-      `AC1. should reject publication dashboard ${fault}`,
-      { tags: buildTags(), expose: { RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED: 'false' }, defaultCommandTimeout: 100 },
-      () => {
-        controlledAccountTable(
-          fault === 'missingCreditor'
-            ? { missingCreditor: true }
-            : { respondentHref: '/cases/account/respondent/101/details' },
-        );
-        expectedFailure = true;
-        cy.once('fail', (error) => {
-          const message = fault === 'missingCreditor' ? 'all saved creditors in sequence' : 'not to exist';
-          if (!error.message.includes(message)) throw error;
-          observedFailure = true;
-          return false;
-        });
-        new InputterCasefileMonitoringActions().expectAccounts(owned, false);
-      },
-    );
-  }
-  it(
-    'AC1. should stop account traversal when a strict scan rejects a visited page',
-    { tags: buildTags(), expose: { RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED: false } },
-    () => {
-      const state = controlledAccountTable();
+      controlledAccountTable({ respondentHref: '/cases/account/respondent/201/details' });
       expectedFailure = true;
       cy.once('fail', (error) => {
-        if (!error.message.includes('Controlled checker strict scan failed')) throw error;
-        expect(state.page).to.equal(2);
+        if (!error.message.includes('/cases/account/respondent/101/details')) throw error;
         observedFailure = true;
         return false;
       });
-      cy.stub(accessibilityActions, 'checkAccessibilityOnly').callsFake(() => {
-        cy.then(() => {
-          throw new Error('Controlled checker strict scan failed');
-        });
-      });
-      new InputterCasefileMonitoringActions().expectAccounts(owned, false, true);
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'link');
     },
   );
+  for (const fault of ['missingCreditor', 'linkedNumber'] as const) {
+    it(`AC1. should reject publication dashboard ${fault}`, { tags: buildTags(), defaultCommandTimeout: 100 }, () => {
+      controlledAccountTable(
+        fault === 'missingCreditor'
+          ? { missingCreditor: true }
+          : { respondentHref: '/cases/account/respondent/101/details' },
+      );
+      expectedFailure = true;
+      cy.once('fail', (error) => {
+        const message = fault === 'missingCreditor' ? 'all saved creditors in sequence' : 'not to exist';
+        if (!error.message.includes(message)) throw error;
+        observedFailure = true;
+        return false;
+      });
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'plain text');
+    });
+  }
+  it('AC1. should stop account traversal when a strict scan rejects a visited page', { tags: buildTags() }, () => {
+    const state = controlledAccountTable();
+    expectedFailure = true;
+    cy.once('fail', (error) => {
+      if (!error.message.includes('Controlled checker strict scan failed')) throw error;
+      expect(state.page).to.equal(2);
+      observedFailure = true;
+      return false;
+    });
+    cy.stub(accessibilityActions, 'checkAccessibilityOnly').callsFake(() => {
+      cy.then(() => {
+        throw new Error('Controlled checker strict scan failed');
+      });
+    });
+    new InputterCasefileMonitoringActions().expectAccounts(owned, 'plain text', true);
+  });
 });
 
 describe('PO-10625 checker lifecycle and accessible validation dispatch support', () => {

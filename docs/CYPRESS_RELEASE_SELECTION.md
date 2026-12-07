@@ -18,9 +18,9 @@ a dashboard assertion and verify Access Denied. Tagged CNP and nightly runs skip
 - `@R1CRmCreateCaseFiles` identifies scenarios requiring the flag to be enabled, including existing create-casefile
   functional and accessibility features.
 - `@R1CRmCreateCaseFilesOff` identifies scenarios requiring the flag to be disabled.
-- Default Cypress, CNP and nightly selections exclude `@skip` and `@R1CRmCreateCaseFilesOff`. The default functional
-  suite therefore requires the release to be enabled. Explicit tag selections override this default; tagged pipeline
-  runs retain the existing behaviour of skipping smoke tests.
+- Default Cypress, CNP and nightly selections exclude `@skip`, `@R1CRmCreateCaseFilesOff` and
+  `@R1CRmAccountDetailsOff`. The default functional suite expects Create Case Files and Account Details to be
+  enabled. Explicit tag selections override this default and tagged pipeline runs skip smoke tests.
 
 Run the matching suite against an environment already configured for that flag state:
 
@@ -38,22 +38,31 @@ They do not change LaunchDarkly or application configuration. For local override
 `FEATURE_FLAGS_OVERRIDE=true` and `RELEASE_1C_RM_CREATE_CASE_FILES_ENABLED=true` or `false`. For deployed runs, configure
 LaunchDarkly separately. Do not run enabled and disabled functional selections against the same unchanged flag state.
 
-CNP supports the existing `run_tag:@R1CRmCreateCaseFiles` and `run_tag:@R1CRmCreateCaseFilesOff` labels. Nightly supports
-the equivalent `TAGS` parameter. No new release selector or automatic flag mutation is introduced.
+CNP accepts the `run_tag:` selector and Nightly accepts the equivalent `TAGS` parameter. Select
+`@R1CRmCreateCaseFiles and not @R1CRmAccountDetailsOff` for the enabled suite or `@R1CRmCreateCaseFilesOff` for the
+disabled suite.
 
 A Cucumber dry run proves scenario selection and step binding only; it is not evidence of a completed browser
 journey or deployed authentication.
 
 ## Respondent account links in Approved
 
-The live checker publication and inputter monitoring suites use an independent runner expectation for the
-Respondent link, including their accessibility scenarios. The runner defaults to expecting plain text, which
-matches the committed default for `release-1c-rm-account-details`. When the target environment enables Account
-Details, set `CYPRESS_RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED=true` on the existing Cypress command and require the
-link to the account ID from the persisted snapshot. `false` explicitly expects plain text. Applicant and Minor
-Creditor numbers remain plain text in both cases.
+The checker publication and inputter monitoring suites have separate functional and accessibility scenarios
+for the `release-1c-rm-account-details` flag.
 
-Configure the application separately. For a local override, start it with `FEATURE_FLAGS_OVERRIDE=true`,
-`RELEASE_1C_RM_CREATE_CASE_FILES_ENABLED=true` and `RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED=true` before running
-the enabled expectation. For deployed runs, verify the LaunchDarkly variation for the anonymous test contexts
-before choosing the expectation. The Cypress setting only supplies the expected outcome to the assertions.
+- `@R1CRmAccountDetails` checks that the Respondent link points to the exact account ID from the persisted snapshot.
+- `@R1CRmAccountDetailsOff` checks that the saved Respondent account number is shown as plain text.
+
+Both selections require Create Case Files to be enabled. They check all saved account numbers and require Applicant
+and Minor Creditor numbers to be plain text. Select the tag matching the deployed LaunchDarkly variation using
+CNP `run_tag:`, Nightly `TAGS`, or both local `TAGS` and `CYPRESS_TAGS`:
+
+```bash
+TAGS='@R1CRmAccountDetailsOff and not @skip' \
+CYPRESS_TAGS='@R1CRmAccountDetailsOff and not @skip' \
+corepack yarn test:functional:serial
+```
+
+For a local application override, set `FEATURE_FLAGS_OVERRIDE=true` and
+`RELEASE_1C_RM_CREATE_CASE_FILES_ENABLED=true`, then set `RELEASE_1C_RM_ACCOUNT_DETAILS_ENABLED` to `true` for the
+link scenarios or `false` for the plain-text scenarios.

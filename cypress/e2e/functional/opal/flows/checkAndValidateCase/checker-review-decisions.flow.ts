@@ -1,4 +1,5 @@
 import { CheckerReviewActions } from '../../actions/checkAndValidateCase/checker-review-decisions.actions';
+import type { RespondentAccountDisplay } from '../../actions/checkAndValidateCase/inputter-monitoring-publication';
 
 /** Composes checker journeys; each Given replaces all scenario state. */
 export class CheckerReviewFlow {
@@ -25,9 +26,11 @@ export class CheckerReviewFlow {
     this.actions.assertDecision(decision);
   }
 
-  /** Requires real publication and every number. */
-  public assertPublication(): void {
-    this.actions.assertPublication();
+  /** Requires real publication and every number.
+   * @param respondentDisplay Expected presentation of the Respondent account number.
+   */
+  public assertPublication(respondentDisplay: RespondentAccountDisplay): void {
+    this.actions.assertPublication(respondentDisplay);
   }
 
   /** Submits a truly blank rejection reason. */
@@ -73,5 +76,13 @@ export class CheckerReviewFlow {
   public accessible(kind: string): void {
     this.actions = new CheckerReviewActions();
     this.actions.accessible(kind);
+  }
+
+  /** Runs a fresh publication accessibility journey.
+   * @param respondentDisplay Expected presentation of the published Respondent account number.
+   */
+  public accessiblePublication(respondentDisplay: RespondentAccountDisplay): void {
+    this.actions = new CheckerReviewActions();
+    this.actions.accessiblePublication(respondentDisplay);
   }
 }

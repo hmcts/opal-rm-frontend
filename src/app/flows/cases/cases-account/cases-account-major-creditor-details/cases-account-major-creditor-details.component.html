@@ -1,15 +1,15 @@
 @if (!state.unavailable()) {
   <div class="govuk-grid-column-full">
-    <app-major-creditor-account-header [header]="leaving() || opening() ? undefined : header()" />
+    <app-major-creditor-account-header [header]="routeReads.leaving() || routeReads.opening() ? undefined : header()" />
 
     <opal-lib-custom-deferred-live-region-announcement
       id="major-creditor-account-loading"
-      [message]="!leaving() && (opening() || state.busy()) ? 'Loading account details' : ''"
+      [message]="!routeReads.leaving() && (routeReads.opening() || state.busy()) ? 'Loading account details' : ''"
     />
-    @if (!leaving() && (opening() || state.busy())) {
+    @if (!routeReads.leaving() && (routeReads.opening() || state.busy())) {
       <p class="govuk-body" aria-hidden="true">Loading account details</p>
     }
-    @if (!leaving() && !opening()) {
+    @if (!routeReads.leaving() && !routeReads.opening()) {
       <app-account-details-freshness
         idPrefix="major-creditor-account"
         [warning]="state.warning()"

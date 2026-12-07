@@ -26,11 +26,14 @@ Given('my live monitoring scenario owns a published casefile with two minor cred
   flow.prepareStatus('PUBLISHED'),
 );
 When('I inspect its Approved row', () => flow.inspectApproved());
-Then('all generated respondent applicant and minor creditor numbers match the saved snapshot', () =>
-  flow.expectAccounts(false),
+Then('the Approved account numbers match the saved snapshot with a Respondent account link', () =>
+  flow.expectAccounts('link'),
+);
+Then('the Approved account numbers match the saved snapshot with a plain-text Respondent account number', () =>
+  flow.expectAccounts('plain text'),
 );
 Given('my live monitoring scenario owns a verified pending casefile', () => flow.prepareStatus('PUBLISHING_PENDING'));
-Then('the pending casefile does not appear in Approved', () => flow.expectAccounts(true));
+Then('the pending casefile does not appear in Approved', () => flow.expectAccounts('pending'));
 Given('live authorised monitoring entry succeeds and my provisioned denied user lacks permission 21', () =>
   flow.prepareDenied(),
 );

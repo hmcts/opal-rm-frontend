@@ -47,9 +47,15 @@ describe('Applicant account response validation', () => {
     ).toBe(true);
   });
 
+  it.each([true, false, null])('accepts the linked Respondent restriction flag %s', (restricted) => {
+    const respondent = { ...summary.respondent, restricted };
+    expect(isApplicantAccountAtAGlance({ ...summary, respondent }, id)).toBe(true);
+  });
+
   it.each([
     { applicant: null },
     { respondent: [] },
+    { respondent: { ...summary.respondent, restricted: 'false' } },
     { applicant: { ...summary.applicant, address: 'Synthetic address' } },
   ])('rejects an invalid overview response %#', (overrides) => {
     expect(isApplicantAccountAtAGlance({ ...summary, ...overrides }, id)).toBe(false);

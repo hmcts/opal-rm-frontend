@@ -69,6 +69,13 @@
       class="govuk-section-break govuk-section-break--m govuk-blue-background-colour govuk-!-padding-top-1 govuk-!-margin-bottom-3 govuk-!-margin-top-0"
       aria-hidden="true"
     />
+    @if (overview.respondent.restricted) {
+      <p class="govuk-body-s govuk-!-margin-bottom-2">
+        <opal-lib-moj-badge badgeId="applicant-account-respondent-restriction" badgeClasses="moj-badge--red">
+          RESTRICTED
+        </opal-lib-moj-badge>
+      </p>
+    }
     <dl class="govuk-body-s govuk-!-margin-top-0 govuk-!-margin-bottom-0 govuk-!-text-break-word">
       <div class="govuk-!-margin-bottom-2">
         <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Respondent account</dt>

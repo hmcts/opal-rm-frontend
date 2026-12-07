@@ -88,6 +88,8 @@ describe('Applicant account overview', () => {
       cy.get('h1').should('contain.text', 'Ms Synthetic EXAMPLE');
       cy.get('#primaryNavigation').should('be.visible');
       cy.contains('29 February 2000').should('contain.text', 'Age 24');
+      cy.get('#applicant-account-restriction').should('contain.text', 'RESTRICTED');
+      cy.get('#applicant-account-respondent-restriction').should('not.exist');
       cy.contains('1 Example Road');
       cy.contains('United Kingdom');
       cy.get('#applicant-account-payout').should('contain.text', '£0.00');
@@ -106,6 +108,20 @@ describe('Applicant account overview', () => {
       cy.screenshot('applicant-overview-reflow');
     },
   );
+
+  it('shows a restricted linked Respondent independently of the Applicant', { tags: buildTags() }, () => {
+    interceptReads(header, {
+      ...summary,
+      applicant: { ...summary.applicant, restricted: false },
+      respondent: { ...summary.respondent, restricted: true },
+    });
+    setupApplicantOverview();
+    cy.get('section[aria-labelledby="applicant-linked-respondent-heading"]')
+      .find('#applicant-account-respondent-restriction')
+      .should('be.visible')
+      .and('contain.text', 'RESTRICTED');
+    cy.get('#applicant-account-restriction').should('not.exist');
+  });
 
   it('AC1, AC3. shows an Applicant account number as text for a draft-only user', { tags: buildTags() }, () => {
     interceptApproved();

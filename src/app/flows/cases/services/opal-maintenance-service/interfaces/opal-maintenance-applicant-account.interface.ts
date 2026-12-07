@@ -34,6 +34,7 @@ export interface ApplicantAccountAtAGlance {
     } | null;
   };
   respondent: {
+    restricted?: boolean | null;
     accountNumber: string;
     name: ApplicantAccountName;
   };

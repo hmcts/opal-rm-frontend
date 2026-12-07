@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
+  isActive,
   NavigationStart,
   NavigationEnd,
   NavigationCancel,
@@ -132,12 +133,12 @@ export class CasesAccountApplicantDetailsComponent {
           // Fragment changes select a tab in this page. Keep its focused link mounted.
           this.leaving.set(
             starting &&
-              !this.router.isActive(event.url, {
+              !isActive(event.url, this.router, {
                 paths: 'exact',
                 queryParams: 'exact',
                 matrixParams: 'exact',
                 fragment: 'ignored',
-              }),
+              })(),
           );
           if (starting) {
             this.state.cancelPendingReads();

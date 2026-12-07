@@ -82,6 +82,7 @@ export function isApplicantAccountAtAGlance(value: unknown, id: number): value i
       (typeof dob === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dob) && DateTime.fromISO(dob, { zone: 'utc' }).isValid)) &&
     (age == null || age === 0 || positiveId(age)) &&
     (applicant['restricted'] == null || typeof applicant['restricted'] === 'boolean') &&
+    (linked['restricted'] == null || typeof linked['restricted'] === 'boolean') &&
     text(linked['accountNumber']) &&
     name(linked['name'], 'individual')
   );

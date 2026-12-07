@@ -169,12 +169,12 @@ function publishedSnapshot() {
 }
 
 function controlledAccountTable(
-  options: { missingCreditor?: boolean; linkedNumber?: boolean; pending?: boolean } = {},
+  options: { missingCreditor?: boolean; respondentHref?: string; pending?: boolean } = {},
 ) {
   const state = { page: 3 };
   cy.document().then((document) => {
     const render = () => {
-      const respondent = options.linkedNumber ? '<a href="#number">RESP-101</a>' : 'RESP-101';
+      const respondent = options.respondentHref ? `<a href="${options.respondentHref}">RESP-101</a>` : 'RESP-101';
       const minors = options.missingCreditor ? '<li>MINOR-1</li>' : '<li>MINOR-1</li><li>MINOR-2</li>';
       const row =
         state.page === 2 && !options.pending
@@ -243,7 +243,7 @@ describe('PO-10625 published account traversal support', () => {
             scans.push(state.page);
           });
         });
-        new InputterCasefileMonitoringActions().expectAccounts(owned, true, scanning);
+        new InputterCasefileMonitoringActions().expectAccounts(owned, 'pending', scanning);
         cy.then(() => {
           expect(scans).to.deep.equal(scanning ? [2, 1, 1, 2, 3] : []);
           expect(state.page).to.equal(3);
@@ -258,16 +258,56 @@ describe('PO-10625 published account traversal support', () => {
           scans.push(state.page);
         });
       });
-      new InputterCasefileMonitoringActions().expectAccounts(owned, false, scanning);
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'plain text', scanning);
       cy.then(() => {
         expect(scans).to.deep.equal(scanning ? [2, 1, 2] : []);
         expect(state.page).to.equal(2);
       });
     });
   }
+  it(
+    'AC1. should accept the exact Respondent link for the enabled Account Details release',
+    { tags: buildTags() },
+    () => {
+      controlledAccountTable({ respondentHref: '/cases/account/respondent/101/details' });
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'link');
+    },
+  );
+  it(
+    'AC1. should reject a missing Respondent link for the enabled Account Details release',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
+    () => {
+      controlledAccountTable();
+      expectedFailure = true;
+      cy.once('fail', (error) => {
+        if (!error.message.includes('find element: `a`')) throw error;
+        observedFailure = true;
+        return false;
+      });
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'link');
+    },
+  );
+  it(
+    'AC1. should reject a Respondent link pointing to a different saved account',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
+    () => {
+      controlledAccountTable({ respondentHref: '/cases/account/respondent/201/details' });
+      expectedFailure = true;
+      cy.once('fail', (error) => {
+        if (!error.message.includes('/cases/account/respondent/101/details')) throw error;
+        observedFailure = true;
+        return false;
+      });
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'link');
+    },
+  );
   for (const fault of ['missingCreditor', 'linkedNumber'] as const) {
     it(`AC1. should reject publication dashboard ${fault}`, { tags: buildTags(), defaultCommandTimeout: 100 }, () => {
-      controlledAccountTable({ [fault]: true });
+      controlledAccountTable(
+        fault === 'missingCreditor'
+          ? { missingCreditor: true }
+          : { respondentHref: '/cases/account/respondent/101/details' },
+      );
       expectedFailure = true;
       cy.once('fail', (error) => {
         const message = fault === 'missingCreditor' ? 'all saved creditors in sequence' : 'not to exist';
@@ -275,7 +315,7 @@ describe('PO-10625 published account traversal support', () => {
         observedFailure = true;
         return false;
       });
-      new InputterCasefileMonitoringActions().expectAccounts(owned, false);
+      new InputterCasefileMonitoringActions().expectAccounts(owned, 'plain text');
     });
   }
   it('AC1. should stop account traversal when a strict scan rejects a visited page', { tags: buildTags() }, () => {
@@ -292,7 +332,7 @@ describe('PO-10625 published account traversal support', () => {
         throw new Error('Controlled checker strict scan failed');
       });
     });
-    new InputterCasefileMonitoringActions().expectAccounts(owned, false, true);
+    new InputterCasefileMonitoringActions().expectAccounts(owned, 'plain text', true);
   });
 });
 

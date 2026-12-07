@@ -230,7 +230,7 @@ and `@retries(0)`. There are no pending/skip tags. Each scenario constructs fres
 | AC1 | Own SUBMITTED, REJECTED, PUBLISHED and DELETED records appear only in their matching tabs. Four date-window examples consult at actual persisted lifecycle D+7 and D+8; only Approved/Deleted use inclusive calendar filters. In review/Rejected omit both dates. |
 | AC2 | Empty/populated View all rejected entry remains controlled coverage; its live third-inputter acceptance is unverified (see ledger). |
 | AC3 | Controlled collection, actor and traversal checks remain; live third-inputter amendment entry and consultation restoration are unverified. The original own/other-row acceptance mismatch also remains (see ledger). |
-| AC4 | Actual PUBLISHED detail supplies positive IDs and all respondent/applicant/two minor-creditor numbers, rendered in creditor sequence as exact read-only text. Pending exclusion remains controlled coverage; backend stable-pending duration is unverified. |
+| AC4 | Actual PUBLISHED detail supplies positive IDs and all respondent/applicant/two minor-creditor numbers, rendered in creditor sequence with the expected Respondent link state. Pending exclusion remains controlled coverage; backend stable-pending duration is unverified. |
 | AC5 | Successful authorised entry precedes an existing ACTIVE denied user's direct dashboard attempt; no counts, rows, collection GETs or writes are exposed. |
 | AC6 | Three live scenarios retain strict Axe checks: populated tabs, published multi-account row and actual denied destination. Empty tabs use mounted controlled coverage. Native keyboard/focus checks remain on those journeys; third-inputter sorting/paging/amendment/return accessibility remains controlled coverage. |
 
@@ -331,11 +331,11 @@ steps or fixture creation:
 
 ```bash
 TEST_URL=http://localhost:5100 \
-TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @skip' \
-CYPRESS_TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @skip' \
+TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @R1CRmAccountDetailsOff and not @skip' \
+CYPRESS_TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @R1CRmAccountDetailsOff and not @skip' \
 corepack yarn test:functional:leaf --browser=chrome \
   --spec 'cypress/e2e/functional/opal/features/checkAndValidateCase/InputterCasefileMonitoring.feature,cypress/e2e/functional/opal/features/checkAndValidateCase/InputterCasefileMonitoringAccessibility.feature' \
-  --env 'dryRun=true,tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @skip'
+  --env 'dryRun=true,tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @R1CRmAccountDetailsOff and not @skip'
 ```
 
 Expected discovery inventory is **10 examples (7 functional + 3 accessibility), zero skipped/pending**, with no
@@ -343,7 +343,8 @@ undefined or ambiguous bindings. Discovery is no browser or live acceptance evid
 runtime verification, remove only `dryRun=true,` from `--env`; retain the identical tag selectors and ordinary
 configuration. This invokes real authentication, owned creation, decisions, bounded publication polling, dashboard
 navigation, strict Axe and required original-endpoint cleanup. Preserve raw outputs and failed receipts before any
-runner reset.
+runner reset. Use the [Approved Respondent release tags](../../../../../../docs/CYPRESS_RELEASE_SELECTION.md#respondent-account-links-in-approved)
+for the target release state.
 
 Controlled helper verification is separate:
 
@@ -439,7 +440,10 @@ rendered To review pages. Rejection follows the owning inputter's real rejected 
 
 Publication requires actual GET polling to **PUBLISHED**, complete respondent/applicant accounts and both minor
 creditors. Every account ID and number must exist; all four numbers must match the exact inputter Approved row,
-in persisted creditor sequence, as read-only text without links, inputs or buttons. `PUBLISHING_PENDING` is only
+in persisted creditor sequence. The Respondent number links to its saved account ID when Account Details is enabled
+and remains plain text when disabled. Set the [independent Cypress release expectation](../../../../../../docs/CYPRESS_RELEASE_SELECTION.md#respondent-account-links-in-approved)
+to match the target release state. Applicant and Minor Creditor numbers remain plain text on PO-11748. Account
+cells contain no inputs or buttons. `PUBLISHING_PENDING` is only
 a receipt state, `PUBLISHING_FAILED` and polling timeout fail full acceptance. No publication observation endpoint
 or manufactured completion is used. A stale UI decision competes with an actual API rejection bearing
 `Synthetic winning concurrent decision`, then requires one original-ETag UI attempt, HTTP 409, the shared safe
@@ -464,25 +468,26 @@ corepack yarn exec cypress run --component --browser chrome \
   --spec 'cypress/component/checkAndValidateCase/checker-review-journey-support.cy.ts,cypress/component/checkAndValidateCase/inputter-monitoring-journey-support.cy.ts'
 ```
 
-Discovery only (20 examples: 12 functional + 8 accessibility; no browser actions or live fixtures):
+Discovery runs 12 functional and 8 accessibility examples against a reachable local URL. It executes no scenario steps.
 
 ```bash
-TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625' \
-CYPRESS_TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625' \
-corepack yarn exec cypress run --browser chrome --config '{"baseUrl":null}' \
+TEST_URL=http://localhost:5100 \
+TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff' \
+CYPRESS_TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff' \
+corepack yarn exec cypress run --browser chrome \
   --spec 'cypress/e2e/functional/opal/features/checkAndValidateCase/CheckerReviewDecisions.feature,cypress/e2e/functional/opal/features/checkAndValidateCase/CheckerReviewDecisionsAccessibility.feature' \
-  --env 'dryRun=true,omitFiltered=false,tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625'
+  --env 'dryRun=true,omitFiltered=true,tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff'
 ```
 
 Live, only after external runtime/cleanup preflight and parent-coordinated reviews, using the same exact selection:
 
 ```bash
 TEST_URL=http://localhost:5100 \
-TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625' \
-CYPRESS_TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625' \
+TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff' \
+CYPRESS_TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff' \
 corepack yarn test:functional:leaf --browser=chrome \
   --spec 'cypress/e2e/functional/opal/features/checkAndValidateCase/CheckerReviewDecisions.feature,cypress/e2e/functional/opal/features/checkAndValidateCase/CheckerReviewDecisionsAccessibility.feature' \
-  --env 'tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625'
+  --env 'tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff'
 ```
 
 Controlled support establishes helper assertions and scanner dispatch. Discovery establishes inventory, metadata
@@ -520,17 +525,18 @@ corepack yarn exec cypress run --component --browser chrome \
   --spec 'cypress/component/checkAndValidateCase/checker-dashboard-window-support.cy.ts,cypress/component/checkAndValidateCase/checker-review-fixture-support.cy.ts,cypress/component/checkAndValidateCase/checker-review-journey-support.cy.ts'
 ```
 
-For discovery only, retain the existing repository hooks and explicitly disable the base URL:
+For discovery only, point Cypress at a reachable local URL.
 
 ```bash
-TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625' \
-CYPRESS_TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625' \
-corepack yarn exec cypress run --browser chrome --config '{"baseUrl":null}' \
+TEST_URL=http://localhost:5100 \
+TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff' \
+CYPRESS_TAGS='@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff' \
+corepack yarn exec cypress run --browser chrome \
   --spec 'cypress/e2e/functional/opal/features/checkAndValidateCase/CheckerReviewDecisions.feature,cypress/e2e/functional/opal/features/checkAndValidateCase/CheckerReviewDecisionsAccessibility.feature' \
-  --env 'dryRun=true,omitFiltered=false,tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625'
+  --env 'dryRun=true,omitFiltered=true,tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff'
 ```
 
-Require 13+9 discovered cases with zero undefined/ambiguous/skipped/pending bindings. Controlled helper checks and
+Require 12 functional and 8 accessibility cases with zero undefined, ambiguous, skipped or pending bindings. Controlled helper checks and
 dry discovery do not prove live AC6/AC7 acceptance. Parent review and authorised compatible-runtime execution remain
 outstanding. Specialist checks should traverse all four outcome tabs with screen reader and magnification, verify
 announcements and focus after native entry/tab/pagination changes, and confirm inclusive backend calendar timezone
@@ -544,11 +550,11 @@ Submitted records or creates no data. Functional selections are Submitted blank-
 denied permission. Accessibility selections are validation, self-review and denied
 permission. Resubmitted validation and every transition/publication/window fixture
 remain outside this selector. `@PO10625Self` tags only the two self-review examples and is a subset of the six.
-All 20 retained examples remain enabled with their existing names, order, native example indices, business steps and runtime assertions.
+The default selection retains all 20 existing scenario names. The three publication cases require Account Details to be enabled.
 
 | Selection                       | Exact tag expression                                                                            | Expanded examples                    |
 | ------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Full inventory                  | `@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625`                                                | 20 (12 functional + 8 accessibility) |
+| Default release inventory       | `@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and not @R1CRmAccountDetailsOff`                 | 20 (12 functional + 8 accessibility) |
 | Submitted-only compatible setup | `@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and @PO10625SubmittedOnly`                      | 6 (3 + 3)                            |
 | Self-review diagnosis           | `@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and @PO10625Self`                               | 2 (1 + 1)                            |
 | Submitted-only excluding self   | `@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10625 and @PO10625SubmittedOnly and not @PO10625Self` | 4 (2 + 2)                            |

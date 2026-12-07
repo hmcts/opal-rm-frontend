@@ -19,7 +19,7 @@ import { CasefilePermissionPreflightActions } from '../createDraftCasefile/casef
 import { assertUnchangedDraft, decodeDraftSnapshot, readDraftSnapshot } from './draft-casefile-evidence.actions';
 import { requireMembership } from './draft-casefile-fixture.actions';
 import { monitoringCalendar } from './inputter-monitoring-date';
-import { assertMonitoringAccounts } from './inputter-monitoring-publication';
+import { assertMonitoringAccounts, type RespondentAccountDisplay } from './inputter-monitoring-publication';
 import type { IOwnedDraftCasefile } from './interfaces/draft-casefile-owned.interface';
 import type { IDraftCasefileSnapshot } from './interfaces/draft-casefile-snapshot.interface';
 
@@ -503,14 +503,18 @@ export class InputterCasefileMonitoringActions {
 
   /** Matches every generated account to an independent persisted snapshot.
    * @param owned Exact published or stable-pending fixture.
-   * @param pending Expected pending state.
+   * @param expected Expected Respondent presentation or exclusion of pending publication.
    * @param scanStates Whether every visited account-search page requires a strict accessibility scan.
    */
-  public expectAccounts(owned: IOwnedDraftCasefile, pending: boolean, scanStates = false): void {
+  public expectAccounts(
+    owned: IOwnedDraftCasefile,
+    expected: RespondentAccountDisplay | 'pending',
+    scanStates = false,
+  ): void {
     this.firstPage(scanStates);
-    if (pending) this.expectRows([], [owned], scanStates);
+    if (expected === 'pending') this.expectRows([], [owned], scanStates);
     else this.findRow(owned.id, scanStates);
-    readDraftSnapshot(owned.id).then((snapshot) => assertMonitoringAccounts(snapshot, pending));
+    readDraftSnapshot(owned.id).then((snapshot) => assertMonitoringAccounts(snapshot, expected));
     this.expectNoWrites();
   }
 

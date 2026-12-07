@@ -643,7 +643,7 @@ and verify that the actual deployed build contains the merged implementation. A 
 still required; production must remain disabled.
 
 The normal CNP selection uses `cypress/e2e/functional/opal/**/*.feature` and
-`not @skip and not @R1CRmCreateCaseFilesOff`, so it includes the PO-10273 live scenario and its shared cleanup hook.
+`not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff`, so it includes the PO-10273 live scenario and its shared cleanup hook.
 `run_tag:` and `test_*` labels can narrow selection; inspect them before treating a green run as evidence. Backend
 Gradle CI does not execute Cypress. Confirm the scenario in the frontend functional report, along with authenticated
 permission 21, reference-data lookups and the enabled create-casefile release in the actual target environment.
@@ -762,7 +762,7 @@ scans. The live scenario received HTTP 201 and its authenticated cleanup complet
 was empty afterwards, and a read-only database query confirmed draft 15 was absent and no draft casefiles remained.
 
 ```bash
-TEST_URL=http://localhost:5000 TAGS='not @skip and not @R1CRmCreateCaseFilesOff' CYPRESS_TAGS='not @skip and not @R1CRmCreateCaseFilesOff' corepack yarn test:functional:serial --browser=chrome --spec 'cypress/e2e/functional/opal/features/createDraftCasefile/CheckCaseDetails.feature,cypress/e2e/functional/opal/features/createDraftCasefile/CheckCaseDetailsAccessibility.feature,cypress/e2e/functional/opal/features/createDraftCasefile/CasefilePermissions.feature'
+TEST_URL=http://localhost:5000 TAGS='not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff' CYPRESS_TAGS='not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff' corepack yarn test:functional:serial --browser=chrome --spec 'cypress/e2e/functional/opal/features/createDraftCasefile/CheckCaseDetails.feature,cypress/e2e/functional/opal/features/createDraftCasefile/CheckCaseDetailsAccessibility.feature,cypress/e2e/functional/opal/features/createDraftCasefile/CasefilePermissions.feature'
 ```
 
 Also passed: `corepack yarn prettier`, `corepack yarn lint:cypress`, `corepack yarn lint:ng`,
@@ -1061,7 +1061,7 @@ The [monitoring suite guide](../cypress/e2e/functional/opal/features/checkAndVal
 contains the AC1–AC6 mapping, exact commands, real prerequisites and specialist checks for
 `InputterCasefileMonitoring.feature` and its accessibility feature: **10 examples (7 functional + 3 accessibility),
 zero skipped/pending**, with fresh scenario-owned fixtures. All three selectors must agree:
-`TAGS`, `CYPRESS_TAGS` and `--env tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @skip`.
+`TAGS`, `CYPRESS_TAGS` and `--env tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @R1CRmAccountDetailsOff and not @skip`.
 
 This live pack observes real list/count/detail responses without replacing them. Actual persisted lifecycle dates
 anchor D+7/D+8 consultations with **AUT Date only**; ordinary timers/server/database clocks stay real. Initial

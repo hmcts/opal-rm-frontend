@@ -2,11 +2,17 @@ import { decodeDraftCasefileDetail } from 'src/app/flows/cases/services/opal-mai
 import { CasesDraftSelectors as S } from '../../../../../shared/selectors/cases-draft.selectors';
 import type { IDraftCasefileSnapshot } from './interfaces/draft-casefile-snapshot.interface';
 
-/** Checks generated wire accounts and their exact read-only dashboard projection.
+export type RespondentAccountDisplay = 'link' | 'plain text';
+
+/** Checks generated wire accounts and their exact Approved dashboard projection.
  * @param snapshot Independent authenticated persisted GET, never a manufactured publication result.
- * @param pending Whether the persisted pending state is required.
+ * @param expected Expected Respondent presentation or exclusion of pending publication.
  */
-export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pending: boolean): void {
+export function assertMonitoringAccounts(
+  snapshot: IDraftCasefileSnapshot,
+  expected: RespondentAccountDisplay | 'pending',
+): void {
+  const pending = expected === 'pending';
   const { draft } = decodeDraftCasefileDetail(snapshot.draft, snapshot.etag, snapshot.draft.draft_casefile_id);
   expect(draft.casefile_status).to.equal(pending ? 'PUBLISHING_PENDING' : 'PUBLISHED');
   const saved = draft.casefile_snapshot;
@@ -50,7 +56,16 @@ export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pendi
         'all saved creditors in sequence',
       ).to.deep.equal(creditors.map((account) => account.account_number));
     });
-  for (const column of ['respondentAccount', 'applicantAccount', 'minorCreditorAccounts']) {
+  const respondentLinks = cy.get(row).find(S.column('respondentAccount')).find('a');
+  if (expected === 'link') {
+    respondentLinks
+      .should('have.length', 1)
+      .and('have.attr', 'href', '/cases/account/respondent/' + saved.respondent_account.account_id + '/details');
+  } else {
+    respondentLinks.should('not.exist');
+  }
+  cy.get(row).find(S.column('respondentAccount')).find('button, input').should('not.exist');
+  for (const column of ['applicantAccount', 'minorCreditorAccounts']) {
     cy.get(row).find(S.column(column)).find('a, button, input').should('not.exist');
   }
 }

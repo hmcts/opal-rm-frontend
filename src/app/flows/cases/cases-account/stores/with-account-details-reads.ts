@@ -1,5 +1,5 @@
 import { computed, DestroyRef, inject } from '@angular/core';
-import { patchState, signalStoreFeature, withComputed, withMethods, withState } from '@ngrx/signals';
+import { patchState, signalStore, signalStoreFeature, withComputed, withMethods, withState } from '@ngrx/signals';
 import {
   catchError,
   defer,
@@ -222,3 +222,11 @@ export function withAccountDetailsReads<Header, Summary>(
     }),
   );
 }
+
+export function createAccountDetailsStore<Header, Summary>(requests: () => AccountDetailsRequests<Header, Summary>) {
+  return signalStore(withAccountDetailsReads(requests));
+}
+
+export type AccountDetailsStore<Header, Summary> = InstanceType<
+  ReturnType<typeof createAccountDetailsStore<Header, Summary>>
+>;

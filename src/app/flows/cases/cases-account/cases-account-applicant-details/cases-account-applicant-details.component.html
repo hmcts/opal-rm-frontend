@@ -11,7 +11,7 @@
         [message]="noteDenied() ? noteDenialMessage : ''"
       />
       @if (accountId) {
-        <a class="govuk-link" [routerLink]="[applicantRoute, accountId, 'details']" [fragment]="returnTab">
+        <a class="govuk-link" [routerLink]="[accountRoute, accountId, 'details']" [fragment]="returnTab">
           {{ actions() === 'allowed' ? 'Cancel' : 'Go back' }}
         </a>
       }
@@ -19,7 +19,7 @@
       <app-applicant-account-header
         [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
         [showActions]="actions() !== 'hidden'"
-        [returnTab]="applicantTab() ? 'applicant' : undefined"
+        [returnTab]="detailsTab() ? 'applicant' : undefined"
       />
     }
 
@@ -36,7 +36,7 @@
           idPrefix="applicant-account"
           [warning]="state.warning()"
           [confirmed]="state.confirmed()"
-          [refreshDisabled]="state.busy() || (applicantTab() && !state.canRefreshTab())"
+          [refreshDisabled]="state.busy() || (detailsTab() && !state.canRefreshTab())"
           (refresh)="refresh()"
           (dismissConfirmation)="dismiss()"
         />
@@ -47,7 +47,7 @@
         retryButtonId="applicant-account-retry-header"
         (retry)="retry('header')"
       />
-      @if (!note && !applicantTab()) {
+      @if (!note && !detailsTab()) {
         <app-account-details-read-error
           [failure]="state.summary().error"
           label="At a glance"
@@ -57,22 +57,22 @@
       }
       @if (!note) {
         <opal-lib-moj-sub-navigation subNavId="applicant-account-tabs">
-          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!applicantTab()">
-            <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="applicantTab() ? null : 'page'"
+          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!detailsTab()">
+            <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="detailsTab() ? null : 'page'"
               >At a glance</a
             >
           </li>
-          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="applicantTab()">
+          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="detailsTab()">
             <a
               class="moj-sub-navigation__link"
               [routerLink]="[]"
               fragment="applicant"
-              [attr.aria-current]="applicantTab() ? 'page' : null"
+              [attr.aria-current]="detailsTab() ? 'page' : null"
               >Applicant</a
             >
           </li>
         </opal-lib-moj-sub-navigation>
-        @if (!applicantTab()) {
+        @if (!detailsTab()) {
           @if (summary(); as overview) {
             <app-applicant-account-at-a-glance [summary]="overview" />
           }

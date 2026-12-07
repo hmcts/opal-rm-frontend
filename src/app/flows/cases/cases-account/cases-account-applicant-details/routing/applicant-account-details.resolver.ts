@@ -1,6 +1,7 @@
+import type { AccountDetailsRouteLoad } from '../../routing/account-details-route-reads';
 import { inject } from '@angular/core';
 import type { ResolveFn } from '@angular/router';
-import { filter, forkJoin, map, type Observable } from 'rxjs';
+import { filter, forkJoin, map } from 'rxjs';
 import type {
   ApplicantAccountAtAGlance,
   ApplicantAccountHeaderSummary,
@@ -10,10 +11,7 @@ import { AccountDetailsReadService, type ResolvedAccountDetails } from '../../se
 
 export type ResolvedApplicantAccount = ResolvedAccountDetails<ApplicantAccountHeaderSummary, ApplicantAccountAtAGlance>;
 
-export interface ApplicantAccountLoad {
-  accountId: number;
-  reads: Observable<ResolvedApplicantAccount>;
-}
+export type ApplicantAccountLoad = AccountDetailsRouteLoad<ResolvedApplicantAccount>;
 
 export const applicantAccountDetailsResolver: ResolveFn<ApplicantAccountLoad> = (route) => {
   // The Applicant route guard validates this ID before resolution.

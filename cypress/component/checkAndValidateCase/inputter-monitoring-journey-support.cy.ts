@@ -163,13 +163,31 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     },
   );
 
-  it('AC4. should require the saved Applicant account link when the user can view it', { tags: buildTags() }, () => {
-    render(
-      '<a href="/cases/account/respondent/101/details">RESP-101</a>',
-      '<a href="/cases/account/applicant/201/details">APP-201</a>',
-    );
-    cy.then(() => assertMonitoringAccounts(snapshot(), 'link', true));
-  });
+  it(
+    'AC4. requires links for the Applicant and each saved Minor Creditor when permitted',
+    { tags: buildTags() },
+    () => {
+      render(
+        '<a href="/cases/account/respondent/101/details">RESP-101</a>',
+        '<a href="/cases/account/applicant/201/details">APP-201</a>',
+        '<ul><li><a href="/cases/account/minor-creditor/301/details">MINOR-1</a></li><li><a href="/cases/account/minor-creditor/302/details">MINOR-2</a></li></ul>',
+      );
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link', true));
+    },
+  );
+
+  it(
+    'AC4. rejects plain Minor Creditor numbers for an entitled actor when links are enabled',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
+    () => {
+      render(
+        '<a href="/cases/account/respondent/101/details">RESP-101</a>',
+        '<a href="/cases/account/applicant/201/details">APP-201</a>',
+      );
+      expectDomFailure('find element: `a`');
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link', true));
+    },
+  );
 
   it(
     'AC4. rejects plain Applicant text for an entitled actor when links are enabled',

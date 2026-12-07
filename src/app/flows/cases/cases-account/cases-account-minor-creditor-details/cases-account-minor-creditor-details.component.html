@@ -16,62 +16,66 @@
         </a>
       }
     } @else {
-      <app-account-details-freshness
-        idPrefix="minor-creditor-account"
-        [warning]="state.warning()"
-        [confirmed]="state.confirmed()"
-        [refreshDisabled]="state.busy() || (creditorTab() && !state.canRefreshTab())"
-        (refresh)="refresh()"
-        (dismissConfirmation)="dismiss()"
-      />
       <app-minor-creditor-account-header
-        [header]="account"
+        [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
         [showActions]="actions() !== 'hidden'"
         [returnTab]="creditorTab() ? 'creditor' : undefined"
       />
     }
 
-    <app-account-details-read-error
-      [failure]="state.header().error"
-      label="Minor creditor account header"
-      retryButtonId="minor-creditor-account-retry-header"
-      (retry)="retry('header')"
-    />
-    @if (!note && !creditorTab()) {
-      <app-account-details-read-error
-        [failure]="state.summary().error"
-        label="At a glance"
-        retryButtonId="minor-creditor-account-retry-summary"
-        (retry)="retry('summary')"
-      />
-    }
     <opal-lib-custom-deferred-live-region-announcement
       id="minor-creditor-account-loading"
-      [message]="state.busy() ? 'Loading account details' : ''"
+      [message]="loading() ? 'Loading account details' : ''"
     />
-    @if (state.busy()) {
+    @if (loading()) {
       <p class="govuk-body" aria-hidden="true">Loading account details</p>
     }
-    @if (!note) {
-      <opal-lib-moj-sub-navigation subNavId="minor-creditor-account-tabs">
-        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!creditorTab()">
-          <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="creditorTab() ? null : 'page'"
-            >At a glance</a
-          >
-        </li>
-        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="creditorTab()">
-          <a
-            class="moj-sub-navigation__link"
-            [routerLink]="[]"
-            fragment="creditor"
-            [attr.aria-current]="creditorTab() ? 'page' : null"
-            >Creditor</a
-          >
-        </li>
-      </opal-lib-moj-sub-navigation>
-      @if (!creditorTab()) {
-        @if (summary(); as overview) {
-          <app-minor-creditor-account-at-a-glance [summary]="overview" />
+    @if (!routeReads.leaving() && !routeReads.opening()) {
+      @if (!note) {
+        <app-account-details-freshness
+          idPrefix="minor-creditor-account"
+          [warning]="state.warning()"
+          [confirmed]="state.confirmed()"
+          [refreshDisabled]="state.busy() || (creditorTab() && !state.canRefreshTab())"
+          (refresh)="refresh()"
+          (dismissConfirmation)="dismiss()"
+        />
+      }
+      <app-account-details-read-error
+        [failure]="state.header().error"
+        label="Minor creditor account header"
+        retryButtonId="minor-creditor-account-retry-header"
+        (retry)="retry('header')"
+      />
+      @if (!note && !creditorTab()) {
+        <app-account-details-read-error
+          [failure]="state.summary().error"
+          label="At a glance"
+          retryButtonId="minor-creditor-account-retry-summary"
+          (retry)="retry('summary')"
+        />
+      }
+      @if (!note) {
+        <opal-lib-moj-sub-navigation subNavId="minor-creditor-account-tabs">
+          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!creditorTab()">
+            <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="creditorTab() ? null : 'page'"
+              >At a glance</a
+            >
+          </li>
+          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="creditorTab()">
+            <a
+              class="moj-sub-navigation__link"
+              [routerLink]="[]"
+              fragment="creditor"
+              [attr.aria-current]="creditorTab() ? 'page' : null"
+              >Creditor</a
+            >
+          </li>
+        </opal-lib-moj-sub-navigation>
+        @if (!creditorTab()) {
+          @if (summary(); as overview) {
+            <app-minor-creditor-account-at-a-glance [summary]="overview" />
+          }
         }
       }
     }

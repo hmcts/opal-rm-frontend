@@ -1,3 +1,5 @@
+import { map } from 'rxjs';
+import { AccountDetailsRouteReads } from '../routing/account-details-route-reads';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -8,18 +10,7 @@ import {
   Injector,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import {
-  ActivatedRoute,
-  NavigationStart,
-  NavigationEnd,
-  NavigationCancel,
-  NavigationCancellationCode,
-  NavigationError,
-  NavigationSkipped,
-  Router,
-  RouterLink,
-} from '@angular/router';
-import { combineLatest, distinctUntilChanged, EMPTY, filter, map, startWith, switchMap, tap } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { watchState } from '@ngrx/signals';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
@@ -57,8 +48,6 @@ export class CasesAccountApplicantDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly navigation = this.router.currentNavigation();
-  private readonly routeLoad = signal<ApplicantAccountLoad | null>(null);
-  private readonly settledLoad = signal<ApplicantAccountLoad | null>(null);
   private readonly global = inject(GlobalStore);
   private readonly permissions = inject(PermissionsService);
   private readonly injector = inject(Injector);
@@ -66,9 +55,10 @@ export class CasesAccountApplicantDetailsComponent {
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
   protected readonly state = inject(ApplicantAccountDetailsStore);
-  protected readonly leaving = signal(false);
-  protected readonly opening = computed(() => this.routeLoad() !== this.settledLoad());
-  protected readonly loading = computed(() => !this.leaving() && (this.opening() || this.state.busy()));
+  protected readonly routeReads = new AccountDetailsRouteReads();
+  protected readonly loading = computed(
+    () => !this.routeReads.leaving() && (this.routeReads.opening() || this.state.busy()),
+  );
   protected readonly note = this.route.snapshot.data['note'] === true;
   protected readonly applicantTab = computed(() => this.fragment() === 'applicant');
   protected readonly returnTab =
@@ -87,62 +77,26 @@ export class CasesAccountApplicantDetailsComponent {
   protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');
 
   constructor() {
-    this.focus = new AccountDetailsFocus(this.state, 'applicant');
+    this.focus = new AccountDetailsFocus(
+      this.state,
+      () => this.routeReads.leaving() || this.routeReads.opening(),
+      'applicant',
+    );
     if (this.note) {
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
         const accountId = applicantRouteId(params.get('applicantAccountId'));
         if (accountId !== null) this.state.openNote(accountId);
       });
     } else {
-      const accountLoad = this.route.data.pipe(
-        map((data) => data['applicant'] as ApplicantAccountLoad),
-        tap((load) => this.routeLoad.set(load)),
-      );
-      const navigating = this.router.events.pipe(
-        filter(
-          (event) =>
-            event instanceof NavigationStart ||
-            event instanceof NavigationEnd ||
-            event instanceof NavigationError ||
-            event instanceof NavigationSkipped ||
-            (event instanceof NavigationCancel &&
-              event.code !== NavigationCancellationCode.Redirect &&
-              event.code !== NavigationCancellationCode.SupersededByNewNavigation),
-        ),
-        tap((event) => {
-          const starting = event instanceof NavigationStart;
-          // Fragment changes select a tab in this page. Keep its focused link mounted.
-          this.leaving.set(
-            starting &&
-              !this.router.isActive(event.url, {
-                paths: 'exact',
-                queryParams: 'exact',
-                matrixParams: 'exact',
-                fragment: 'ignored',
-              }),
-          );
-          if (starting) {
-            this.state.cancelPendingReads();
-            this.changeDetector.detectChanges();
-          }
-        }),
-        map((event) => event instanceof NavigationStart),
-        startWith(false),
-        distinctUntilChanged(),
-      );
-      combineLatest([accountLoad, navigating])
-        .pipe(
-          switchMap(([load, pending]) =>
-            pending || load === this.settledLoad() ? EMPTY : load.reads.pipe(map((account) => ({ load, account }))),
-          ),
-          takeUntilDestroyed(),
-        )
-        .subscribe(({ load, account }) => {
+      this.routeReads.connect(
+        this.route.data.pipe(map((data) => data['applicant'] as ApplicantAccountLoad)),
+        () => this.state.cancelPendingReads(),
+        (account) => {
           this.focus.reset();
           this.state.initialise(account);
-          this.settledLoad.set(load);
           this.focus.restoreHeading();
-        });
+        },
+      );
     }
 
     afterNextRender(() => {

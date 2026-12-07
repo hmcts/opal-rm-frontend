@@ -17,7 +17,7 @@
       }
     } @else {
       <app-applicant-account-header
-        [header]="leaving() || opening() ? undefined : account"
+        [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
         [showActions]="actions() !== 'hidden'"
         [returnTab]="applicantTab() ? 'applicant' : undefined"
       />
@@ -30,7 +30,7 @@
     @if (loading()) {
       <p class="govuk-body" aria-hidden="true">Loading account details</p>
     }
-    @if (!leaving() && !opening()) {
+    @if (!routeReads.leaving() && !routeReads.opening()) {
       @if (!note) {
         <app-account-details-freshness
           idPrefix="applicant-account"
@@ -41,20 +41,20 @@
           (dismissConfirmation)="dismiss()"
         />
       }
-    <app-account-details-read-error
-      [failure]="state.header().error"
-      label="Applicant account header"
-      retryButtonId="applicant-account-retry-header"
-      (retry)="retry('header')"
-    />
-    @if (!note && !applicantTab()) {
       <app-account-details-read-error
-        [failure]="state.summary().error"
-        label="At a glance"
-        retryButtonId="applicant-account-retry-summary"
-        (retry)="retry('summary')"
+        [failure]="state.header().error"
+        label="Applicant account header"
+        retryButtonId="applicant-account-retry-header"
+        (retry)="retry('header')"
       />
-    }
+      @if (!note && !applicantTab()) {
+        <app-account-details-read-error
+          [failure]="state.summary().error"
+          label="At a glance"
+          retryButtonId="applicant-account-retry-summary"
+          (retry)="retry('summary')"
+        />
+      }
       @if (!note) {
         <opal-lib-moj-sub-navigation subNavId="applicant-account-tabs">
           <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!applicantTab()">

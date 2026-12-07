@@ -7,7 +7,6 @@ import {
   ActivatedRoute,
   convertToParamMap,
   NavigationEnd,
-  ResolveStart,
   provideRouter,
   Router,
   withRouterConfig,
@@ -102,11 +101,9 @@ describe('Minor Creditor account navigation and display', () => {
   }
 
   async function navigateWithPreload(router: Router, url: string, preload: () => void) {
-    const resolving = firstValueFrom(router.events.pipe(filter((event) => event instanceof ResolveStart)));
-    const navigation = router.navigateByUrl(url);
-    await resolving;
+    await router.navigateByUrl(url);
+    TestBed.tick();
     preload();
-    await navigation;
   }
 
   function respond(http: HttpTestingController, summaryVersion = '"v1"') {
@@ -133,8 +130,9 @@ describe('Minor Creditor account navigation and display', () => {
       preload: (http) => {
         const summaryRead = http.expectOne(root + '/at-a-glance');
         http.expectOne(root + '/header-summary').flush(header);
-        expect(TestBed.inject(Router).url).toBe('/');
-        expect(document.querySelector('app-cases-account-minor-creditor-details')).toBeNull();
+        expect(TestBed.inject(Router).url).toBe(details);
+        expect(document.querySelector('#minor-creditor-account-loading')).not.toBeNull();
+        expect(document.querySelector('p[aria-hidden="true"]')?.textContent).toContain('Loading account details');
         summaryRead.flush(summary);
       },
     });
@@ -256,6 +254,31 @@ describe('Minor Creditor account navigation and display', () => {
     },
   );
 
+  it('cancels an old Refresh before the next Minor Creditor reads finish', async () => {
+    const { harness, http, router } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLElement>('#minor-creditor-account-refresh')!.click();
+    const oldHeader = http.expectOne(root + '/header-summary');
+    const oldSummary = http.expectOne(root + '/at-a-glance');
+    const next = details.replace('11751', '11752');
+    await router.navigateByUrl(next);
+    const nextRoot = root.replace('11751', '11752');
+    const nextHeader = http.expectOne(nextRoot + '/header-summary');
+    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
+    expect(oldHeader.cancelled).toBe(true);
+    expect(oldSummary.cancelled).toBe(true);
+    harness.detectChanges();
+    expect(page.textContent).toContain('Loading account details');
+    expect(page.textContent).not.toContain(header.accountNumber);
+    nextHeader.flush({ ...header, creditorAccountId: 11752, accountNumber: 'SECOND' });
+    nextSummary.flush({ ...summary, creditorAccountId: 11752 });
+    harness.detectChanges();
+    expect(router.url).toBe(next);
+    expect(page.textContent).toContain('SECOND');
+    expect(page.querySelector('a[href="/cases/account/respondent/11999/details"]')).not.toBeNull();
+    http.verify();
+  });
+
   it('removes stale tab links before another click can cancel the permission-denied redirect', async () => {
     let finishErrorLoad!: (component: typeof ErrorPage) => void;
     const errorPage = new Promise<typeof ErrorPage>((resolve) => {
@@ -285,6 +308,33 @@ describe('Minor Creditor account navigation and display', () => {
 
     expect(router.url).toBe('/error/permission-denied');
     expect(pendingHeader.cancelled).toBe(true);
+    http.verify();
+  });
+
+  it('removes the note Retry and Go back controls immediately on terminal denial', async () => {
+    let finishErrorLoad!: (component: typeof ErrorPage) => void;
+    const { harness, http, router } = await navigate(account + '/note/add', {
+      loadPermissionDenied: () =>
+        new Promise((resolve) => {
+          finishErrorLoad = resolve;
+        }),
+    });
+    http.expectOne(root + '/header-summary').flush(null);
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const retry = page.querySelector<HTMLButtonElement>('#minor-creditor-account-retry-header')!;
+    retry.focus();
+    retry.click();
+    const redirected = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    http.expectOne(root + '/header-summary').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+    expect(retry.isConnected).toBe(false);
+    expect(page.querySelector('a')).toBeNull();
+    TestBed.tick();
+    expect(document.activeElement).toBe(document.body);
+    await vi.waitFor(() => expect(finishErrorLoad).toBeDefined());
+    finishErrorLoad(ErrorPage);
+    await redirected;
+    expect(router.url).toBe('/error/permission-denied');
     http.verify();
   });
 

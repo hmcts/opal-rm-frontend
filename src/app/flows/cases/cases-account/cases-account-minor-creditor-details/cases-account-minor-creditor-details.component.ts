@@ -1,3 +1,5 @@
+import { map } from 'rxjs';
+import { AccountDetailsRouteReads } from '../routing/account-details-route-reads';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -23,7 +25,7 @@ import { AccountDetailsReadService } from '../services/account-details-read.serv
 import { MinorCreditorAccountAtAGlanceComponent } from './components/minor-creditor-account-at-a-glance/minor-creditor-account-at-a-glance.component';
 import { MinorCreditorAccountHeaderComponent } from './components/minor-creditor-account-header/minor-creditor-account-header.component';
 import { MinorCreditorAccountDetailsStore } from './stores/minor-creditor-account-details.store';
-import type { ResolvedMinorCreditorAccount } from './routing/minor-creditor-account-details.resolver';
+import type { MinorCreditorAccountLoad } from './routing/minor-creditor-account-details.resolver';
 import { minorCreditorRouteId } from './routing/minor-creditor-route-context';
 
 @Component({
@@ -52,6 +54,10 @@ export class CasesAccountMinorCreditorDetailsComponent {
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
   protected readonly state = inject(MinorCreditorAccountDetailsStore);
+  protected readonly routeReads = new AccountDetailsRouteReads();
+  protected readonly loading = computed(
+    () => !this.routeReads.leaving() && (this.routeReads.opening() || this.state.busy()),
+  );
   protected readonly note = this.route.snapshot.data['note'] === true;
   protected readonly creditorTab = computed(() => this.fragment() === 'creditor');
   protected readonly returnTab =
@@ -70,17 +76,26 @@ export class CasesAccountMinorCreditorDetailsComponent {
   protected readonly noteDenied = computed(() => this.header() !== undefined && this.actions() !== 'allowed');
 
   constructor() {
-    this.focus = new AccountDetailsFocus(this.state, 'minor-creditor');
+    this.focus = new AccountDetailsFocus(
+      this.state,
+      () => this.routeReads.leaving() || this.routeReads.opening(),
+      'minor-creditor',
+    );
     if (this.note) {
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
         const accountId = minorCreditorRouteId(params.get('creditorAccountId'));
         if (accountId !== null) this.state.openNote(accountId);
       });
     } else {
-      this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
-        this.focus.reset();
-        this.state.initialise(data['creditor'] as ResolvedMinorCreditorAccount);
-      });
+      this.routeReads.connect(
+        this.route.data.pipe(map((data) => data['creditor'] as MinorCreditorAccountLoad)),
+        () => this.state.cancelPendingReads(),
+        (account) => {
+          this.focus.reset();
+          this.state.initialise(account);
+          this.focus.restoreHeading();
+        },
+      );
     }
 
     afterNextRender(() => {

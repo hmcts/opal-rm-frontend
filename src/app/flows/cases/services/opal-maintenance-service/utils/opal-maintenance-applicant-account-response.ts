@@ -9,7 +9,7 @@ import { isNonBlankString, isPositiveId, isRecord } from './opal-maintenance-res
 
 /** The provider also serialises account IDs as decimal strings. Validate the resulting numbers below. */
 export function normaliseApplicantAccountIds(value: unknown): unknown {
-  if (!record(value)) return value;
+  if (!isRecord(value)) return value;
   const numericId = (id: unknown) => (typeof id === 'string' && /^[1-9]\d*$/.test(id) ? Number(id) : id);
   return {
     ...value,

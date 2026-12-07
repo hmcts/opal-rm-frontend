@@ -18,14 +18,14 @@ export class AccountDetailsFocus {
   private readonly intent = signal<FocusIntent | null>(null);
   private readonly heading: string;
 
-  constructor(state: FocusReadState, accountType: string) {
+  constructor(state: FocusReadState, navigating: () => boolean, accountType: string) {
     const prefix = accountType + '-account';
     this.heading = prefix + '-heading';
     afterNextRender(() => this.document.getElementById(this.heading)?.focus());
 
     effect(() => {
       const intent = this.intent();
-      if (!intent || (intent === 'refresh' ? state.busy() : state[intent]().loading)) return;
+      if (!intent || navigating() || (intent === 'refresh' ? state.busy() : state[intent]().loading)) return;
       this.reset();
       if (state.unavailable()) return;
 

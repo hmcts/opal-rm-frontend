@@ -148,7 +148,9 @@ export function withAccountDetailsReads<Header, Summary>(
       }
 
       return {
-        cancelPendingReads(): void { cancelRequests.next(); },
+        cancelPendingReads(): void {
+          cancelRequests.next();
+        },
 
         initialise({ accountId, header, summary }: ResolvedAccountDetails<Header, Summary>): void {
           cancelRequests.next();

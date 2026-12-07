@@ -54,6 +54,13 @@ describe('Minor Creditor account overview', () => {
     () => {
       interceptApproved();
       interceptReads();
+      let releaseSummary!: () => void;
+      const heldSummary = new Cypress.Promise<void>((resolve) => {
+        releaseSummary = resolve;
+      });
+      cy.intercept({ method: 'GET', pathname: root + '/11751/at-a-glance' }, (request) =>
+        heldSummary.then(() => request.reply({ body: summary, headers: { ETag: '"v1"' } })),
+      ).as('heldSummary');
       cy.intercept('/opal-maintenance-service/respondent-accounts/**', cy.spy().as('respondentReads'));
       setupMinorCreditorOverview(approvedPath);
       cy.contains('a', 'MC0011752').should('have.attr', 'href', '/cases/account/minor-creditor/11752/details');
@@ -61,7 +68,11 @@ describe('Minor Creditor account overview', () => {
       cy.contains('a', header.accountNumber).click();
       route().should('eq', detailsPath);
       cy.wait('@header').its('request.query').should('deep.equal', {});
-      cy.wait('@summary').its('request.query').should('deep.equal', {});
+      cy.contains('p', 'Loading account details').should('be.visible');
+      cy.get('#minor-creditor-account-loading').should('contain.text', 'Loading account details');
+      cy.get('#minor-creditor-account-tabs').should('not.exist');
+      cy.then(() => releaseSummary());
+      cy.wait('@heldSummary').its('request.query').should('deep.equal', {});
       cy.contains('h1', 'Synthetic EXAMPLE');
       cy.contains('Awaiting payout');
       cy.contains('£360.00');
@@ -175,7 +186,11 @@ describe('Minor Creditor account overview', () => {
         { ...summary, paymentMethod: 'Cheque' },
         { header: '"v3"', summary: '"v3"' },
       );
-      cy.get('#minor-creditor-account-refresh').focus();
+      cy.get('#minor-creditor-account-heading').focus();
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.focused().should('have.id', 'minor-creditor-account-add-note');
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.focused().should('have.id', 'minor-creditor-account-refresh');
       pressDashboardEnter();
       cy.wait(['@header', '@summary']);
       cy.contains('Information is up to date');

@@ -8,7 +8,7 @@ import {
 const buildTags = () => ['@JIRA-STORY:PO-11749', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
 const root = '/opal-maintenance-service/applicant-accounts/11749';
 const route = () => cy.get('@applicantRouter').its('url');
-const ok = (body: typeof header | typeof summary, etag = '"v1"') => ({
+const ok = (body: object, etag = '"v1"') => ({
   statusCode: 200,
   body,
   headers: { ETag: etag },
@@ -61,20 +61,26 @@ describe('Applicant account overview', () => {
       const linkedRespondentId = 11999;
       cy.intercept(
         { method: 'GET', pathname: root + '/header-summary' },
-        ok({ ...header, respondentAccountId: linkedRespondentId }),
+        ok({
+          ...header,
+          applicantAccountId: String(header.applicantAccountId),
+          respondentAccountId: String(linkedRespondentId),
+        }),
       ).as('header');
       let releaseSummary!: () => void;
       const pendingSummary = new Cypress.Promise<void>((resolve) => {
         releaseSummary = resolve;
       });
       cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, (request) =>
-        pendingSummary.then(() => request.reply(ok({ ...summary, respondentAccountId: linkedRespondentId }))),
+        pendingSummary.then(() => request.reply(ok({ ...summary, respondentAccountId: String(linkedRespondentId) }))),
       ).as('summary');
       cy.intercept('/opal-maintenance-service/respondent-accounts/**', cy.spy().as('respondentReads'));
       setupApplicantOverview(approvedPath);
       cy.contains('a', header.accountNumber).click();
       cy.wait('@header').its('request.query').should('deep.equal', {});
-      cy.contains('h1', 'Create cases').should('be.visible');
+      cy.contains('p', 'Loading account details').should('be.visible');
+      cy.get('#applicant-account-loading').should('contain.text', 'Loading account details');
+      cy.get('#applicant-account-tabs').should('not.exist');
       cy.get('#primaryNavigation').should('be.visible');
       cy.then(() => releaseSummary());
       cy.wait('@summary').its('request.query').should('deep.equal', {});

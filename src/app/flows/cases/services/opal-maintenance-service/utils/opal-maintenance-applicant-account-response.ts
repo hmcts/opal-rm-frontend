@@ -8,6 +8,17 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** The provider also serialises account IDs as decimal strings. Validate the resulting numbers below. */
+export function normaliseApplicantAccountIds(value: unknown): unknown {
+  if (!record(value)) return value;
+  const numericId = (id: unknown) => (typeof id === 'string' && /^[1-9]\d*$/.test(id) ? Number(id) : id);
+  return {
+    ...value,
+    applicantAccountId: numericId(value['applicantAccountId']),
+    respondentAccountId: numericId(value['respondentAccountId']),
+  };
+}
+
 function positiveId(value: unknown): boolean {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }

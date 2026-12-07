@@ -7,7 +7,6 @@ import {
   ActivatedRoute,
   convertToParamMap,
   NavigationEnd,
-  ResolveStart,
   provideRouter,
   Router,
   withRouterConfig,
@@ -70,6 +69,7 @@ describe('Applicant account navigation and display', () => {
         provideRouter(
           [
             ...casesAccountDetailsRoutes,
+            { path: 'blocked', canActivate: [() => false], component: ErrorPage },
             { path: 'access-denied', component: ErrorPage },
             { path: 'error/internal-server', component: ErrorPage },
             {
@@ -102,11 +102,9 @@ describe('Applicant account navigation and display', () => {
   }
 
   async function navigateWithPreload(router: Router, url: string, preload: () => void) {
-    const resolving = firstValueFrom(router.events.pipe(filter((event) => event instanceof ResolveStart)));
-    const navigation = router.navigateByUrl(url);
-    await resolving;
+    await router.navigateByUrl(url);
+    TestBed.tick();
     preload();
-    await navigation;
   }
 
   function respond(http: HttpTestingController, summaryVersion = '"v1"') {
@@ -120,8 +118,8 @@ describe('Applicant account navigation and display', () => {
       preload: (http) => {
         const summaryRead = http.expectOne(root + '/at-a-glance');
         http.expectOne(root + '/header-summary').flush(header);
-        expect(TestBed.inject(Router).url).toBe('/');
-        expect(document.querySelector('app-cases-account-applicant-details')).toBeNull();
+        expect(TestBed.inject(Router).url).toBe(details);
+        expect(document.querySelector('p[aria-hidden="true"]')?.textContent).toContain('Loading account details');
         summaryRead.flush(summary);
       },
     });
@@ -243,6 +241,51 @@ describe('Applicant account navigation and display', () => {
       http.verify();
     },
   );
+
+  it('cancels an old Refresh before the next Applicant reads finish', async () => {
+    const { harness, http, router } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLElement>('#applicant-account-refresh')!.click();
+    const oldHeader = http.expectOne(root + '/header-summary');
+    const oldSummary = http.expectOne(root + '/at-a-glance');
+    const next = details.replace('11749', '11750');
+    await router.navigateByUrl(next);
+    const nextRoot = root.replace('11749', '11750');
+    const nextHeader = http.expectOne(nextRoot + '/header-summary');
+    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
+    expect(oldHeader.cancelled).toBe(true);
+    expect(oldSummary.cancelled).toBe(true);
+    harness.detectChanges();
+    expect(page.textContent).toContain('Loading account details');
+    expect(page.textContent).not.toContain(header.accountNumber);
+    nextHeader.flush({ ...header, applicantAccountId: '11750', respondentAccountId: '11999', accountNumber: 'SECOND' });
+    nextSummary.flush({ ...summary, applicantAccountId: 11750, respondentAccountId: '11999' });
+    harness.detectChanges();
+    expect(router.url).toBe(next);
+    expect(page.textContent).toContain('SECOND');
+    expect(page.querySelector('a[href="/cases/account/respondent/11999/details"]')).not.toBeNull();
+    http.verify();
+  });
+
+  it('keeps Refresh available when a guard rejects navigation away during a refresh', async () => {
+    const { harness, http, router } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const page = harness.routeNativeElement!;
+    const refresh = page.querySelector<HTMLElement>('#applicant-account-refresh')!;
+    refresh.focus();
+    refresh.click();
+    const pendingHeader = http.expectOne(root + '/header-summary');
+    const pendingSummary = http.expectOne(root + '/at-a-glance');
+    expect(await router.navigateByUrl('/blocked')).toBe(false);
+    expect(pendingHeader.cancelled && pendingSummary.cancelled).toBe(true);
+    TestBed.tick();
+    const restored = page.querySelector<HTMLElement>('#applicant-account-refresh')!;
+    expect(restored.getAttribute('aria-disabled')).toBeNull();
+    expect(document.activeElement).toBe(restored);
+    restored.click();
+    respond(http);
+    expect(page.textContent).toContain('Information is up to date');
+    http.verify();
+  });
 
   it('removes stale tab links before another click can cancel the permission-denied redirect', async () => {
     let finishErrorLoad!: (component: typeof ErrorPage) => void;

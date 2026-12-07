@@ -4,6 +4,7 @@ import type {
   ApplicantAccountRead,
 } from './interfaces/opal-maintenance-applicant-account.interface';
 import {
+  normaliseApplicantAccountIds,
   isApplicantAccountHeader,
   isApplicantAccountAtAGlance,
 } from './utils/opal-maintenance-applicant-account-response';
@@ -67,8 +68,9 @@ export class OpalMaintenanceService {
       })
       .pipe(
         map(({ body, headers }) => {
-          if (!isValid(body, id)) throw new Error('Invalid applicant account response');
-          return { body, etag: this.extractEtagVersion(headers) };
+          const account = normaliseApplicantAccountIds(body);
+          if (!isValid(account, id)) throw new Error('Invalid applicant account response');
+          return { body: account, etag: this.extractEtagVersion(headers) };
         }),
       );
   }

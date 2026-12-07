@@ -2,10 +2,25 @@ import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   APPLICANT_ACCOUNT_HEADER_MOCK as header,
 } from '../mocks/opal-maintenance-applicant-account.mock';
-import { isApplicantAccountAtAGlance, isApplicantAccountHeader } from './opal-maintenance-applicant-account-response';
+import {
+  normaliseApplicantAccountIds,
+  isApplicantAccountAtAGlance,
+  isApplicantAccountHeader,
+} from './opal-maintenance-applicant-account-response';
 
 describe('Applicant account response validation', () => {
   const id = header.applicantAccountId;
+
+  it.each([
+    { applicantAccountId: '11750' },
+    { respondentAccountId: '0' },
+    { respondentAccountId: '9007199254740993' },
+    { respondentAccountId: '1e3' },
+    { respondentAccountId: ' ' },
+  ])('rejects a mismatched or malformed wire ID %j on either read', (ids) => {
+    expect(isApplicantAccountHeader(normaliseApplicantAccountIds({ ...header, ...ids }), id)).toBe(false);
+    expect(isApplicantAccountAtAGlance(normaliseApplicantAccountIds({ ...summary, ...ids }), id)).toBe(false);
+  });
 
   it.each([
     null,

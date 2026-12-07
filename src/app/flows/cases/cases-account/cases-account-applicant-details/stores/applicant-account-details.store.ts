@@ -85,7 +85,7 @@ export const ApplicantAccountDetailsStore = signalStore(
       updateSlot: (changes: Partial<ReadSlot<T>>) => void,
     ): Observable<string | null> {
       return defer(() => {
-        updateSlot({ loading: true, error: null });
+        updateSlot({ loading: true });
         return accountReads.read(request).pipe(
           map((result) => {
             if (result.status === 'unavailable') {
@@ -142,6 +142,10 @@ export const ApplicantAccountDetailsStore = signalStore(
     }
 
     return {
+      cancelPendingReads(): void {
+        cancelRequests.next();
+      },
+
       initialise({ accountId, header, summary }: ResolvedApplicantAccount): void {
         cancelRequests.next();
         const headerData = header.status === 'success' ? header.value : null;

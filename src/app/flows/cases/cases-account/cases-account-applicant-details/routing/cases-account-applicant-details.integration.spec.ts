@@ -319,6 +319,33 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
+  it('removes the note Retry and Go back controls immediately on terminal denial', async () => {
+    let finishErrorLoad!: (component: typeof ErrorPage) => void;
+    const { harness, http, router } = await navigate(account + '/note/add', {
+      loadPermissionDenied: () =>
+        new Promise((resolve) => {
+          finishErrorLoad = resolve;
+        }),
+    });
+    http.expectOne(root + '/header-summary').flush(null);
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const retry = page.querySelector<HTMLButtonElement>('#applicant-account-retry-header')!;
+    retry.focus();
+    retry.click();
+    const redirected = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    http.expectOne(root + '/header-summary').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+    expect(retry.isConnected).toBe(false);
+    expect(page.querySelector('a')).toBeNull();
+    TestBed.tick();
+    expect(document.activeElement).toBe(document.body);
+    await vi.waitFor(() => expect(finishErrorLoad).toBeDefined());
+    finishErrorLoad(ErrorPage);
+    await redirected;
+    expect(router.url).toBe('/error/permission-denied');
+    http.verify();
+  });
+
   it('restores focus to Retry after another header failure, then to the heading after recovery', async () => {
     const { harness, http } = await navigate(details, {
       preload: (http) => {

@@ -127,16 +127,26 @@ export class CasesAccountApplicantDetailsComponent {
               event.code !== NavigationCancellationCode.Redirect &&
               event.code !== NavigationCancellationCode.SupersededByNewNavigation),
         ),
-        map((event) => event instanceof NavigationStart),
-        startWith(false),
-        distinctUntilChanged(),
-        tap((pending) => {
-          this.leaving.set(pending);
-          if (pending) {
+        tap((event) => {
+          const starting = event instanceof NavigationStart;
+          // Fragment changes select a tab in this page. Keep its focused link mounted.
+          this.leaving.set(
+            starting &&
+              !this.router.isActive(event.url, {
+                paths: 'exact',
+                queryParams: 'exact',
+                matrixParams: 'exact',
+                fragment: 'ignored',
+              }),
+          );
+          if (starting) {
             this.state.cancelPendingReads();
             this.changeDetector.detectChanges();
           }
         }),
+        map((event) => event instanceof NavigationStart),
+        startWith(false),
+        distinctUntilChanged(),
       );
       combineLatest([accountLoad, navigating])
         .pipe(

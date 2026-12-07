@@ -164,10 +164,16 @@ describe('Applicant account overview', () => {
     cy.wait('@summary').its('request.query').should('deep.equal', {});
     cy.contains('h2', 'Respondent');
     cy.get('#primaryNavigation').should('be.visible');
-    cy.contains('a', /^Applicant$/).click();
+    cy.contains('a', /^Applicant$/).focus();
+    pressDashboardEnter();
     route().should('eq', detailsPath + '#applicant');
-    cy.contains('a', 'At a glance').click();
+    cy.focused().should('have.text', 'Applicant');
+    cy.contains('a', 'At a glance').focus();
+    pressDashboardEnter();
     route().should('eq', detailsPath);
+    cy.focused().should('have.text', 'At a glance');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.text', 'Applicant');
     cy.get('@header.all').should('have.length', 1);
     cy.get('@summary.all').should('have.length', 1);
   });

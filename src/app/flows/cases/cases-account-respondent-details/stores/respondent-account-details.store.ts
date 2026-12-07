@@ -165,13 +165,13 @@ export const RespondentAccountDetailsStore = signalStore(
         approvedOrigin = origin;
         const freshness = {
           ...initialState.freshness,
-          baseline: header.status === 'success' ? comparableTag(header.value.etag) : null,
+          baseline: comparableTag(header.etag),
         };
         patchState(store, {
           ...initialState,
           _scope: { accountId, selectedApplicantAccountId },
           _activeTab: summary ? 'at-a-glance' : null,
-          header: resolvedSlot(header),
+          header: { phase: 'ready', data: header, error: null },
           summary: summary ? resolvedSlot(summary) : initialState.summary,
           freshness: summary?.status === 'success' ? observeTag(freshness, summary.value.etag) : freshness,
         });

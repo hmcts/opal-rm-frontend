@@ -90,12 +90,12 @@ const expectReadCounts = (headerCount: number, summaryCount: number) => {
 };
 
 const expectReadStatus = (message: string) => {
-  cy.get(S.readStatus)
+  cy.get(`output${S.readStatus}`)
     .should('have.length', 1)
-    .and('have.attr', 'role', 'status')
+    .and('have.attr', 'aria-live', 'polite')
     .and('be.visible')
     .and(hasText(message));
-  cy.get('main [role="status"]').should(($regions) => {
+  cy.get('main output, main [role="status"]').should(($regions) => {
     const matching = $regions.toArray().filter((region) => region.textContent?.trim() === message);
     expect(matching, 'one live region for the current read').to.have.length(1);
   });
@@ -703,6 +703,44 @@ describe('Respondent account details', () => {
   });
 
   describe('Read recovery and denial', () => {
+    it('AC1, AC4, AC5. should keep Approved available after Header retry is exhausted', { tags: buildTags() }, () => {
+      const approvedAccountLink = `${DraftSelectors.row(publishedRespondent.draft_casefile_id)} ${DraftSelectors.column('respondentAccount')} a`;
+      const problem = { statusCode: 503, body: { retriable: true, operation_id: 'synthetic-header-reference' } };
+      let headerAttempts = 0;
+      interceptApprovedDashboard();
+      interceptAccountRead('header-summary', (request) =>
+        request.reply(++headerAttempts <= 2 ? problem : ok(header, initialVersion)),
+      );
+      interceptAccountRead('at-a-glance', ok(summary, initialVersion));
+      setupRespondentOverview(approvedPath);
+
+      cy.wait(['@approvedCasefiles', '@rejectedCasefileCount']);
+      cy.get(approvedAccountLink).focus();
+      pressNativeEnter();
+      cy.wait('@accountHeader').its('response.statusCode').should('equal', 503);
+      cy.wait('@accountHeader').its('response.statusCode').should('equal', 503);
+
+      cy.contains('main [role="alert"]', 'There was a problem')
+        .should('be.visible')
+        .and('contain.text', 'Error code: synthetic-header-reference')
+        .find('button, a')
+        .should('not.exist');
+      expectRoute(approvedPath);
+      cy.get(DraftSelectors.tab('approved')).should('have.attr', 'aria-current', 'page');
+      cy.get(S.header).should('not.exist');
+      expectReadCounts(2, 0);
+      injectAxe();
+      cy.checkA11y();
+
+      cy.get(approvedAccountLink).focus();
+      pressNativeEnter();
+      waitForAccountPair();
+      expectRoute(detailsPath);
+      cy.get(S.heading).should(hasText(accountHeading));
+      cy.contains('main [role="alert"]', 'There was a problem').should('not.exist');
+      expectReadCounts(3, 1);
+    });
+
     const recoverableProblems = [
       {
         name: 'the automatic retry is exhausted',

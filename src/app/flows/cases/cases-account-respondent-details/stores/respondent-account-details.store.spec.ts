@@ -14,7 +14,7 @@ import {
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import type { ResolvedRespondentHeader } from '../routing/respondent-account-header.resolver';
+import type { ResolvedRespondentAccountDetails } from '../routing/respondent-account-details.resolver';
 import { RespondentAccountReadService } from '../services/respondent-account-read.service';
 import { observeTag, RespondentAccountDetailsStore } from './respondent-account-details.store';
 
@@ -58,7 +58,7 @@ describe('RespondentAccountDetailsStore', () => {
   }
 
   function openResolved(
-    header: ResolvedRespondentHeader['header'],
+    header: ResolvedRespondentAccountDetails['header'],
     accountId = 11748,
     applicantId: number | null = null,
   ) {

@@ -36,6 +36,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
   const approvedPaths = [CASES_DRAFT_ROUTING_PATHS, CASES_DRAFT_CHECKER_ROUTING_PATHS].map(
     ({ root, children }) => `${root}/${children.tabs}`,
   );
+  const permissionDeniedUrl = '/error/permission-denied';
 
   async function startDetails(loadError = async () => PermissionDeniedPage, from?: string) {
     TestBed.configureTestingModule({
@@ -68,12 +69,38 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     return { harness, global, router, navigation, http: TestBed.inject(HttpTestingController) };
   }
 
-  async function openDetails(loadError?: () => Promise<typeof PermissionDeniedPage>, from?: string) {
+  async function openDetails({
+    loadError,
+    from,
+    summaryVersion = '"v1"',
+  }: { loadError?: () => Promise<typeof PermissionDeniedPage>; from?: string; summaryVersion?: string } = {}) {
     const setup = await startDetails(loadError, from);
     setup.http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v1"' } });
-    await setup.navigation;
+    setup.http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, {
+      headers: { ETag: summaryVersion },
+    });
+    expect(await setup.navigation).toBe(true);
     setup.harness.detectChanges();
     return setup;
+  }
+
+  async function expectApprovedRecovery(
+    { harness, http, router }: Awaited<ReturnType<typeof startDetails>>,
+    approvedUrl: string,
+  ) {
+    harness.detectChanges();
+    expect(router.url).toBe(permissionDeniedUrl);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('You do not have permission for this');
+    const goBack = harness.routeNativeElement?.querySelector<HTMLAnchorElement>('#respondent-account-denied-go-back');
+    expect(goBack?.getAttribute('href')).toBe(approvedUrl);
+
+    const returned = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    goBack?.click();
+    await returned;
+
+    expect(router.url).toBe(approvedUrl);
+    http.expectNone((request) => request.url.startsWith(reads));
+    http.verify();
   }
 
   it('uses the shared Permission Denied page when Header resolution fails before activation', async () => {
@@ -81,47 +108,88 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     const { harness, http, router, navigation } = await startDetails(undefined, approvedUrl);
     const denied = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
     http.expectOne(headerUrl).flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
-    await navigation;
+    expect(await navigation).toBe(false);
     await denied;
     harness.detectChanges();
 
-    expect(router.url).toBe('/error/permission-denied');
+    expect(router.url).toBe(permissionDeniedUrl);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Permission denied');
     expect(harness.routeNativeElement?.querySelector('#respondent-account-denied-go-back')).toBeNull();
     http.expectNone(summaryUrl);
     http.verify();
   });
 
   it.each(approvedPaths)(
-    'returns an Approved-origin denial to /%s#approved without rereading the account',
+    'returns an initial Summary denial to /%s#approved without activating account details',
     async (path) => {
       const approvedUrl = `/${path}#approved`;
-      const { harness, http } = await openDetails(undefined, approvedUrl);
-      const router = TestBed.inject(Router);
+      const setup = await startDetails(undefined, approvedUrl);
+      const { harness, http, router, navigation } = setup;
+      http.expectNone(summaryUrl);
+      http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+      expect(router.url).toBe(approvedUrl);
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Approved cases');
+
       const denied = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
       http.expectOne(summaryUrl).flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+      expect(await navigation).toBe(false);
       await denied;
-      harness.detectChanges();
-
-      expect(router.url).toBe('/error/permission-denied');
-      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('You do not have permission for this');
-      const goBack = harness.routeNativeElement?.querySelector<HTMLAnchorElement>('#respondent-account-denied-go-back');
-      expect(goBack?.getAttribute('href')).toBe(approvedUrl);
-      const returned = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
-      goBack?.click();
-      await returned;
-
-      expect(router.url).toBe(approvedUrl);
-      http.expectNone((request) => request.url.startsWith(reads));
-      http.verify();
+      await expectApprovedRecovery(setup, approvedUrl);
     },
   );
 
-  async function openStaleAccount() {
-    const { harness, global, http } = await openDetails();
-    http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, { headers: { ETag: '"v2"' } });
-    TestBed.tick();
+  it('uses the shared Permission Denied page for a direct initial Summary denial', async () => {
+    const { harness, http, router, navigation } = await startDetails();
+    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+    const denied = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    http.expectOne(summaryUrl).flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+    expect(await navigation).toBe(false);
+    await denied;
+    harness.detectChanges();
+
+    expect(router.url).toBe(permissionDeniedUrl);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Permission denied');
+    expect(harness.routeNativeElement?.querySelector('#respondent-account-denied-go-back')).toBeNull();
+    http.verify();
+  });
+
+  it('cancels a superseded Approved Summary read without adding Go back to an unrelated denial', async () => {
+    const approvedUrl = `/${approvedPaths[0]}#approved`;
+    const { harness, http, router, navigation } = await startDetails(undefined, approvedUrl);
+    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+    const summary = http.expectOne(summaryUrl);
+    expect(summary.cancelled).toBe(false);
+
+    expect(await router.navigateByUrl(permissionDeniedUrl)).toBe(true);
+    expect(await navigation).toBe(false);
+    expect(summary.cancelled).toBe(true);
+    harness.detectChanges();
+
+    expect(router.url).toBe(permissionDeniedUrl);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Permission denied');
+    expect(harness.routeNativeElement?.querySelector('#respondent-account-denied-go-back')).toBeNull();
+    http.verify();
+  });
+
+  it('returns a post-activation Refresh denial to the Approved list without rereading the account', async () => {
+    const approvedUrl = `/${approvedPaths[0]}#approved`;
+    const setup = await openDetails({ from: approvedUrl, summaryVersion: '"v2"' });
+    const { harness, http, router } = setup;
+    expect(router.url).toBe(details);
     const page = harness.routeNativeElement!;
-    const refresh = page.querySelector<HTMLButtonElement>('#respondent-account-refresh')!;
+    page.querySelector<HTMLAnchorElement>('#respondent-account-refresh')!.click();
+    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+    const denied = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    http.expectOne(summaryUrl).flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+    await denied;
+
+    await expectApprovedRecovery(setup, approvedUrl);
+  });
+
+  async function openStaleAccount() {
+    const { harness, global, http } = await openDetails({ summaryVersion: '"v2"' });
+    const page = harness.routeNativeElement!;
+    const refresh = page.querySelector<HTMLAnchorElement>('#respondent-account-refresh')!;
     refresh.focus();
     refresh.click();
     TestBed.tick();
@@ -171,15 +239,21 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
   });
 
   it('shows a read error above the heading and recovers when the user returns to At a glance', async () => {
-    const { harness, http, router } = await openDetails();
-    const page = harness.routeNativeElement!;
+    const { harness, http, router, navigation } = await startDetails();
+    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
     http.expectOne(summaryUrl).flush(null, { status: 204, statusText: 'No content' });
-    TestBed.tick();
+    expect(await navigation).toBe(true);
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
 
     const alert = page.querySelector('#respondent-account-read-error-summary')!;
+    expect(page.querySelector('#respondent-account-number')?.textContent).toContain(
+      RESPONDENT_ACCOUNT_HEADER_MOCK.accountNumber,
+    );
     expect(alert.textContent).toContain('There was a problem');
     expect(alert.querySelector('button, a')).toBeNull();
     expect(alert.compareDocumentPosition(page.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    http.expectNone((request) => request.url.startsWith(reads));
 
     await router.navigateByUrl(details + '#respondent');
     await router.navigateByUrl(details);
@@ -199,13 +273,11 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     const errorPage = new Promise<typeof PermissionDeniedPage>((resolve) => {
       finishErrorLoad = resolve;
     });
-    const { harness, http } = await openDetails(() => errorPage);
+    const { harness, http } = await openDetails({ loadError: () => errorPage, summaryVersion: '"v2"' });
     const router = TestBed.inject(Router);
     const page = harness.routeNativeElement!;
-    http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, { headers: { ETag: '"v2"' } });
-    harness.detectChanges();
 
-    page.querySelector<HTMLButtonElement>('#respondent-account-refresh')!.click();
+    page.querySelector<HTMLAnchorElement>('#respondent-account-refresh')!.click();
     const respondentTab = page.querySelector<HTMLAnchorElement>('#respondent-account-tab-respondent')!;
     http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v3"' } });
     const navigation = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
@@ -219,7 +291,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     await navigation;
     harness.detectChanges();
 
-    expect(router.url).toBe('/error/permission-denied');
+    expect(router.url).toBe(permissionDeniedUrl);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Permission denied');
     expect(harness.routeNativeElement?.querySelector('#respondent-account-denied-go-back')).toBeNull();
     expect(textWhileRedirecting).not.toContain('Loading account details');

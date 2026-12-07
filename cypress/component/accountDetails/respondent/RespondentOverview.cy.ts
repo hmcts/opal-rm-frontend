@@ -89,6 +89,18 @@ const expectReadCounts = (headerCount: number, summaryCount: number) => {
   cy.get('@accountSummary.all').should('have.length', summaryCount);
 };
 
+const expectReadStatus = (message: string) => {
+  cy.get(S.readStatus)
+    .should('have.length', 1)
+    .and('have.attr', 'role', 'status')
+    .and('be.visible')
+    .and(hasText(message));
+  cy.get('main [role="status"]').should(($regions) => {
+    const matching = $regions.toArray().filter((region) => region.textContent?.trim() === message);
+    expect(matching, 'one live region for the current read').to.have.length(1);
+  });
+};
+
 const expectNoData = () => {
   cy.get('[aria-hidden="true"]').should('be.visible').and(hasText('—'));
   cy.get('.govuk-visually-hidden').should(hasText('No data'));
@@ -105,9 +117,25 @@ describe('Respondent account details', () => {
     'AC1. should open the published Respondent from Approved and read that same account',
     { tags: buildTags() },
     () => {
+      let releaseHeader!: () => void;
+      let releaseSummary!: () => void;
+      const heldHeader = new Promise<void>((resolve) => {
+        releaseHeader = resolve;
+      });
+      const heldSummary = new Promise<void>((resolve) => {
+        releaseSummary = resolve;
+      });
+      const initialHeaderStarted = cy.spy().as('initialHeaderStarted');
+      const initialSummaryStarted = cy.spy().as('initialSummaryStarted');
       interceptApprovedDashboard();
-      interceptAccountRead('header-summary', ok(header, initialVersion));
-      interceptAccountRead('at-a-glance', ok(summary, initialVersion));
+      interceptAccountRead('header-summary', (request) => {
+        initialHeaderStarted();
+        return heldHeader.then(() => request.reply(ok(header, initialVersion)));
+      });
+      interceptAccountRead('at-a-glance', (request) => {
+        initialSummaryStarted();
+        return heldSummary.then(() => request.reply(ok(summary, initialVersion)));
+      });
       setupRespondentOverview(approvedPath);
 
       cy.wait(['@approvedCasefiles', '@rejectedCasefileCount']);
@@ -120,23 +148,38 @@ describe('Respondent account details', () => {
         .and(hasText(header.accountNumber))
         .click();
 
-      expectRoute(detailsPath);
+      cy.get('@initialHeaderStarted').should('have.been.calledOnce');
+      cy.get('@initialSummaryStarted').should('not.have.been.called');
+      expectRoute(approvedPath);
+      cy.get(DraftSelectors.tab('approved')).should('have.attr', 'aria-current', 'page');
+      cy.get(S.header).should('not.exist');
+
+      cy.then(() => releaseHeader());
       const publishedAccountId = header.respondentAccountId;
       cy.wait('@accountHeader')
         .its('request.url')
         .should((url: string) => {
           expect(new URL(url).pathname).to.equal(accountReadPath(publishedAccountId, 'header-summary'));
         });
+      cy.get('@initialSummaryStarted').should('have.been.calledOnce');
+      expectRoute(approvedPath);
+      cy.get(DraftSelectors.row(publishedRespondent.draft_casefile_id)).should('be.visible');
+      cy.get(S.header).should('not.exist');
+
+      cy.then(() => releaseSummary());
       cy.wait('@accountSummary')
         .its('request.url')
         .should((url: string) => {
           expect(new URL(url).pathname).to.equal(accountReadPath(publishedAccountId, 'at-a-glance'));
         });
 
+      expectRoute(detailsPath);
       cy.get(S.accountNumber).should(
         'contain.text',
         publishedRespondent.casefile_snapshot.respondent_account?.account_number,
       );
+      cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);
+      expectReadCounts(1, 1);
       cy.get(S.tab('at-a-glance')).should('have.attr', 'aria-current', 'page');
       cy.get(S.heading).closest('.govuk-grid-column-full').should('exist');
       cy.get(Nav.container).should('not.exist');
@@ -181,8 +224,27 @@ describe('Respondent account details', () => {
 
         setupRespondentOverview();
         waitForAccountPair();
+        let readStatus!: HTMLElement;
+        cy.get(S.readStatus).then(($status) => {
+          readStatus = $status[0];
+        });
+        const expectSilentRefresh = () => {
+          cy.get(S.readStatus).should(($status) => {
+            expect($status[0], 'persistent status region').to.equal(readStatus);
+            expect($status.text().trim()).to.equal('');
+          });
+          cy.get('main')
+            .should('not.contain.text', loadingMessage)
+            .and('not.contain.text', 'Refreshing account details');
+        };
         injectAxe();
         cy.get(S.warning).find('[role="alert"]').should('contain.text', staleMessage);
+        cy.get(S.warning)
+          .find('opal-lib-moj-alert-content-text')
+          .should('contain.text', staleMessage)
+          .find(`a${S.refresh}[role="link"]`)
+          .should(hasText('Refresh'))
+          .and('have.css', 'display', 'inline');
         cy.checkA11y();
         tabToFirstAccountControl();
         cy.screenshot('respondent-refresh-keyboard', { capture: 'viewport' });
@@ -190,7 +252,8 @@ describe('Respondent account details', () => {
         cy.get('@refreshHeaderStarted').should('have.been.calledOnce');
         cy.get('@refreshSummaryStarted').should('not.have.been.called');
         cy.get(S.warning).should('contain.text', staleMessage);
-        cy.get('main').should('not.contain.text', loadingMessage);
+        expectSilentRefresh();
+        cy.get(S.refresh).should('have.attr', 'aria-disabled', 'true').and('be.focused');
         pressNativeEnter();
         expectReadCounts(2, 1);
         cy.get(S.confirmation).should('not.exist');
@@ -199,7 +262,8 @@ describe('Respondent account details', () => {
         cy.get('@refreshSummaryStarted').should('have.been.calledOnce');
         cy.get(S.header).should('contain.text', '£126.50');
         cy.get(S.warning).should('contain.text', staleMessage);
-        cy.get('main').should('not.contain.text', loadingMessage);
+        expectSilentRefresh();
+        cy.get(S.refresh).should('have.attr', 'aria-disabled', 'true').and('be.focused');
         pressNativeEnter();
         expectReadCounts(2, 2);
         cy.get(S.confirmation).should('not.exist');
@@ -209,6 +273,11 @@ describe('Respondent account details', () => {
         cy.get(S.tab('at-a-glance')).should('have.attr', 'aria-current', 'page');
         cy.get(S.panel('at-a-glance')).should('contain.text', refreshedComment);
         cy.get(S.warning).should('not.exist');
+        cy.get(S.readStatus).should(($status) => {
+          expect($status).to.have.length(1);
+          expect($status[0], 'persistent status region').to.equal(readStatus);
+          expect($status.text().trim()).to.equal('');
+        });
         cy.get(S.confirmation).find('[role="status"]').should('contain.text', refreshedMessage);
         cy.focused().should('have.attr', 'id', 'respondent-account-freshness-confirmation');
         cy.checkA11y();
@@ -260,10 +329,15 @@ describe('Respondent account details', () => {
       let headerReads = 0;
       let summaryReads = 0;
       let releaseHeader!: () => void;
+      let releaseSummary!: () => void;
       const heldHeader = new Promise<void>((resolve) => {
         releaseHeader = resolve;
       });
+      const heldSummary = new Promise<void>((resolve) => {
+        releaseSummary = resolve;
+      });
       const refreshHeaderStarted = cy.spy().as('refreshHeaderStarted');
+      const returnedSummaryStarted = cy.spy().as('returnedSummaryStarted');
 
       interceptAccountRead('header-summary', (request) => {
         if (++headerReads === 1) {
@@ -276,9 +350,14 @@ describe('Respondent account details', () => {
         }
         return request.reply(ok({ ...header, arrears: 127.5 }, refreshedVersion));
       });
-      interceptAccountRead('at-a-glance', (request) =>
-        request.reply(ok(summary, ++summaryReads === 1 ? mismatchedVersion : refreshedVersion)),
-      );
+      interceptAccountRead('at-a-glance', (request) => {
+        if (++summaryReads === 1) {
+          request.reply(ok(summary, mismatchedVersion));
+          return;
+        }
+        returnedSummaryStarted();
+        return heldSummary.then(() => request.reply(ok(summary, refreshedVersion)));
+      });
 
       setupRespondentOverview();
       waitForAccountPair();
@@ -308,11 +387,18 @@ describe('Respondent account details', () => {
       expectReadCounts(3, 1);
 
       cy.get(S.tab('at-a-glance')).click();
-      expectRoute(detailsPath);
+      cy.get('@returnedSummaryStarted').should('have.been.calledOnce');
+      expectReadStatus(loadingMessage);
+      cy.get(S.refresh).should('have.attr', 'aria-disabled', 'true').focus();
+      pressNativeEnter();
+      expectReadCounts(3, 2);
+
+      cy.then(() => releaseSummary());
       cy.wait('@accountSummary');
+      expectRoute(detailsPath);
       cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);
       cy.get(S.warning).should('contain.text', staleMessage);
-      cy.get(S.refresh).should('be.visible');
+      cy.get(S.refresh).should('be.visible').and('not.have.attr', 'aria-disabled', 'true');
       cy.get(S.confirmation).should('not.exist');
       expectReadCounts(3, 2);
     });
@@ -503,14 +589,20 @@ describe('Respondent account details', () => {
           return request.reply(ok(summary, initialVersion));
         });
 
-        setupRespondentOverview();
+        setupRespondentOverview(authorityPath);
         cy.wait('@accountHeader');
+        cy.get(S.heading).should(hasText(accountHeading));
+        expectReadCounts(1, 0);
+
+        cy.get(S.tab('at-a-glance')).click();
         cy.get('@initialSummaryStarted').should('have.been.calledOnce');
+        expectReadStatus(loadingMessage);
         cy.get(S.tab('authority')).click();
         expectRoute(authorityPath);
         cy.then(() => releaseDenial());
         cy.get('@summaryDenialReleased').should('have.been.calledOnce');
         cy.get(S.panel('authority')).should('exist');
+        cy.get(S.readStatus).should(hasText(''));
         expectRoute(authorityPath);
 
         cy.get(S.tab('at-a-glance')).click();
@@ -555,7 +647,7 @@ describe('Respondent account details', () => {
     }
 
     it(
-      'AC2, AC4, AC5, AC6, AC7. should show the Header while At a glance is pending and render optional omissions',
+      'AC2, AC4, AC5, AC6, AC7. should keep the Header while reloading At a glance and render optional omissions',
       { tags: buildTags() },
       () => {
         let releaseSummary!: () => void;
@@ -567,16 +659,22 @@ describe('Respondent account details', () => {
           heldSummary.then(() => request.reply(ok(sparseSummary, initialVersion))),
         );
 
-        setupRespondentOverview();
+        setupRespondentOverview(authorityPath);
         cy.wait('@accountHeader');
         cy.get(S.heading).should(hasText(accountHeading));
-        cy.get(S.panel('at-a-glance')).should('be.empty');
+        expectReadCounts(1, 0);
+
+        cy.get(S.tab('at-a-glance')).click();
+        expectReadStatus(loadingMessage);
+        cy.get(S.heading).should(hasText(accountHeading));
         cy.get(S.header).should('contain.text', 'Unknown');
         injectAxe();
         cy.checkA11y();
 
         cy.then(() => releaseSummary());
         cy.wait('@accountSummary');
+        expectRoute(detailsPath);
+        expectReadCounts(1, 1);
         cy.get(S.panel('at-a-glance')).within(() => {
           for (const label of [
             'Date of birth',

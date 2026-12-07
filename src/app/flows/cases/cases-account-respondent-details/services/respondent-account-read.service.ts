@@ -50,6 +50,7 @@ export class RespondentAccountReadService {
   public read<T>(
     request: () => Observable<RespondentAccountRead<T>>,
     approvedOrigin: ApprovedOrigin | null = null,
+    readPhase: 'entry' | 'details' = 'details',
   ): Observable<RespondentAccountReadResult<T>> {
     return defer(request).pipe(
       // A retryable 409 sets the shared banner and completes without a response.
@@ -64,7 +65,7 @@ export class RespondentAccountReadService {
 
         const problem = error.error as { retriable?: unknown } | null;
         if (error.status === 403 && problem?.retriable === false) {
-          this.denialRecovery.recordReadDenial(approvedOrigin);
+          this.denialRecovery.recordReadDenial(approvedOrigin, readPhase);
         }
         return of<RespondentAccountReadResult<T>>(
           problem?.retriable === false

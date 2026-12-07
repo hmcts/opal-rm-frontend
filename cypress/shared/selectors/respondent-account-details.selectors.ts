@@ -4,6 +4,7 @@ export const RespondentAccountDetailsSelectors = {
   header: '#respondent-account-header',
   heading: '#respondent-account-heading',
   accountNumber: '#respondent-account-number',
+  readStatus: '#respondent-account-read-status',
   error: (read: 'header' | 'summary') => '#respondent-account-read-error-' + read,
   warning: '#respondent-account-freshness-warning',
   refresh: '#respondent-account-refresh',

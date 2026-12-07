@@ -9,7 +9,10 @@ import type {
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
 import type { RespondentAccountTab } from '../routing/cases-account-respondent-navigation';
 import type { ApprovedOrigin } from '../routing/respondent-account-denial-recovery.service';
-import type { ResolvedRespondentHeader } from '../routing/respondent-account-header.resolver';
+import type {
+  ResolvedRespondentAccountDetails,
+  ResolvedRespondentRead,
+} from '../routing/respondent-account-details.resolver';
 import {
   type RespondentAccountReadError,
   type RespondentAccountReadResult,
@@ -54,6 +57,12 @@ export function observeTag(current: Freshness, candidate: string | null): Freshn
   return current.baseline !== null && tag !== null && current.baseline !== tag
     ? { ...current, warning: true, confirmed: false }
     : current;
+}
+
+function resolvedSlot<T>(read: ResolvedRespondentRead<T>): ReadSlot<T> {
+  return read.status === 'success'
+    ? { phase: 'ready', data: read.value, error: null }
+    : { phase: 'error', data: null, error: read.error };
 }
 
 export const RespondentAccountDetailsStore = signalStore(
@@ -145,7 +154,7 @@ export const RespondentAccountDetailsStore = signalStore(
 
     return {
       open(
-        { accountId, header, approvedOrigin: origin }: ResolvedRespondentHeader,
+        { accountId, header, summary, approvedOrigin: origin }: ResolvedRespondentAccountDetails,
         selectedApplicantAccountId: number | null = null,
       ): boolean {
         const scope = store._scope();
@@ -154,17 +163,17 @@ export const RespondentAccountDetailsStore = signalStore(
 
         cancelRequests.next();
         approvedOrigin = origin;
+        const freshness = {
+          ...initialState.freshness,
+          baseline: header.status === 'success' ? comparableTag(header.value.etag) : null,
+        };
         patchState(store, {
           ...initialState,
           _scope: { accountId, selectedApplicantAccountId },
-          header:
-            header.status === 'success'
-              ? { phase: 'ready', data: header.value, error: null }
-              : { phase: 'error', data: null, error: header.error },
-          freshness: {
-            ...initialState.freshness,
-            baseline: header.status === 'success' ? comparableTag(header.value.etag) : null,
-          },
+          _activeTab: summary ? 'at-a-glance' : null,
+          header: resolvedSlot(header),
+          summary: summary ? resolvedSlot(summary) : initialState.summary,
+          freshness: summary?.status === 'success' ? observeTag(freshness, summary.value.etag) : freshness,
         });
         return true;
       },

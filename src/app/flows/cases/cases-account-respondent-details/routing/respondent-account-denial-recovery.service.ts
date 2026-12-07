@@ -11,6 +11,7 @@ const approvedDashboardUrls = [CASES_DRAFT_ROUTING_PATHS, CASES_DRAFT_CHECKER_RO
 export interface ApprovedOrigin {
   url: UrlTree;
   accountPath: string;
+  navigationId: number;
 }
 
 function primaryPath(url: UrlTree): string {
@@ -24,25 +25,31 @@ export class RespondentAccountDenialRecoveryService {
 
   public captureApprovedOrigin(): ApprovedOrigin | null {
     const navigation = this.router.currentNavigation();
-    const previousUrl = navigation?.previousNavigation?.finalUrl;
+    const previous = navigation?.previousNavigation;
+    const previousUrl = previous?.finalUrl;
     const source = previousUrl && this.router.serializeUrl(previousUrl);
     const approvedUrl = approvedDashboardUrls.find((url) => url === source);
-    return navigation?.finalUrl && approvedUrl
-      ? { url: this.router.parseUrl(approvedUrl), accountPath: primaryPath(navigation.finalUrl) }
+    return navigation?.finalUrl && previous && approvedUrl
+      ? {
+          url: this.router.parseUrl(approvedUrl),
+          accountPath: primaryPath(navigation.finalUrl),
+          navigationId: previous.id,
+        }
       : null;
   }
 
-  public recordReadDenial(origin: ApprovedOrigin | null): void {
+  public recordReadDenial(origin: ApprovedOrigin | null, readPhase: 'entry' | 'details'): void {
     const navigation = this.router.currentNavigation();
-    const from = navigation?.previousNavigation?.finalUrl;
+    const previous = navigation?.previousNavigation;
+    const from = previous?.finalUrl;
     // The common interceptor schedules the denial before forwarding the HTTP error to the read.
-    if (
-      origin &&
-      navigation &&
-      from &&
-      primaryPath(from) === origin.accountPath &&
-      this.router.serializeUrl(navigation.extractedUrl) === `/${PAGES_ROUTING_PATHS.children.permissionDenied}`
-    ) {
+    if (!origin || !navigation || !previous || !from) return;
+    if (this.router.serializeUrl(navigation.extractedUrl) !== `/${PAGES_ROUTING_PATHS.children.permissionDenied}`)
+      return;
+
+    const fromApproved = previous.id === origin.navigationId;
+    const fromDetails = primaryPath(from) === origin.accountPath;
+    if (readPhase === 'entry' ? fromApproved : fromDetails) {
       this.denial = { navigationId: navigation.id, url: origin.url };
     }
   }

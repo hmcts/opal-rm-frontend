@@ -6,7 +6,7 @@ import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import { CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS } from './constants/cases-account-respondent-routing-paths.constant';
 import { respondentAccountDetailsGuard } from './respondent-account-details.guard';
 import { RespondentAccountReadService } from '../services/respondent-account-read.service';
-import { respondentAccountHeaderResolver } from './respondent-account-header.resolver';
+import { respondentAccountDetailsResolver } from './respondent-account-details.resolver';
 
 const loadPlaceholder = () =>
   import('../components/respondent-account-action-placeholder/respondent-account-action-placeholder.component').then(
@@ -28,7 +28,7 @@ export const casesAccountRespondentRoutes: Routes = [
           ),
         data: { title: 'Respondent account details' },
         providers: [RespondentAccountReadService],
-        resolve: { title: TitleResolver, respondentHeader: respondentAccountHeaderResolver },
+        resolve: { title: TitleResolver, respondentDetails: respondentAccountDetailsResolver },
       },
       {
         path: 'note/add',

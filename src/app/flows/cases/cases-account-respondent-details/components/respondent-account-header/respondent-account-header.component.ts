@@ -68,6 +68,7 @@ export class RespondentAccountHeaderComponent {
   public readonly showActions = input.required<boolean>();
   public readonly actionInfo = input.required<RespondentAccountActionInfo>();
   public readonly freshness = input.required<{ warning: boolean; confirmed: boolean }>();
+  public readonly refreshUnavailable = input.required<boolean>();
   public readonly refresh = output<void>();
   public readonly dismissConfirmation = output<void>();
 }

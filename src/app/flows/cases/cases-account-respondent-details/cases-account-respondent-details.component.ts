@@ -34,7 +34,7 @@ import {
   respondentAccountReturnFragment,
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
-import type { ResolvedRespondentHeader } from './routing/respondent-account-header.resolver';
+import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
 import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
 
 const headingId = 'respondent-account-heading';
@@ -62,7 +62,7 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly globalStore = inject(GlobalStore);
-  private readonly restoreRefreshFocus = signal(false);
+  private readonly refreshing = signal(false);
   private readonly restoreCancelFocus = signal(
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
   );
@@ -87,6 +87,9 @@ export class CasesAccountRespondentDetailsComponent {
   });
   protected readonly loading = computed(
     () => this.state.header().phase === 'loading' || this.state.summary().phase === 'loading',
+  );
+  protected readonly readStatus = computed(() =>
+    !this.refreshing() && this.state.summary().phase === 'loading' ? 'Loading account details' : '',
   );
   protected readonly headerError = computed(() => ({
     $implicit: this.state.header().error,
@@ -122,9 +125,9 @@ export class CasesAccountRespondentDetailsComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         const { data, fragment } = this.route.snapshot;
-        const header = data['respondentHeader'] as ResolvedRespondentHeader | null;
-        if (!header) return;
-        if (this.state.open(header)) this.restoreRefreshFocus.set(false);
+        const details = data['respondentDetails'] as ResolvedRespondentAccountDetails | null;
+        if (!details) return;
+        if (this.state.open(details)) this.refreshing.set(false);
         this.state.selectTab(respondentAccountTab(fragment));
       });
     effect(() => {
@@ -133,8 +136,8 @@ export class CasesAccountRespondentDetailsComponent {
       if (!this.state.freshness().warning) this.focusAfterSettlement(headingId);
     });
     effect(() => {
-      if (!this.restoreRefreshFocus() || this.state.unavailable() || this.loading()) return;
-      this.restoreRefreshFocus.set(false);
+      if (!this.refreshing() || this.state.unavailable() || this.loading()) return;
+      this.refreshing.set(false);
       const target = this.state.freshness().confirmed
         ? 'respondent-account-freshness-confirmation'
         : 'respondent-account-refresh';
@@ -152,7 +155,7 @@ export class CasesAccountRespondentDetailsComponent {
   }
 
   protected refreshAccount(): void {
-    if (this.state.refresh()) this.restoreRefreshFocus.set(true);
+    if (this.state.refresh()) this.refreshing.set(true);
   }
 
   protected dismissFreshness(): void {

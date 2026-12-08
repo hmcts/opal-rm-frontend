@@ -19,6 +19,8 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { filter, firstValueFrom, of, Subject } from 'rxjs';
 import { routing } from '@routing/pages/pages.routes';
+import { PERMISSIONS } from '@app/constants/permissions.constant';
+import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_ETAG,
@@ -41,6 +43,7 @@ describe('Respondent account routes', () => {
   const root = '/cases/account/respondent/11748';
   const destinations = ['details', 'note/add', 'case-type/change', 'comment/change'];
   const flags = signal<Record<string, boolean>>({});
+  const currentUser = signal<typeof OPAL_USER_STATE_MOCK>({ ...OPAL_USER_STATE_MOCK, business_unit_users: [] });
   const initializeFlags = vi.fn<() => Promise<void>>();
   const initializeClient = vi.fn();
   const authenticated = vi.fn(() => of(true));
@@ -50,6 +53,7 @@ describe('Respondent account routes', () => {
 
   beforeEach(() => {
     flags.set({});
+    currentUser.set({ ...OPAL_USER_STATE_MOCK, business_unit_users: [] });
     initializeFlags.mockReset().mockResolvedValue(undefined);
     initializeClient.mockClear();
     authenticated.mockReset().mockReturnValue(of(true));
@@ -65,7 +69,10 @@ describe('Respondent account routes', () => {
         provideLocationMocks(),
         { provide: AuthService, useValue: { checkAuthenticated: authenticated } },
         { provide: OpalUserService, useValue: { getLoggedInUserState: userState, clearUserStateCache: vi.fn() } },
-        { provide: GlobalStore, useValue: { featureFlags: flags, ssoEnabled: () => false } },
+        {
+          provide: GlobalStore,
+          useValue: { featureFlags: flags, ssoEnabled: () => false, userState: currentUser },
+        },
         {
           provide: LaunchDarklyService,
           useValue: {
@@ -177,6 +184,43 @@ describe('Respondent account routes', () => {
       expect(getSummary).not.toHaveBeenCalled();
     }
   });
+
+  it.each([true, false])(
+    'uses the linked Applicant account ID when permitted and an Applicant exists (%s)',
+    async (hasApplicant) => {
+      const applicant = hasApplicant ? RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK.applicant : null;
+      currentUser.set({
+        ...OPAL_USER_STATE_MOCK,
+        business_unit_users: [
+          {
+            ...OPAL_USER_STATE_MOCK.business_unit_users[0],
+            permissions: [
+              {
+                permission_id: PERMISSIONS['search-and-view-accounts'],
+                permission_name: 'Search and View Accounts',
+              },
+            ],
+          },
+        ],
+      });
+      getSummary.mockReturnValueOnce(
+        of({
+          body: { ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, applicant },
+          etag: RESPONDENT_ACCOUNT_ETAG,
+        }),
+      );
+      flags.set({ [key]: true });
+
+      const harness = await RouterTestingHarness.create(root + '/details');
+      const link = harness.routeNativeElement?.querySelector('#respondent-account-applicant-heading + hr ~ dl a');
+      if (applicant) {
+        expect(link?.getAttribute('href')).toBe(`/cases/account/applicant/${applicant.accountId}/details`);
+        expect(link?.textContent?.trim()).toBe(applicant.accountNumber);
+      } else {
+        expect(link).toBeNull();
+      }
+    },
+  );
 
   it('reloads At a glance on re-entry and compares its version against the retained Header', async () => {
     const updatedComment = 'Updated synthetic account comment.';

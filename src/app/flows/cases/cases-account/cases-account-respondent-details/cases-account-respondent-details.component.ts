@@ -23,6 +23,8 @@ import {
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
+import { canViewApplicantAccounts } from '../utils/applicant-account-access';
+import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { merge } from 'rxjs';
 import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
@@ -62,6 +64,7 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly globalStore = inject(GlobalStore);
+  private readonly permissions = inject(PermissionsService);
   private readonly refreshing = signal(false);
   private readonly restoreCancelFocus = signal(
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
@@ -85,6 +88,9 @@ export class CasesAccountRespondentDetailsComponent {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
     return this.loadedHeader() !== null && flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
   });
+  protected readonly canOpenApplicant = computed(
+    () => this.showActions() && canViewApplicantAccounts(this.permissions, this.globalStore.userState()),
+  );
   protected readonly loading = computed(
     () => this.state.header().phase === 'loading' || this.state.summary().phase === 'loading',
   );

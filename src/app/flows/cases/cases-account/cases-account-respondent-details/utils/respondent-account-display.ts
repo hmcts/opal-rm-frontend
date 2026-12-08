@@ -7,6 +7,7 @@ import type {
 export interface AccountDisplayRow {
   label: string;
   value: string | null;
+  link?: readonly (string | number)[];
 }
 
 export function accountDisplayName(name: RespondentAccountName): string {
@@ -47,11 +48,14 @@ export function respondentRows(summary: RespondentAccountAtAGlance): AccountDisp
   ];
 }
 
-export function applicantRows(summary: RespondentAccountAtAGlance): AccountDisplayRow[] {
+export function applicantRows(
+  summary: RespondentAccountAtAGlance,
+  link?: AccountDisplayRow['link'],
+): AccountDisplayRow[] {
   const applicant = summary.applicant;
   const name = applicant?.kind === 'individual' ? accountDisplayName(applicant.name) : applicant?.organisationName;
   return [
-    { label: 'Applicant account', value: applicant?.accountNumber?.trim() || null },
+    { label: 'Applicant account', value: applicant?.accountNumber?.trim() || null, ...(link ? { link } : {}) },
     { label: 'Applicant name', value: name ?? null },
   ];
 }

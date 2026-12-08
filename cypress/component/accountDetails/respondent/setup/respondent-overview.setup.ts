@@ -28,7 +28,11 @@ export const accountPath = `${RESPONDENT_ACCOUNT_ROUTE}/${accountId}`;
 export const detailsPath = `${accountPath}/details`;
 export const approvedPath = `/${CASES_DRAFT_ROUTING_PATHS.root}/${CASES_DRAFT_ROUTING_PATHS.children.tabs}#approved`;
 
-export function setupRespondentOverview(path = detailsPath, release: boolean | 'unresolved' = true) {
+export function setupRespondentOverview(
+  path = detailsPath,
+  release: boolean | 'unresolved' = true,
+  canViewAccounts = false,
+) {
   const globalStore = new GlobalStore();
   const user = structuredClone(OPAL_USER_STATE_MOCK);
   user.status = 'active';
@@ -42,6 +46,14 @@ export function setupRespondentOverview(path = detailsPath, release: boolean | '
           permission_id: PERMISSIONS['create-and-manage-draft-casefiles'],
           permission_name: 'Create and Manage Draft Casefiles',
         },
+        ...(canViewAccounts
+          ? [
+              {
+                permission_id: PERMISSIONS['search-and-view-accounts'],
+                permission_name: 'Search and View Accounts',
+              },
+            ]
+          : []),
       ],
     },
   ];

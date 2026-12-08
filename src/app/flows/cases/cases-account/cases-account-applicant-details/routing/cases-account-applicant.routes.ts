@@ -9,7 +9,7 @@ import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/c
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { canViewApplicantAccounts } from '../utils/applicant-account-access';
+import { canViewApplicantAccounts } from '../../utils/applicant-account-access';
 import { ACCOUNT_DETAILS_FLAG } from '../../routing/cases-account-details-root.constant';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { applicantAccountDetailsResolver } from './applicant-account-details.resolver';

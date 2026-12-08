@@ -43,7 +43,7 @@ describe('Applicant account navigation and display', () => {
       enabled?: boolean;
       search?: boolean;
       unit?: number;
-      preload?: (http: HttpTestingController) => void;
+      preload?: (http: HttpTestingController) => Promise<void> | void;
       loadPermissionDenied?: () => Promise<typeof ErrorPage>;
     } = {},
   ) {
@@ -101,10 +101,22 @@ describe('Applicant account navigation and display', () => {
     return { harness, http, router };
   }
 
-  async function navigateWithPreload(router: Router, url: string, preload: () => void) {
-    await router.navigateByUrl(url);
+  async function navigateWithPreload(router: Router, url: string, preload: () => Promise<void> | void) {
+    const navigation = router.navigateByUrl(url);
+    await preload();
+    await navigation;
     TestBed.tick();
-    preload();
+  }
+
+  function pendingHeader(http: HttpTestingController, path = root) {
+    return vi.waitFor(() => http.expectOne(path + '/header-summary'));
+  }
+
+  async function enterOverview(http: HttpTestingController, summaryVersion = '"v1"') {
+    (await pendingHeader(http)).flush(header, { headers: { ETag: '"v1"' } });
+    (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush(summary, {
+      headers: { ETag: summaryVersion },
+    });
   }
 
   function respond(http: HttpTestingController, summaryVersion = '"v1"') {
@@ -115,10 +127,13 @@ describe('Applicant account navigation and display', () => {
 
   it('renders live route content from the two mock HTTP responses', async () => {
     const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        const summaryRead = http.expectOne(root + '/at-a-glance');
-        http.expectOne(root + '/header-summary').flush(header);
+      preload: async (http) => {
+        const headerRead = await pendingHeader(http);
+        http.expectNone(root + '/at-a-glance');
+        headerRead.flush(header);
+        const summaryRead = await vi.waitFor(() => http.expectOne(root + '/at-a-glance'));
         expect(TestBed.inject(Router).url).toBe(details);
+        TestBed.tick();
         expect(document.querySelector('p[aria-hidden="true"]')?.textContent).toContain('Loading account details');
         summaryRead.flush(summary);
       },
@@ -171,15 +186,18 @@ describe('Applicant account navigation and display', () => {
   it('renders an organisation and keeps note access hidden when account permissions are cleared', async () => {
     const name = { organisationName: 'Synthetic Agency' };
     const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush({
+      preload: async (http) => {
+        (await pendingHeader(http)).flush({
           ...header,
           name,
           kind: 'organisation',
           isCreditor: false,
           awaitingPayout: undefined,
         });
-        http.expectOne(root + '/at-a-glance').flush({ ...summary, applicant: { kind: 'organisation', name } });
+        (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush({
+          ...summary,
+          applicant: { kind: 'organisation', name },
+        });
       },
     });
     TestBed.inject(GlobalStore).setUserState({ ...OPAL_USER_STATE_MOCK, business_unit_users: [] });
@@ -192,7 +210,13 @@ describe('Applicant account navigation and display', () => {
   });
 
   it('carries the active Applicant tab through note denial and history restoration', async () => {
-    const { harness, http, router } = await navigate(details + '#applicant', { unit: 45, preload: respond });
+    const { harness, http, router } = await navigate(details + '#applicant', {
+      unit: 45,
+      preload: async (http) => {
+        (await pendingHeader(http)).flush(header);
+        http.expectNone(root + '/at-a-glance');
+      },
+    });
     const page = harness.routeNativeElement!;
     const navigation = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
     page.querySelector<HTMLAnchorElement>('#applicant-account-add-note')!.click();
@@ -201,7 +225,7 @@ describe('Applicant account navigation and display', () => {
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('a')?.getAttribute('href')).toBe(details + '#applicant');
 
-    await navigateWithPreload(router, details, () => respond(http));
+    await navigateWithPreload(router, details, () => enterOverview(http));
     await router.navigateByUrl(account + '/note/add', { state: { returnTab: 'applicant' } });
     http.expectOne(root + '/header-summary').flush(header);
     harness.detectChanges();
@@ -223,42 +247,86 @@ describe('Applicant account navigation and display', () => {
   });
 
   it.each(['header-summary', 'at-a-glance'])(
-    'cancels the other preload and follows Permission Denied after a terminal %s response',
+    'follows Permission Denied after a terminal %s response',
     async (resource) => {
-      let pending: ReturnType<HttpTestingController['expectOne']> | undefined;
-      const sibling = resource === 'header-summary' ? 'at-a-glance' : 'header-summary';
       const { harness, http, router } = await navigate(details, {
-        preload: (http) => {
-          pending = http.expectOne(root + '/' + sibling);
-          http.expectOne(root + '/' + resource).flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+        preload: async (http) => {
+          const headerRead = await pendingHeader(http);
+          http.expectNone(root + '/at-a-glance');
+          if (resource === 'header-summary') {
+            headerRead.flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+          } else {
+            headerRead.flush(header);
+            const summaryRead = await vi.waitFor(() => http.expectOne(root + '/at-a-glance'));
+            summaryRead.flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+          }
         },
       });
       await harness.fixture.whenStable();
       harness.detectChanges();
-      expect(pending?.cancelled).toBe(true);
       expect(router.url).toBe('/error/permission-denied');
       expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Error');
       http.verify();
     },
   );
 
+  it('keeps the shared banner when the Header transport retry is exhausted', async () => {
+    const { http, router } = await navigate('/error/internal-server');
+    const problem = { retriable: true, operation_id: 'synthetic-header-failure' };
+    const unavailable = { status: 503, statusText: 'Service Unavailable' };
+    await navigateWithPreload(router, details, async () => {
+      (await pendingHeader(http)).flush(problem, unavailable);
+      (await pendingHeader(http)).flush(problem, unavailable);
+    });
+    expect(router.url).toBe('/error/internal-server');
+    expect(TestBed.inject(GlobalStore).bannerError().operationId).toBe(problem.operation_id);
+    http.verify();
+  });
+
+  it('keeps the originating route and shows a shared banner for an invalid Header response', async () => {
+    const { http, router } = await navigate('/error/internal-server');
+    await navigateWithPreload(router, details, async () => {
+      (await pendingHeader(http)).flush({});
+    });
+    expect(router.url).toBe('/error/internal-server');
+    expect(TestBed.inject(GlobalStore).bannerError().error).toBe(true);
+    http.expectNone(root + '/at-a-glance');
+    http.verify();
+  });
+
+  it('cancels the re-entry Summary when leaving the tab and reads it again on return', async () => {
+    const { harness, http, router } = await navigate(details, { preload: enterOverview });
+    await router.navigateByUrl(details + '#applicant');
+    await router.navigateByUrl(details);
+    const pendingSummary = http.expectOne(root + '/at-a-glance');
+    await router.navigateByUrl(details + '#applicant');
+    expect(pendingSummary.cancelled).toBe(true);
+    await router.navigateByUrl(details);
+    http.expectOne(root + '/at-a-glance').flush(summary);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('#applicant-card-heading')).not.toBeNull();
+    http.expectNone(root + '/header-summary');
+    http.verify();
+  });
+
   it('cancels an old Refresh before the next Applicant reads finish', async () => {
-    const { harness, http, router } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http, router } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     page.querySelector<HTMLElement>('#applicant-account-refresh')!.click();
     const oldHeader = http.expectOne(root + '/header-summary');
     const oldSummary = http.expectOne(root + '/at-a-glance');
     const next = details.replace('11749', '11750');
-    await router.navigateByUrl(next);
+    const nextNavigation = router.navigateByUrl(next);
     const nextRoot = root.replace('11749', '11750');
-    const nextHeader = http.expectOne(nextRoot + '/header-summary');
-    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
+    const nextHeader = await pendingHeader(http, nextRoot);
     expect(oldHeader.cancelled).toBe(true);
     expect(oldSummary.cancelled).toBe(true);
+    nextHeader.flush({ ...header, applicantAccountId: '11750', respondentAccountId: '11999', accountNumber: 'SECOND' });
+    await nextNavigation;
+    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
     harness.detectChanges();
     expect(page.textContent).toContain('Loading account details');
     expect(page.textContent).not.toContain(header.accountNumber);
-    nextHeader.flush({ ...header, applicantAccountId: '11750', respondentAccountId: '11999', accountNumber: 'SECOND' });
     nextSummary.flush({ ...summary, applicantAccountId: 11750, respondentAccountId: '11999' });
     harness.detectChanges();
     expect(router.url).toBe(next);
@@ -268,7 +336,7 @@ describe('Applicant account navigation and display', () => {
   });
 
   it('keeps Refresh available when a guard rejects navigation away during a refresh', async () => {
-    const { harness, http, router } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http, router } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLElement>('#applicant-account-refresh')!;
     refresh.focus();
@@ -294,7 +362,7 @@ describe('Applicant account navigation and display', () => {
     });
     const { harness, http, router } = await navigate(details, {
       loadPermissionDenied: () => errorPage,
-      preload: (http) => respond(http, '"v2"'),
+      preload: (http) => enterOverview(http, '"v2"'),
     });
     const page = harness.routeNativeElement!;
     const tab = page.querySelector<HTMLAnchorElement>('a[href$="#applicant"]')!;
@@ -347,12 +415,9 @@ describe('Applicant account navigation and display', () => {
   });
 
   it('restores focus to Retry after another header failure, then to the heading after recovery', async () => {
-    const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush({});
-        http.expectOne(root + '/at-a-glance').flush(summary);
-      },
-    });
+    const { harness, http } = await navigate(account + '/note/add');
+    http.expectOne(root + '/header-summary').flush({});
+    TestBed.tick();
     const page = harness.routeNativeElement!;
     const retry = () => page.querySelector<HTMLButtonElement>('#applicant-account-retry-header')!;
 
@@ -374,9 +439,9 @@ describe('Applicant account navigation and display', () => {
 
   it('focuses the Applicant card after a successful summary retry', async () => {
     const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush(header);
-        http.expectOne(root + '/at-a-glance').flush({});
+      preload: async (http) => {
+        (await pendingHeader(http)).flush(header);
+        (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush({});
       },
     });
     const page = harness.routeNativeElement!;
@@ -390,13 +455,20 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
-  it('blocks Refresh on an unregistered Applicant tab and refreshes once a tab loader registers', async () => {
-    const { harness, http } = await navigate(details + '#applicant', { preload: (http) => respond(http, '"v2"') });
+  it('refreshes only Header on a placeholder and checks both versions when a tab reader registers', async () => {
+    const { harness, http, router } = await navigate(details, {
+      preload: (http) => enterOverview(http, '"v2"'),
+    });
+    await router.navigateByUrl(details + '#applicant');
+    harness.detectChanges();
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLButtonElement>('#applicant-account-refresh')!;
-    expect(refresh.getAttribute('aria-disabled')).toBe('true');
+    expect(refresh.getAttribute('aria-disabled')).toBeNull();
     refresh.click();
-    http.expectNone(root + '/header-summary');
+    http.expectNone(root + '/at-a-glance');
+    http.expectOne(root + '/header-summary').flush(header, { headers: { ETag: '"v2"' } });
+    harness.detectChanges();
+    expect(page.querySelector('#applicant-account-freshness-confirmation')).toBeNull();
 
     const reload = vi.fn(() => of('"v3"'));
     harness
@@ -413,7 +485,7 @@ describe('Applicant account navigation and display', () => {
   });
 
   it('keeps a warning and restores Refresh when version tokens still differ', async () => {
-    const { harness, http } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLButtonElement>('#applicant-account-refresh')!;
     refresh.focus();
@@ -427,7 +499,7 @@ describe('Applicant account navigation and display', () => {
   });
 
   it('reloads both reads and dismisses a matching refresh confirmation', async () => {
-    const { harness, http } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     page.querySelector<HTMLButtonElement>('#applicant-account-refresh')!.click();
     const note = page.querySelector<HTMLAnchorElement>('#applicant-account-add-note')!;

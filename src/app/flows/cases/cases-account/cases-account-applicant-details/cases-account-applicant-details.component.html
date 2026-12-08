@@ -16,6 +16,16 @@
         </a>
       }
     } @else {
+      @if (!leaving() && !opening()) {
+        <app-account-details-freshness
+          idPrefix="applicant-account"
+          [warning]="state.warning()"
+          [confirmed]="state.confirmed()"
+          [refreshDisabled]="state.busy()"
+          (refresh)="refresh()"
+          (dismissConfirmation)="dismiss()"
+        />
+      }
       <app-applicant-account-header
         [header]="leaving() || opening() ? undefined : account"
         [showActions]="actions() !== 'hidden'"
@@ -31,16 +41,6 @@
       <p class="govuk-body" aria-hidden="true">Loading account details</p>
     }
     @if (!leaving() && !opening()) {
-      @if (!note) {
-        <app-account-details-freshness
-          idPrefix="applicant-account"
-          [warning]="state.warning()"
-          [confirmed]="state.confirmed()"
-          [refreshDisabled]="state.busy() || (applicantTab() && !state.canRefreshTab())"
-          (refresh)="refresh()"
-          (dismissConfirmation)="dismiss()"
-        />
-      }
       <ng-template #error let-failure let-kind="kind" let-label="label">
         @if (failure) {
           <opal-lib-moj-alert

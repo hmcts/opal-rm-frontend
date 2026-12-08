@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { APPLICANT_ACCOUNT_ROUTE } from '../../cases-account/routing/cases-account-details-root.constant';
-import { canViewApplicantAccounts } from '../../cases-account/cases-account-applicant-details/utils/applicant-account-access';
+import { canViewApplicantAccounts } from '../../cases-account/utils/applicant-account-access';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import {

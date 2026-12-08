@@ -143,6 +143,8 @@ export class CasesAccountApplicantDetailsComponent {
           if (starting) {
             this.state.cancelPendingReads();
             this.changeDetector.detectChanges();
+          } else if (!this.opening()) {
+            this.state.selectTab(!this.applicantTab());
           }
         }),
         map((event) => event instanceof NavigationStart),
@@ -152,7 +154,9 @@ export class CasesAccountApplicantDetailsComponent {
       combineLatest([accountLoad, navigating])
         .pipe(
           switchMap(([load, pending]) =>
-            pending || load === this.settledLoad() ? EMPTY : load.reads.pipe(map((account) => ({ load, account }))),
+            pending || load === this.settledLoad()
+              ? EMPTY
+              : load.reads(!this.applicantTab()).pipe(map((account) => ({ load, account }))),
           ),
           takeUntilDestroyed(),
         )
@@ -160,12 +164,14 @@ export class CasesAccountApplicantDetailsComponent {
           this.focusIntent.set(null);
           this.state.initialise(account);
           this.settledLoad.set(load);
-          this.focusAfterSettlement('applicant-account-heading');
+          this.focusAfterSettlement(
+            this.state.warning() ? 'applicant-account-freshness-warning' : 'applicant-account-heading',
+          );
         });
     }
 
     afterNextRender(() => {
-      this.focus('applicant-account-heading');
+      if (this.note) this.focus('applicant-account-heading');
       watchState(
         this.state,
         ({ unavailable }) => {
@@ -206,7 +212,7 @@ export class CasesAccountApplicantDetailsComponent {
     this.document.getElementById(id)?.focus();
   }
   protected refresh(): void {
-    if (this.state.busy() || (this.applicantTab() && !this.state.canRefreshTab())) return;
+    if (this.state.busy()) return;
     this.focusIntent.set('refresh');
     this.state.refresh(!this.applicantTab());
   }

@@ -175,6 +175,20 @@ describe('Applicant account overview', () => {
 
   it('AC2. loads the Applicant directly and keeps both tabs on the same account', { tags: buildTags() }, () => {
     interceptReads();
+    let reads = 0;
+    cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
+      request.reply(
+        ++reads === 1
+          ? ok(summary)
+          : ok(
+              {
+                ...summary,
+                applicant: { ...summary.applicant, address: { lines: ['2 Updated Road'] } },
+              },
+              '"v2"',
+            ),
+      );
+    }).as('summary');
     setupApplicantOverview();
     cy.wait('@header').its('request.query').should('deep.equal', {});
     cy.wait('@summary').its('request.query').should('deep.equal', {});
@@ -191,7 +205,56 @@ describe('Applicant account overview', () => {
     cy.press(Cypress.Keyboard.Keys.TAB);
     cy.focused().should('have.text', 'Applicant');
     cy.get('@header.all').should('have.length', 1);
-    cy.get('@summary.all').should('have.length', 1);
+    cy.get('@summary.all').should('have.length', 2);
+    cy.contains('2 Updated Road').should('be.visible');
+    cy.get('#applicant-account-refresh').should('be.visible');
+  });
+
+  it(
+    'AC1, AC4. leaves the shared Header failure banner on Approved and opens on a later attempt',
+    { tags: buildTags() },
+    () => {
+      interceptApproved();
+      interceptReads();
+      let attempts = 0;
+      cy.intercept({ pathname: root + '/header-summary' }, (request) => {
+        request.reply(
+          ++attempts <= 2
+            ? { statusCode: 503, body: { retriable: true, operation_id: 'synthetic-applicant-header' } }
+            : ok(header),
+        );
+      }).as('header');
+      setupApplicantOverview(approvedPath);
+      cy.contains('a', header.accountNumber).click();
+      cy.contains('main [role="alert"]', 'There was a problem').should(
+        'contain.text',
+        'Error code: synthetic-applicant-header',
+      );
+      route().should('eq', approvedPath);
+      cy.get('#applicant-account-tabs').should('not.exist');
+      cy.get('@summary.all').should('have.length', 0);
+      cy.contains('a', header.accountNumber).click();
+      cy.contains('h2', 'Respondent').should('be.visible');
+      route().should('eq', detailsPath);
+    },
+  );
+
+  it('AC2, AC4. opens the Applicant tab without reading its hidden summary', { tags: buildTags() }, () => {
+    interceptReads();
+    cy.intercept(
+      { pathname: root + '/at-a-glance' },
+      {
+        statusCode: 403,
+        body: { retriable: false },
+      },
+    ).as('hiddenSummary');
+    setupApplicantOverview(detailsPath + '#applicant');
+    cy.get('#applicant-account-tabs').should('be.visible');
+    route().should('eq', detailsPath + '#applicant');
+    cy.get('@hiddenSummary.all').should('have.length', 0);
+    cy.contains('a', 'At a glance').click();
+    cy.wait('@hiddenSummary');
+    route().should('eq', '/error/permission-denied');
   });
 
   it('AC4. uses the shared terminal error route for a terminal Applicant read failure', { tags: buildTags() }, () => {
@@ -288,33 +351,47 @@ describe('Applicant account overview', () => {
     cy.get('#applicant-account-add-note').should('not.exist');
   });
 
-  it('AC8, AC9, AC10. confirms freshness only after matching fresh reads', { tags: buildTags() }, () => {
-    let headers = 0;
-    let summaries = 0;
-    cy.intercept({ pathname: root + '/header-summary' }, (request) => {
-      request.reply(ok(header, ++headers === 1 ? '"v1"' : '"v3"'));
-    }).as('header');
-    cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
-      request.reply(ok(summary, ++summaries === 1 ? '"v2"' : '"v3"'));
-    }).as('summary');
-    setupApplicantOverview();
-    cy.contains('Some information on this page may be out of date.');
-    cy.contains('a', /^Applicant$/).click();
-    cy.get('#applicant-account-refresh').should('have.attr', 'aria-disabled', 'true');
-    cy.contains('a', 'At a glance').click();
-    cy.get('#applicant-account-heading').focus();
-    cy.press(Cypress.Keyboard.Keys.TAB);
-    cy.focused().should('have.id', 'applicant-account-add-note');
-    cy.press(Cypress.Keyboard.Keys.TAB);
-    cy.focused().should('have.id', 'applicant-account-refresh');
-    pressDashboardEnter();
-    cy.wait(['@header', '@summary', '@header', '@summary']);
-    cy.get('#applicant-account-freshness-confirmation').should('contain.text', 'Information is up to date');
-    cy.get('#applicant-account-freshness-warning').should('not.exist');
-    cy.focused().should('have.id', 'applicant-account-freshness-confirmation');
-    cy.get('#applicant-account-freshness-confirmation button').click();
-    cy.get('#applicant-account-freshness-confirmation').should('not.exist');
-  });
+  it(
+    'AC5, AC8, AC9, AC10. reaches inline Refresh by Tab on entry and confirms matching versions',
+    { tags: buildTags() },
+    () => {
+      let headers = 0;
+      let summaries = 0;
+      cy.intercept({ pathname: root + '/header-summary' }, (request) => {
+        request.reply(ok(header, ++headers === 1 ? '"v1"' : '"v3"'));
+      }).as('header');
+      cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
+        const refreshed = ++summaries === 2;
+        const body = refreshed
+          ? { ...summary, applicant: { ...summary.applicant, address: { lines: ['3 Refreshed Road'] } } }
+          : summary;
+        request.reply(ok(body, refreshed ? '"v3"' : '"v2"'));
+      }).as('summary');
+      setupApplicantOverview();
+      cy.get('#applicant-account-freshness-warning')
+        .should('be.focused')
+        .and('contain.text', 'Some information on this page may be out of date.')
+        .should(($warning) => {
+          const heading = $warning[0].ownerDocument.querySelector('#applicant-account-heading')!;
+          expect($warning[0].getBoundingClientRect().bottom).to.be.at.most(heading.getBoundingClientRect().top);
+        });
+      cy.get('opal-lib-moj-alert-content-text a#applicant-account-refresh[role="link"]').should(
+        'have.css',
+        'display',
+        'inline',
+      );
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.focused().should('have.id', 'applicant-account-refresh');
+      pressDashboardEnter();
+      cy.wait(['@header', '@summary', '@header', '@summary']);
+      cy.contains('3 Refreshed Road').should('be.visible');
+      cy.get('#applicant-account-freshness-confirmation').should('contain.text', 'Information is up to date');
+      cy.get('#applicant-account-freshness-warning').should('not.exist');
+      cy.focused().should('have.id', 'applicant-account-freshness-confirmation');
+      cy.get('#applicant-account-freshness-confirmation button').click();
+      cy.get('#applicant-account-freshness-confirmation').should('not.exist');
+    },
+  );
 
   it('AC5, AC9. preserves focus moved to another control during Refresh', { tags: buildTags() }, () => {
     let headers = 0;

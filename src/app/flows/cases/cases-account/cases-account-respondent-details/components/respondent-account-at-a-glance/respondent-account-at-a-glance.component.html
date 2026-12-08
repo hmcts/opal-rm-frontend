@@ -6,7 +6,11 @@
         <dd [class]="style.value">
           @if (row.lines !== null) {
             @for (line of row.lines; track $index; let last = $last) {
-              {{ line }}
+              @if (row.link) {
+                <a class="govuk-link" [routerLink]="row.link">{{ line }}</a>
+              } @else {
+                {{ line }}
+              }
               @if (!last) {
                 <br />
               }

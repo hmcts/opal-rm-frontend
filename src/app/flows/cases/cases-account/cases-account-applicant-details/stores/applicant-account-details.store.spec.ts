@@ -37,7 +37,7 @@ describe('Applicant account reads and freshness', () => {
   function resolvedAccount(id = accountId, summaryTag = '"v1"') {
     return {
       accountId: id,
-      header: { status: 'success', value: { body: { ...header, applicantAccountId: id }, etag: '"v1"' } },
+      header: { body: { ...header, applicantAccountId: id }, etag: '"v1"' },
       summary: { status: 'success', value: { body: { ...summary, applicantAccountId: id }, etag: summaryTag } },
     } as const;
   }
@@ -61,7 +61,10 @@ describe('Applicant account reads and freshness', () => {
   });
 
   it('restores the failed Header without rereading the resolved summary', () => {
-    store.initialise({ ...resolvedAccount(), header: failed });
+    store.initialise(resolvedAccount());
+    store.observeTab(accountId, '"v2"');
+    store.refresh(false);
+    get('header-summary').flush({});
     store.retry('header');
     get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
     expect(store.header().data?.body).toEqual(header);
@@ -73,9 +76,13 @@ describe('Applicant account reads and freshness', () => {
     const unregisterPrevious = store.registerTab(read);
     const unregisterCurrent = store.registerTab({ ...read });
     unregisterPrevious();
-    expect(store.canRefreshTab()).toBe(true);
+    openStale();
+    store.refresh(false);
+    http.expectNone(root + '/header-summary');
     unregisterCurrent();
-    expect(store.canRefreshTab()).toBe(false);
+    store.refresh(false);
+    get('header-summary').flush(header);
+    expect(store.warning()).toBe(true);
   });
 
   it('ignores a different account version and refresh requests with no warning or while reads are pending', () => {
@@ -85,7 +92,6 @@ describe('Applicant account reads and freshness', () => {
     expect(store.warning()).toBe(false);
     store.refresh(true);
     store.observeTab(accountId, '"v2"');
-    store.refresh(false);
     store.refresh(true);
     store.refresh(true);
     get('header-summary').flush(header, { headers: { ETag: '"v2"' } });
@@ -104,6 +110,7 @@ describe('Applicant account reads and freshness', () => {
     expect(store.header().data).toBeNull();
     store.retry('header');
     store.retry('summary');
+    store.selectTab(true);
   });
 
   it('cancels pending refreshes when a new Applicant is resolved', () => {
@@ -149,7 +156,6 @@ describe('Applicant account reads and freshness', () => {
     expect(store.busy()).toBe(false);
     expect(store.warning()).toBe(true);
     unregister();
-    expect(store.canRefreshTab()).toBe(false);
   });
 
   it('compares the active tab read with the refreshed Header and awaits both', () => {

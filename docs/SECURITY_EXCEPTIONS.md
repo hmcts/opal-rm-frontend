@@ -38,22 +38,4 @@ Suggested agent prompt:
 
 ## Recorded exceptions
 
-### CVE-2026-128080: OpenTelemetry HTTP instrumentation
-
-| Field               | Record                                                                                                                                                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Advisory            | [GHSA-3v2p-hm54-8qcq / CVE-2026-128080](https://github.com/advisories/GHSA-3v2p-hm54-8qcq), npm advisory `1246705` (moderate).                                                     |
-| Package and scope   | `@opentelemetry/instrumentation-http@0.221.0` in RM's production Application Insights integration.                                                                                 |
-| Exposure            | The affected instrumentation can include sensitive inbound query values in server spans.                                                                                           |
-| Mitigation          | Shared library `0.0.49` omits `url.query` before creating inbound spans.                                                                                                           |
-| Reason              | The first patched version is `0.222.0`. The installed Azure Monitor SDK requires `^0.221.0`, which excludes the fix.                                                               |
-| Owner and approver  | [@iamfrankiemoran](https://github.com/iamfrankiemoran)                                                                                                                             |
-| Approved            | 4 December 2026                                                                                                                                                                    |
-| Review and expiry   | **4 January 2027**, with earlier review when Renovate proposes a compatible update.                                                                                                |
-| Tracking / evidence | [RM upgrade PR #550](https://github.com/hmcts/opal-rm-frontend/pull/550) and [shared-library mitigation PR #476](https://github.com/hmcts/opal-frontend-common-node-lib/pull/476). |
-
-The affected path runs from `@hmcts/opal-frontend-common-node@0.0.49` through `applicationinsights@3.17.1`
-and `@azure/monitor-opentelemetry@1.21.0` to `@opentelemetry/instrumentation-http@0.221.0`.
-
-Remove this entry and its audit baseline record once a compatible update resolves the affected path to
-`0.222.0` or later and fresh audits confirm the advisory is gone.
+None recorded.

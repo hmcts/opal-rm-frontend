@@ -11,6 +11,15 @@ import {
 describe('Applicant account response validation', () => {
   const id = header.applicantAccountId;
 
+  it.each([null, undefined, [], 'Synthetic Applicant', 11749, false])(
+    'rejects a non-object wire response %j on either read',
+    (response) => {
+      const normalised = normaliseApplicantAccountIds(response);
+      expect(isApplicantAccountHeader(normalised, id)).toBe(false);
+      expect(isApplicantAccountAtAGlance(normalised, id)).toBe(false);
+    },
+  );
+
   it.each([
     { applicantAccountId: '11750' },
     { respondentAccountId: '0' },

@@ -20,7 +20,8 @@ import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { BehaviorSubject, filter, firstValueFrom, of } from 'rxjs';
+import { BehaviorSubject, filter, firstValueFrom, of, Subject } from 'rxjs';
+import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { CasesAccountApplicantDetailsComponent } from '../cases-account-applicant-details.component';
 import { ApplicantAccountDetailsStore } from '../stores/applicant-account-details.store';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
@@ -377,13 +378,36 @@ describe('Applicant account navigation and display', () => {
     expect(tab.isConnected).toBe(false);
     expect(page.querySelector('#applicant-account-tabs')).toBeNull();
     tab.click();
-    harness.detectChanges();
+    TestBed.tick();
     expect(document.activeElement).toBe(document.body);
+    expect(page.querySelector('#applicant-account-refresh')).toBeNull();
     finishErrorLoad(ErrorPage);
     await navigation;
 
     expect(router.url).toBe('/error/permission-denied');
     expect(pendingHeader.cancelled).toBe(true);
+    http.verify();
+  });
+
+  it('does not restore Refresh focus after a terminal read clears the account', async () => {
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
+    const terminalRead = new Subject<{ status: 'unavailable' }>();
+    const reads = harness.routeDebugElement!.injector.get(AccountDetailsReadService);
+    vi.spyOn(reads, 'read').mockReturnValueOnce(terminalRead);
+    const page = harness.routeNativeElement!;
+    const refresh = page.querySelector<HTMLElement>('#applicant-account-refresh')!;
+    refresh.focus();
+    refresh.click();
+    const pendingSummary = http.expectOne(root + '/at-a-glance');
+    terminalRead.next({ status: 'unavailable' });
+    TestBed.tick();
+
+    expect(pendingSummary.cancelled).toBe(true);
+    expect(page.querySelector('#applicant-account-tabs')).toBeNull();
+    expect(page.querySelector('#applicant-account-refresh')).toBeNull();
+    expect(page.querySelector('#applicant-account-freshness-confirmation')).toBeNull();
+    expect(page.textContent).not.toContain(header.accountNumber);
+    expect(document.activeElement).toBe(document.body);
     http.verify();
   });
 

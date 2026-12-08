@@ -239,6 +239,19 @@ describe('Applicant account overview', () => {
     },
   );
 
+  it('AC4. keeps a malformed Header on Approved with the shared error banner', { tags: buildTags() }, () => {
+    interceptApproved();
+    cy.intercept({ pathname: root + '/header-summary' }, ok([])).as('header');
+    cy.intercept({ pathname: root + '/at-a-glance' }, ok(summary)).as('summary');
+    setupApplicantOverview(approvedPath);
+    cy.contains('a', header.accountNumber).click();
+    cy.wait('@header');
+    cy.contains('main [role="alert"]', 'There was a problem').should('be.visible');
+    route().should('eq', approvedPath);
+    cy.get('#applicant-account-heading').should('not.exist');
+    cy.get('@summary.all').should('have.length', 0);
+  });
+
   it('AC2, AC4. opens the Applicant tab without reading its hidden summary', { tags: buildTags() }, () => {
     interceptReads();
     cy.intercept(
@@ -265,6 +278,35 @@ describe('Applicant account overview', () => {
     route().should('eq', '/error/internal-server');
     cy.get('#applicant-account-heading').should('not.exist');
   });
+
+  it(
+    'AC4, AC5. leaves the account for Permission Denied after a terminal Refresh failure',
+    { tags: buildTags() },
+    () => {
+      let headers = 0;
+      let summaries = 0;
+      cy.intercept({ pathname: root + '/header-summary' }, (request) => {
+        request.reply(ok(header, ++headers === 1 ? '"v1"' : '"v2"'));
+      });
+      cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
+        request.reply(
+          ++summaries === 1 ? ok(summary, '"v2"') : { statusCode: 403, body: { status: 403, retriable: false } },
+        );
+      });
+      setupApplicantOverview();
+      cy.get('#applicant-account-freshness-warning').should('be.focused');
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.focused().should('have.id', 'applicant-account-refresh');
+      pressDashboardEnter();
+      route().should('eq', '/error/permission-denied');
+      cy.contains('main h1', 'You do not have permission').should('be.visible');
+      cy.get('#applicant-account-heading, #applicant-account-tabs, #applicant-account-refresh').should('not.exist');
+      cy.get('#applicant-account-freshness-confirmation').should('not.exist');
+      cy.document().should((document) => {
+        expect(document.activeElement?.id).not.to.equal('applicant-account-refresh');
+      });
+    },
+  );
 
   it('AC4. keeps the Summary error message and code, then reloads on tab re-entry', { tags: buildTags() }, () => {
     cy.intercept({ pathname: root + '/header-summary' }, ok(header)).as('header');

@@ -216,13 +216,6 @@ export const ApplicantAccountDetailsStore = signalStore(
           });
       },
 
-      retry(kind: 'header' | 'summary'): void {
-        const accountId = store.accountId();
-        const read = store[kind]();
-        if (accountId === null || store.unavailable() || read.loading || !read.error) return;
-        (kind === 'header' ? readHeader(accountId, true) : readSummary(accountId, true)).subscribe();
-      },
-
       dismissConfirmation(): void {
         patchState(store, ({ _freshness }) => ({ _freshness: { ..._freshness, confirmed: false } }));
       },

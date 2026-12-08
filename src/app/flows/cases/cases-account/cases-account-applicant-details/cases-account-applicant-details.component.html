@@ -43,28 +43,21 @@
     @if (!leaving() && !opening()) {
       <ng-template #error let-failure let-kind="kind" let-label="label">
         @if (failure) {
+          @let errorCode = failure.operationId ? 'Error code: ' + failure.operationId : '';
           <opal-lib-moj-alert
             type="error"
-            [ariaLabel]="
-              label + '. ' + failure.title + (failure.operationId ? '. Error code: ' + failure.operationId : '')
-            "
+            [id]="'applicant-account-read-error-' + kind"
+            [ariaLabel]="label + '. ' + failure.title + (errorCode ? '. ' + errorCode : '')"
           >
             <opal-lib-moj-alert-icon icon type="error" />
             <opal-lib-moj-alert-content content>
               <opal-lib-moj-alert-content-heading>{{ failure.title }}</opal-lib-moj-alert-content-heading>
               <opal-lib-moj-alert-content-text>{{ failure.message }}</opal-lib-moj-alert-content-text>
-              @if (failure.operationId) {
-                <opal-lib-moj-alert-content-text>Error code: {{ failure.operationId }}</opal-lib-moj-alert-content-text>
+              @if (errorCode) {
+                <opal-lib-moj-alert-content-text>
+                  <p class="govuk-body-s govuk-dark-grey-text-colour govuk-!-margin-top-1">{{ errorCode }}</p>
+                </opal-lib-moj-alert-content-text>
               }
-              <button
-                type="button"
-                class="govuk-button govuk-button--secondary"
-                [id]="'applicant-account-retry-' + kind"
-                [attr.aria-label]="'Retry ' + label"
-                (click)="retry(kind)"
-              >
-                Retry
-              </button>
             </opal-lib-moj-alert-content>
           </opal-lib-moj-alert>
         }

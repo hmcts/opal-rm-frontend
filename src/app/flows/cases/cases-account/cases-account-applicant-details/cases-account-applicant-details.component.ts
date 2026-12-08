@@ -78,7 +78,7 @@ export class CasesAccountApplicantDetailsComponent {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  private readonly focusIntent = signal<'refresh' | 'header' | 'summary' | null>(null);
+  private readonly restoreRefreshFocus = signal(false);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
   protected readonly state = inject(ApplicantAccountDetailsStore);
@@ -161,7 +161,7 @@ export class CasesAccountApplicantDetailsComponent {
           takeUntilDestroyed(),
         )
         .subscribe(({ load, account }) => {
-          this.focusIntent.set(null);
+          this.restoreRefreshFocus.set(false);
           this.state.initialise(account);
           this.settledLoad.set(load);
           this.focusAfterSettlement(
@@ -182,20 +182,12 @@ export class CasesAccountApplicantDetailsComponent {
       );
     });
     effect(() => {
-      const intent = this.focusIntent();
-      if (!intent || this.leaving() || this.opening()) return;
-      if (intent === 'refresh' ? this.state.busy() : this.state[intent]().loading) return;
-      this.focusIntent.set(null);
+      if (!this.restoreRefreshFocus() || this.leaving() || this.opening() || this.state.busy()) return;
+      this.restoreRefreshFocus.set(false);
       if (this.state.unavailable()) return;
-      let target = 'applicant-account-heading';
-      if (intent === 'refresh') {
-        target = this.state.confirmed() ? 'applicant-account-freshness-confirmation' : 'applicant-account-refresh';
-      } else if (this.state[intent]().error) {
-        target = 'applicant-account-retry-' + intent;
-      } else if (intent === 'summary') {
-        target = 'applicant-card-heading';
-      }
-      this.focusAfterSettlement(target);
+      this.focusAfterSettlement(
+        this.state.confirmed() ? 'applicant-account-freshness-confirmation' : 'applicant-account-refresh',
+      );
     });
   }
 
@@ -213,13 +205,8 @@ export class CasesAccountApplicantDetailsComponent {
   }
   protected refresh(): void {
     if (this.state.busy()) return;
-    this.focusIntent.set('refresh');
+    this.restoreRefreshFocus.set(true);
     this.state.refresh(!this.applicantTab());
-  }
-
-  protected retry(kind: 'header' | 'summary'): void {
-    this.focusIntent.set(kind);
-    this.state.retry(kind);
   }
 
   protected dismiss(): void {

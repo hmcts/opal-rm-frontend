@@ -49,12 +49,13 @@ describe('Applicant account reads and freshness', () => {
     expect(store.warning()).toBe(true);
   }
 
-  it('retries only the failed read and ignores another retry while it is pending', () => {
+  it('reads only At a glance on tab re-entry after a failed Summary', () => {
     store.initialise({ ...resolvedAccount(), summary: failed });
-    store.retry('summary');
-    const retry = get('at-a-glance');
-    store.retry('summary');
-    retry.flush(summary, { headers: { ETag: '"v1"' } });
+    store.selectTab(false);
+    store.selectTab(true);
+    const reentry = get('at-a-glance');
+    store.selectTab(true);
+    reentry.flush(summary, { headers: { ETag: '"v1"' } });
     expect(store.header().data?.body).toEqual(header);
     expect(store.summary().data?.body).toEqual(summary);
     expect(store.summary().error).toBeNull();
@@ -65,7 +66,7 @@ describe('Applicant account reads and freshness', () => {
     store.observeTab(accountId, '"v2"');
     store.refresh(false);
     get('header-summary').flush({});
-    store.retry('header');
+    store.refresh(false);
     get('header-summary').flush(header, { headers: { ETag: '"v1"' } });
     expect(store.header().data?.body).toEqual(header);
     expect(store.summary().data?.body).toEqual(summary);
@@ -99,7 +100,7 @@ describe('Applicant account reads and freshness', () => {
     expect(store.confirmed()).toBe(true);
   });
 
-  it('cancels the sibling refresh and disables retry after a terminal failure', () => {
+  it('cancels the sibling refresh and prevents tab reads after a terminal failure', () => {
     openStale();
     store.refresh(true);
     const pendingSummary = get('at-a-glance');
@@ -108,8 +109,6 @@ describe('Applicant account reads and freshness', () => {
     expect(store.unavailable()).toBe(true);
     expect(store.busy()).toBe(false);
     expect(store.header().data).toBeNull();
-    store.retry('header');
-    store.retry('summary');
     store.selectTab(true);
   });
 

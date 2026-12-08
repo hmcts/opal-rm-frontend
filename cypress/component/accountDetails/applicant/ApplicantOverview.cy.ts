@@ -266,23 +266,32 @@ describe('Applicant account overview', () => {
     cy.get('#applicant-account-heading').should('not.exist');
   });
 
-  it(
-    'AC4. retries a summary with an impossible date of birth independently of a valid header',
-    { tags: buildTags() },
-    () => {
-      cy.intercept({ pathname: root + '/header-summary' }, ok(header)).as('header');
-      let calls = 0;
-      cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
-        const invalidSummary = { ...summary, applicant: { ...summary.applicant, dateOfBirth: '2025-02-29' } };
-        request.reply(ok(++calls === 1 ? invalidSummary : summary));
-      }).as('summary');
-      setupApplicantOverview();
-      cy.get('#applicant-account-retry-summary').click();
-      cy.contains('h2', 'Respondent');
-      cy.get('@header.all').should('have.length', 1);
-      cy.get('@summary.all').should('have.length', 2);
-    },
-  );
+  it('AC4. keeps the Summary error message and code, then reloads on tab re-entry', { tags: buildTags() }, () => {
+    cy.intercept({ pathname: root + '/header-summary' }, ok(header)).as('header');
+    let calls = 0;
+    cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
+      request.reply(
+        ++calls <= 2
+          ? { statusCode: 503, body: { retriable: true, operation_id: 'synthetic-applicant-summary' } }
+          : ok(summary),
+      );
+    }).as('summary');
+    setupApplicantOverview();
+    cy.get('#applicant-account-read-error-summary')
+      .should('contain.text', 'There was a problem')
+      .and('contain.text', 'Error code: synthetic-applicant-summary')
+      .find('button, a')
+      .should('not.exist');
+    cy.contains('a', /^Applicant$/).click();
+    cy.get('#applicant-account-read-error-summary').should('not.exist');
+    cy.contains('a', 'At a glance').focus();
+    pressDashboardEnter();
+    cy.contains('h2', 'Respondent').should('be.visible');
+    cy.focused().should('have.text', 'At a glance');
+    cy.get('#applicant-account-read-error-summary').should('not.exist');
+    cy.get('@header.all').should('have.length', 1);
+    cy.get('@summary.all').should('have.length', 3);
+  });
 
   it(
     'AC3, AC7. permits note navigation in the owning unit and returns to the same account',

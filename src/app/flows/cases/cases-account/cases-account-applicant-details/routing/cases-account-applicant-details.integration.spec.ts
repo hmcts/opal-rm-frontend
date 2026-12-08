@@ -387,7 +387,7 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
-  it('removes the note Retry and Go back controls immediately on terminal denial', async () => {
+  it('removes the note navigation link immediately on terminal denial', async () => {
     let finishErrorLoad!: (component: typeof ErrorPage) => void;
     const { harness, http, router } = await navigate(account + '/note/add', {
       loadPermissionDenied: () =>
@@ -395,15 +395,13 @@ describe('Applicant account navigation and display', () => {
           finishErrorLoad = resolve;
         }),
     });
-    http.expectOne(root + '/header-summary').flush(null);
     harness.detectChanges();
     const page = harness.routeNativeElement!;
-    const retry = page.querySelector<HTMLButtonElement>('#applicant-account-retry-header')!;
-    retry.focus();
-    retry.click();
+    const back = page.querySelector<HTMLAnchorElement>('a')!;
+    back.focus();
     const redirected = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
     http.expectOne(root + '/header-summary').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
-    expect(retry.isConnected).toBe(false);
+    expect(back.isConnected).toBe(false);
     expect(page.querySelector('a')).toBeNull();
     TestBed.tick();
     expect(document.activeElement).toBe(document.body);
@@ -414,44 +412,15 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
-  it('restores focus to Retry after another header failure, then to the heading after recovery', async () => {
+  it('keeps the note error message but offers no Retry button', async () => {
     const { harness, http } = await navigate(account + '/note/add');
     http.expectOne(root + '/header-summary').flush({});
     TestBed.tick();
     const page = harness.routeNativeElement!;
-    const retry = () => page.querySelector<HTMLButtonElement>('#applicant-account-retry-header')!;
-
-    retry().focus();
-    retry().click();
-    TestBed.tick();
-    http.expectOne(root + '/header-summary').flush({});
-    TestBed.tick();
-    expect(document.activeElement).toBe(retry());
-
-    retry().focus();
-    retry().click();
-    TestBed.tick();
-    http.expectOne(root + '/header-summary').flush(header);
-    TestBed.tick();
-    expect(document.activeElement).toBe(page.querySelector('h1'));
-    http.verify();
-  });
-
-  it('focuses the Applicant card after a successful summary retry', async () => {
-    const { harness, http } = await navigate(details, {
-      preload: async (http) => {
-        (await pendingHeader(http)).flush(header);
-        (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush({});
-      },
-    });
-    const page = harness.routeNativeElement!;
-    const retry = page.querySelector<HTMLButtonElement>('#applicant-account-retry-summary')!;
-    retry.focus();
-    retry.click();
-    TestBed.tick();
-    http.expectOne(root + '/at-a-glance').flush(summary);
-    TestBed.tick();
-    expect(document.activeElement).toBe(page.querySelector('#applicant-card-heading'));
+    const banner = page.querySelector('#applicant-account-read-error-header');
+    expect(banner?.textContent).toContain('There was a problem');
+    expect(banner?.querySelector('button, a')).toBeNull();
+    expect(page.querySelector('a')?.getAttribute('href')).toBe(details);
     http.verify();
   });
 

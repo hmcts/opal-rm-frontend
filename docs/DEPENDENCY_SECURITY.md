@@ -51,16 +51,10 @@ security thresholds and reporting requirements; do not weaken enforcement to cle
 
 ## Exceptions and suppressions
 
-Record approved temporary exceptions in the public [security exception register](SECURITY_EXCEPTIONS.md).
-Follow its review and expiry workflow to reassess due entries, including the suggested skill prompt.
-
-Apply supported fixes before proposing a temporary exception. Record the advisory, affected package,
-versions and paths, exposure, rationale, mitigating controls, owner, approver, tracking reference, and
-review or expiry date through the established approval process. Missing approval remains outstanding.
-
-Any suppression or baseline change must be individually justified and reviewed. Remove resolved records
-and reassess changed versions or paths. Never replace a baseline with an entire scan report merely to
-make a check pass. Preserve the unsuppressed findings as evidence.
+Record approved suppressions for the recursive production Yarn audit in
+[`yarn-audit-known-issues`](../yarn-audit-known-issues). Review each change individually and remove
+the matching entry once remediation is verified. Keep exception approvals and supporting evidence
+in authorised, access-controlled tracking.
 
 ## Validate and hand over
 

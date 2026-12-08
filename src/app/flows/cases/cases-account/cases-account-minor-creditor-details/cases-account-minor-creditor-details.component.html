@@ -23,13 +23,6 @@
       />
     }
 
-    <opal-lib-custom-deferred-live-region-announcement
-      id="minor-creditor-account-loading"
-      [message]="loading() ? 'Loading account details' : ''"
-    />
-    @if (loading()) {
-      <p class="govuk-body" aria-hidden="true">Loading account details</p>
-    }
     @if (!routeReads.leaving() && !routeReads.opening()) {
       @if (!note) {
         <app-account-details-freshness
@@ -72,11 +65,18 @@
             >
           </li>
         </opal-lib-moj-sub-navigation>
-        @if (!detailsTab()) {
-          @if (summary(); as overview) {
-            <app-minor-creditor-account-at-a-glance [summary]="overview" />
-          }
-        }
+      }
+    }
+    <opal-lib-custom-deferred-live-region-announcement
+      id="minor-creditor-account-loading"
+      [message]="loading() ? 'Loading account details' : ''"
+    />
+    @if (loading()) {
+      <p class="govuk-body" aria-hidden="true">Loading account details</p>
+    }
+    @if (!routeReads.leaving() && !routeReads.opening() && !note && !detailsTab()) {
+      @if (summary(); as overview) {
+        <app-minor-creditor-account-at-a-glance [summary]="overview" />
       }
     }
   </div>

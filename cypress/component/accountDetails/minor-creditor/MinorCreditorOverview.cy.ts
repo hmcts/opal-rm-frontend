@@ -78,7 +78,10 @@ describe('Minor Creditor account overview', () => {
       cy.contains('£360.00');
       cy.contains('Poland');
       cy.contains('BACS payments', { matchCase: false });
-      cy.contains('a', 'RM0011999').should('have.attr', 'href', '/cases/account/respondent/11999/details');
+      cy.contains('a', 'RM0011999')
+        .should('have.attr', 'href', '/cases/account/respondent/11999/details')
+        .and('have.attr', 'target', '_blank')
+        .and('have.attr', 'rel', 'noopener noreferrer');
       cy.contains('a', 'RM0011999').next().should('have.text', 'Synthetic RESPONDENT');
       cy.contains('Respondent name').should('not.exist');
       cy.get('@respondentReads').should('not.have.been.called');
@@ -156,49 +159,178 @@ describe('Minor Creditor account overview', () => {
     cy.get('#minor-creditor-account-add-note').should('not.exist');
   });
 
-  it('AC4. retries only the failed summary', { tags: tags() }, () => {
+  it('AC4. keeps the Summary error and code, then recovers on tab re-entry', { tags: tags() }, () => {
     interceptReads();
-    cy.intercept({ pathname: root + '/11751/at-a-glance', times: 1 }, { body: {} }).as('invalidSummary');
+    let attempts = 0;
+    cy.intercept({ pathname: root + '/11751/at-a-glance' }, (request) => {
+      request.reply(
+        ++attempts <= 2
+          ? { statusCode: 503, body: { retriable: true, operation_id: 'synthetic-creditor-summary' } }
+          : { body: summary, headers: { ETag: '"v1"' } },
+      );
+    }).as('summary');
     setupMinorCreditorOverview();
-    cy.wait(['@header', '@invalidSummary']);
-    cy.contains('h1', 'Synthetic EXAMPLE');
-    cy.get('#minor-creditor-account-retry-summary').click();
-    cy.wait('@summary');
-    cy.contains('h2', 'Respondent');
+    cy.get('#minor-creditor-account-read-error-summary')
+      .should('contain.text', 'There was a problem')
+      .and('contain.text', 'Error code: synthetic-creditor-summary')
+      .find('button, a')
+      .should('not.exist');
+    cy.contains('a', /^Creditor$/).click();
+    cy.contains('a', 'At a glance').focus();
+    pressDashboardEnter();
+    cy.contains('h2', 'Respondent').should('be.visible');
+    cy.focused().should('have.text', 'At a glance');
     cy.get('@header.all').should('have.length', 1);
+    cy.get('@summary.all').should('have.length', 3);
+    cy.get('#minor-creditor-account-read-error-summary').should('not.exist');
   });
 
-  it(
-    'AC7–AC9. preserves the warning across tabs and confirms fresh reads with keyboard Refresh',
-    { tags: tags() },
-    () => {
-      interceptReads(header, summary, { header: '"v1"', summary: '"v2"' });
-      setupMinorCreditorOverview();
-      cy.wait(['@header', '@summary']);
-      cy.contains('Some information on this page may be out of date.');
-      cy.contains('a', /^Creditor$/).click();
-      route().should('eq', detailsPath + '#creditor');
-      cy.get('#minor-creditor-account-header').should('be.visible');
-      cy.get('#minor-creditor-account-refresh').should('have.attr', 'aria-disabled', 'true');
-      cy.contains('a', 'At a glance').click();
-      interceptReads(
-        { ...header, awaitingPayout: 125.5 },
-        { ...summary, paymentMethod: 'Cheque' },
-        { header: '"v3"', summary: '"v3"' },
+  it('AC1, AC4. keeps the Header failure on Approved and opens on a later link selection', { tags: tags() }, () => {
+    interceptApproved();
+    interceptReads();
+    let attempts = 0;
+    cy.intercept({ pathname: root + '/11751/header-summary' }, (request) => {
+      request.reply(
+        ++attempts <= 2
+          ? { statusCode: 503, body: { retriable: true, operation_id: 'synthetic-creditor-header' } }
+          : { body: header, headers: { ETag: '"v1"' } },
       );
-      cy.get('#minor-creditor-account-heading').focus();
-      cy.press(Cypress.Keyboard.Keys.TAB);
-      cy.focused().should('have.id', 'minor-creditor-account-add-note');
-      cy.press(Cypress.Keyboard.Keys.TAB);
-      cy.focused().should('have.id', 'minor-creditor-account-refresh');
-      pressDashboardEnter();
-      cy.wait(['@header', '@summary']);
-      cy.contains('Information is up to date');
-      cy.get('#minor-creditor-account-payout').should('contain.text', '£125.50');
-      cy.get('#minor-creditor-payment-method').should('contain.text', 'Cheque');
-      cy.get('#minor-creditor-account-freshness-confirmation button').click();
-      cy.get('#minor-creditor-account-freshness-warning').should('not.exist');
-      cy.get('#minor-creditor-account-freshness-confirmation').should('not.exist');
-    },
-  );
+    }).as('header');
+    setupMinorCreditorOverview(approvedPath);
+    cy.contains('a', header.accountNumber).click();
+    cy.contains('main [role="alert"]', 'There was a problem').should(
+      'contain.text',
+      'Error code: synthetic-creditor-header',
+    );
+    route().should('eq', approvedPath);
+    cy.get('#minor-creditor-account-tabs').should('not.exist');
+    cy.get('@summary.all').should('have.length', 0);
+    cy.contains('a', header.accountNumber).click();
+    cy.contains('h2', 'Respondent').should('be.visible');
+    route().should('eq', detailsPath);
+  });
+
+  it('AC2, AC4. reads only Header for the Creditor tab until At a glance is selected', { tags: tags() }, () => {
+    interceptReads();
+    cy.intercept(
+      { pathname: root + '/11751/at-a-glance' },
+      { statusCode: 403, body: { status: 403, retriable: false } },
+    ).as('hiddenSummary');
+    setupMinorCreditorOverview(detailsPath + '#creditor');
+    cy.get('#minor-creditor-account-tabs').should('be.visible');
+    route().should('eq', detailsPath + '#creditor');
+    cy.get('@hiddenSummary.all').should('have.length', 0);
+    cy.contains('a', 'At a glance').click();
+    cy.wait('@hiddenSummary');
+    route().should('eq', '/error/permission-denied');
+    cy.contains('main h1', 'You do not have permission').should('be.visible');
+  });
+
+  it('AC2, AC5, AC7. retains Header and fetches a changed Summary on tab re-entry', { tags: tags() }, () => {
+    interceptReads();
+    let reads = 0;
+    let releaseSummary!: () => void;
+    const pendingSummary = new Cypress.Promise<void>((resolve) => {
+      releaseSummary = resolve;
+    });
+    cy.intercept({ pathname: root + '/11751/at-a-glance' }, (request) => {
+      if (++reads === 1) {
+        request.reply({ body: summary, headers: { ETag: '"v1"' } });
+        return;
+      }
+      return pendingSummary.then(() =>
+        request.reply({
+          body: { ...summary, creditor: { ...summary.creditor, address: { lines: ['2 Updated Road'] } } },
+          headers: { ETag: '"v2"' },
+        }),
+      );
+    }).as('summary');
+    setupMinorCreditorOverview();
+    cy.contains('h2', 'Respondent').should('be.visible');
+    cy.contains('a', /^Creditor$/).focus();
+    pressDashboardEnter();
+    cy.focused().should('have.text', 'Creditor');
+    cy.contains('a', 'At a glance').focus();
+    pressDashboardEnter();
+    cy.get('#minor-creditor-account-heading').should('be.visible');
+    cy.contains('p', 'Loading account details')
+      .should('be.visible')
+      .should(($loading) => {
+        const tabs = $loading[0].ownerDocument.querySelector('#minor-creditor-account-tabs')!;
+        expect($loading[0].getBoundingClientRect().top, 'loading below tabs').to.be.at.least(
+          tabs.getBoundingClientRect().bottom,
+        );
+      });
+    cy.focused().should('have.text', 'At a glance');
+    cy.then(() => releaseSummary());
+    cy.contains('p', 'Loading account details').should('not.exist');
+    cy.contains('2 Updated Road').should('be.visible');
+    cy.focused().should('have.text', 'At a glance');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.text', 'Creditor');
+    cy.get('@header.all').should('have.length', 1);
+    cy.get('@summary.all').should('have.length', 2);
+    cy.get('#minor-creditor-account-freshness-warning').should('be.visible');
+  });
+
+  it('AC5, AC7–AC9. reaches inline Refresh from entry focus and confirms updated data', { tags: tags() }, () => {
+    let headers = 0;
+    let summaries = 0;
+    cy.intercept({ pathname: root + '/11751/header-summary' }, (request) => {
+      const refreshed = ++headers > 1;
+      request.reply({
+        body: refreshed ? { ...header, awaitingPayout: 125.5 } : header,
+        headers: { ETag: refreshed ? '"v3"' : '"v1"' },
+      });
+    }).as('header');
+    cy.intercept({ pathname: root + '/11751/at-a-glance' }, (request) => {
+      const refreshed = ++summaries > 1;
+      request.reply({
+        body: refreshed ? { ...summary, paymentMethod: 'Cheque' } : summary,
+        headers: { ETag: refreshed ? '"v3"' : '"v2"' },
+      });
+    }).as('summary');
+    setupMinorCreditorOverview();
+    cy.get('#minor-creditor-account-freshness-warning')
+      .should('be.focused')
+      .and('contain.text', 'Some information on this page may be out of date.')
+      .should(($warning) => {
+        const heading = $warning[0].ownerDocument.querySelector('#minor-creditor-account-heading')!;
+        expect($warning[0].getBoundingClientRect().bottom).to.be.at.most(heading.getBoundingClientRect().top);
+      });
+    cy.get('opal-lib-moj-alert-content-text a#minor-creditor-account-refresh[role="link"]').should(
+      'have.css',
+      'display',
+      'inline',
+    );
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.id', 'minor-creditor-account-refresh');
+    pressDashboardEnter();
+    cy.wait(['@header', '@summary', '@header', '@summary']);
+    cy.get('#minor-creditor-account-payout').should('contain.text', '£125.50');
+    cy.get('#minor-creditor-payment-method').should('contain.text', 'Cheque');
+    cy.get('#minor-creditor-account-freshness-confirmation').should('contain.text', 'Information is up to date');
+    cy.focused().should('have.id', 'minor-creditor-account-freshness-confirmation');
+    cy.get('#minor-creditor-account-freshness-confirmation button').click();
+    cy.get('#minor-creditor-account-freshness-warning').should('not.exist');
+    cy.get('#minor-creditor-account-freshness-confirmation').should('not.exist');
+  });
+
+  it('AC8, AC9. refreshes Header on the Creditor placeholder and retains the warning', { tags: tags() }, () => {
+    interceptReads(header, summary, { header: '"v1"', summary: '"v2"' });
+    setupMinorCreditorOverview();
+    cy.contains('a', /^Creditor$/).click();
+    cy.get('#minor-creditor-account-header').should('be.visible');
+    cy.intercept(
+      { pathname: root + '/11751/header-summary' },
+      { body: { ...header, awaitingPayout: 125.5 }, headers: { ETag: '"v2"' } },
+    ).as('placeholderHeader');
+    cy.get('#minor-creditor-account-refresh').should('not.have.attr', 'aria-disabled', 'true').click();
+    cy.wait('@placeholderHeader');
+    cy.get('#minor-creditor-account-payout').should('contain.text', '£125.50');
+    cy.get('@summary.all').should('have.length', 1);
+    cy.get('#minor-creditor-account-freshness-warning').should('be.visible');
+    cy.get('#minor-creditor-account-freshness-confirmation').should('not.exist');
+    route().should('eq', detailsPath + '#creditor');
+  });
 });

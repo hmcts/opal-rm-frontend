@@ -29,6 +29,11 @@ describe('PO-11757 Applicant tab', () => {
       cy.get('@summaryReads').should('not.have.been.called');
       cy.get('#applicant-account-heading').should('contain.text', 'Ms Synthetic EXAMPLE');
       cy.get('h2#applicant-details-heading').should('contain.text', 'Applicant details');
+      cy.get('#applicant-details-heading').next('hr').should('have.id', 'applicant-details-divider');
+      cy.get('#applicant-details-divider')
+        .should('have.attr', 'aria-hidden', 'true')
+        .and('have.css', 'border-bottom-width', '2px')
+        .and('have.css', 'border-bottom-color', 'rgb(11, 12, 12)');
       cy.get('h3.govuk-summary-card__title').should('have.length', 5);
       cy.get('#applicant-details-restriction-warning').should(
         'contain.text',

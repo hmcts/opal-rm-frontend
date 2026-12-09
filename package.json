@@ -184,7 +184,7 @@
   "resolutions": {
     "@cucumber/messages": "^34.0.0",
     "@azure/msal-node@npm:3.8.10/uuid": "11.1.1",
-    "@azure/monitor-opentelemetry@npm:1.21.0/@opentelemetry/instrumentation-http": "0.222.0",
+    "@azure/monitor-opentelemetry@npm:1.21.0/@opentelemetry/instrumentation-http": "0.302.0",
     "sockjs@npm:0.3.24/uuid": "11.1.1",
     "sockjs@npm:0.3.24/websocket-driver": "0.8.3",
     "engine.io-client@npm:6.6.8/ws": "8.23.1",

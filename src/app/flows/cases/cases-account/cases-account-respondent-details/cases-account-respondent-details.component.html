@@ -16,18 +16,6 @@
               <p class="govuk-body-s govuk-dark-grey-text-colour govuk-!-margin-top-1">{{ errorCode }}</p>
             </opal-lib-moj-alert-content-text>
           }
-          @if (tab() === 'respondent') {
-            <button
-              type="button"
-              class="govuk-button govuk-button--secondary"
-              [id]="'respondent-account-retry-' + read"
-              [attr.aria-label]="'Retry ' + label"
-              [disabled]="read === 'party' && state.header().phase !== 'ready'"
-              (click)="retryRead(read)"
-            >
-              Retry
-            </button>
-          }
         </opal-lib-moj-alert-content>
       </opal-lib-moj-alert>
     }

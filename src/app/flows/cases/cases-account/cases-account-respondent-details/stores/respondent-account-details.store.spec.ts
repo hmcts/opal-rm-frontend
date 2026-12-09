@@ -111,19 +111,18 @@ describe('RespondentAccountDetailsStore', () => {
     expect(partyResults).toHaveLength(1);
   });
 
-  it('retries a failed Header before reloading party details and ignores a Retry after success', () => {
+  it('recovers a failed Header through Refresh before reloading party details', () => {
     openParty();
     state.selectTab('authority');
     state.selectTab('respondent');
     partyResults[1].error(new Error('Invalid party'));
     state.refresh();
     headerResults[0].error(new Error('Invalid Header'));
-    state.retry('party');
     expect(partyResults).toHaveLength(2);
-    state.retry('header');
+    expect(state.refresh()).toBe(true);
     reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
     reply(partyResults[2], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v3"');
-    state.retry('party');
+    expect(state.refresh()).toBe(false);
     expect(state.freshness().confirmed).toBe(true);
     expect(partyResults).toHaveLength(3);
   });

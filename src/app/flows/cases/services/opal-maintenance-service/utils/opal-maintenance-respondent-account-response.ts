@@ -5,6 +5,8 @@ import type {
   RespondentAccountParty,
 } from '../interfaces/opal-maintenance-respondent-account.interface';
 
+import { normaliseNumericId } from './opal-maintenance-response-guards';
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -159,6 +161,17 @@ function isOptionalAliases(value: unknown): boolean {
     sequences.add(alias['sequence']);
   }
   return ids.size === value.length && sequences.size === value.length;
+}
+
+/** Retains the numeric model while accepting decimal-string identifiers from the party endpoint. */
+export function normaliseRespondentPartyIds(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  return {
+    ...value,
+    respondentAccountId: normaliseNumericId(value['respondentAccountId']),
+    respondentAccountPartyId: normaliseNumericId(value['respondentAccountPartyId']),
+    partyId: normaliseNumericId(value['partyId']),
+  };
 }
 
 export function isRespondentAccountParty(

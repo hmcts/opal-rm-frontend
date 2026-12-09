@@ -1,13 +1,11 @@
 import type { RespondentAccountTab } from 'src/app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
-import type { RespondentAccountReadKind } from 'src/app/flows/cases/cases-account/cases-account-respondent-details/stores/respondent-account-details.store';
 
 export const RespondentAccountDetailsSelectors = {
   header: '#respondent-account-header',
   heading: '#respondent-account-heading',
   accountNumber: '#respondent-account-number',
   readStatus: '#respondent-account-read-status',
-  error: (read: RespondentAccountReadKind | 'summary') => '#respondent-account-read-error-' + read,
-  retry: (read: RespondentAccountReadKind) => '#respondent-account-retry-' + read,
+  error: (read: 'header' | 'summary' | 'party') => '#respondent-account-read-error-' + read,
   warning: '#respondent-account-freshness-warning',
   refresh: '#respondent-account-refresh',
   confirmation: '#respondent-account-freshness-confirmation',

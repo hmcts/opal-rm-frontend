@@ -24,7 +24,7 @@ const buildTags = (): string[] => [
 ];
 const tabUrl = detailsPath + '#respondent';
 const apiRoot = '/opal-maintenance-service/respondent-accounts/' + header.respondentAccountId;
-const partyUrl = apiRoot + '/respondent-account-parties/' + header.respondentAccountPartyId;
+const partyUrl = apiRoot + '/respondent-account-party';
 const editorUrl = accountPath + '/respondent/change';
 const tab = S.respondentPartyDetails;
 
@@ -72,6 +72,63 @@ describe('PO-11755 Respondent tab', () => {
       .its('url')
       .should('eq', editorUrl + '#contact-details');
     cy.contains('h1', 'Change Respondent details');
+  });
+
+  it(
+    'AC3, AC4, AC5. keeps the Respondent tab and shared error code after Change Header retries fail',
+    { tags: buildTags() },
+    () => {
+      let headerReads = 0;
+      interceptAccountRead('header-summary', (request) => {
+        headerReads++;
+        request.reply(
+          headerReads === 2 || headerReads === 3
+            ? { statusCode: 503, body: { retriable: true, operation_id: 'CHANGE-HEADER' } }
+            : { body: header },
+        );
+      });
+      cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party }).as('party');
+      setupRespondentOverview(tabUrl, true, { view: true, maintenance: 'owning' });
+      cy.wait(['@accountHeader', '@party']);
+      cy.get(S.changeRespondentSection('contact-details')).click();
+      cy.wait(['@accountHeader', '@accountHeader']);
+      cy.get('@respondentRouter').its('url').should('eq', tabUrl);
+      cy.get(tab).should('be.visible');
+      cy.contains('main [role="alert"]', 'There was a problem')
+        .should('be.visible')
+        .and('contain.text', 'You can try again. If the problem persists, contact the service desk.')
+        .and('contain.text', 'Error code: CHANGE-HEADER')
+        .find('a,button')
+        .should('not.exist');
+      cy.get('@party.all').should('have.length', 1);
+      cy.get(S.changeRespondentSection('contact-details')).click();
+      cy.wait('@accountHeader');
+      cy.get('@respondentRouter')
+        .its('url')
+        .should('eq', editorUrl + '#contact-details');
+      cy.contains('h1', 'Change Respondent details');
+    },
+  );
+
+  it('AC2. accepts string party identifiers and retains the numeric account context', { tags: buildTags() }, () => {
+    interceptAccountRead('header-summary', { body: header });
+    cy.intercept(
+      { method: 'GET', pathname: partyUrl },
+      {
+        body: {
+          ...party,
+          respondentAccountId: String(header.respondentAccountId),
+          respondentAccountPartyId: String(header.respondentAccountPartyId),
+          partyId: String(party.partyId),
+        },
+      },
+    ).as('party');
+    setupRespondentOverview(tabUrl, true, { view: true, maintenance: 'owning' });
+    cy.wait(['@accountHeader', '@party']);
+    cy.get(tab).should('contain.text', 'Synthetic information');
+    cy.get(S.error('party')).should('not.exist');
+    cy.get(S.changeRespondentSection('contact-details')).should('have.attr', 'href', editorUrl + '#contact-details');
+    cy.get(S.accountNumber).should('contain.text', header.accountNumber);
   });
 
   it(
@@ -176,20 +233,79 @@ describe('PO-11755 Respondent tab', () => {
     });
   }
 
-  it('retries a malformed party response without reloading Header', { tags: buildTags() }, () => {
-    interceptAccountRead('header-summary', { body: header });
-    cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party }).as('party');
-    cy.intercept({ method: 'GET', pathname: partyUrl, times: 1 }, { body: {} }).as('failedParty');
-    setupRespondentOverview(tabUrl, true, { view: true });
-    cy.wait('@failedParty');
-    cy.get(S.accountNumber).should('contain.text', header.accountNumber);
-    cy.get(S.retry('party')).focus();
-    pressDashboardEnter();
-    cy.wait('@party');
-    cy.get(tab).contains('08 June 1982 (Age 43)');
-    cy.focused().should('match', S.respondentPartyHeading);
-    cy.get('@accountHeader.all').should('have.length', 1);
-  });
+  it(
+    'AC4, AC5. recovers a failed party read through tab re-entry without reloading Header',
+    { tags: buildTags() },
+    () => {
+      interceptAccountRead('header-summary', { body: header });
+      cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party }).as('party');
+      cy.intercept(
+        { method: 'GET', pathname: partyUrl, times: 2 },
+        {
+          statusCode: 503,
+          body: {
+            title: 'There was a problem',
+            detail: 'Synthetic party read failed',
+            retriable: true,
+            operation_id: 'PARTY-READ',
+          },
+        },
+      ).as('failedParty');
+      setupRespondentOverview(tabUrl, true, { view: true });
+      cy.wait(['@failedParty', '@failedParty']);
+      cy.get(S.accountNumber).should('contain.text', header.accountNumber);
+      cy.get(S.error('party'))
+        .should('contain.text', 'Synthetic party read failed')
+        .and('contain.text', 'Error code: PARTY-READ')
+        .find('button')
+        .should('not.exist');
+      cy.get(S.tab('authority')).click();
+      cy.get(S.tab('respondent')).click();
+      cy.wait('@party');
+      cy.get(tab).contains('08 June 1982 (Age 43)');
+      cy.get(S.error('party')).should('not.exist');
+      cy.get('@accountHeader.all').should('have.length', 1);
+    },
+  );
+
+  it(
+    'AC2, AC5, AC8. keeps loading below the tabs and reloads the party against the retained Header on re-entry',
+    { tags: buildTags() },
+    () => {
+      interceptAccountRead('header-summary', { body: header, headers: { ETag: '"v1"' } });
+      interceptAccountRead('at-a-glance', { body: summary, headers: { ETag: '"v1"' } });
+      let reads = 0;
+      cy.intercept({ method: 'GET', pathname: partyUrl }, (request) => {
+        reads++;
+        request.reply({
+          delay: 500,
+          body: { ...party, otherPersonalInformation: `Synthetic read ${reads}` },
+          headers: { ETag: reads === 1 ? '"v1"' : '"v2"' },
+        });
+      }).as('party');
+      setupRespondentOverview(tabUrl, true, { view: true });
+      cy.get(S.readStatus)
+        .should('be.visible')
+        .and('contain.text', 'Loading account details')
+        .and(($status) => {
+          const tabs = $status[0].ownerDocument.getElementById('respondent-account-tabs')!;
+          expect($status[0].getBoundingClientRect().top).to.be.at.least(tabs.getBoundingClientRect().bottom);
+        });
+      cy.get(tab).should('not.exist');
+      cy.wait('@party');
+      cy.get(tab).should('contain.text', 'Synthetic read 1');
+      cy.get(S.tab('at-a-glance')).click();
+      cy.wait('@accountSummary');
+      cy.get(S.tab('respondent')).click();
+      cy.get(S.readStatus).should('contain.text', 'Loading account details');
+      cy.get(S.accountNumber).should('contain.text', header.accountNumber);
+      cy.get(tab).should('not.exist');
+      cy.wait('@party');
+      cy.get(tab).should('contain.text', 'Synthetic read 2').and('not.contain.text', 'Synthetic read 1');
+      cy.get(S.warning).should('be.visible');
+      cy.get('@accountHeader.all').should('have.length', 1);
+    },
+  );
 
   it('refreshes Header then the new relationship and confirms the new displayed data', { tags: buildTags() }, () => {
     const nextId = header.respondentAccountPartyId + 1;
@@ -203,7 +319,7 @@ describe('PO-11755 Respondent tab', () => {
       headers: { ETag: '"v3"' },
     });
     cy.intercept(
-      { method: 'GET', pathname: apiRoot + '/respondent-account-parties/' + nextId },
+      { method: 'GET', pathname: apiRoot + '/respondent-account-party' },
       {
         body: { ...party, respondentAccountPartyId: nextId, age: 44 },
         headers: { ETag: '"v3"' },

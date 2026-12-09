@@ -28,7 +28,6 @@ import {
   comparableAccountTag,
   observeAccountTag,
 } from '../../utils/account-details-freshness';
-export type RespondentAccountReadKind = 'header' | 'party';
 
 interface ReadSlot<T> {
   phase: 'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
@@ -255,12 +254,6 @@ export const RespondentAccountDetailsStore = signalStore(
         interrupted = null;
         if (pending === 'refresh') refreshAccount(store._scope()!.accountId);
         if (pending === 'party') readParty(store.header().data!.body, true).subscribe();
-      },
-
-      retry(read: RespondentAccountReadKind): void {
-        if (store[read]().phase !== 'error') return;
-        if (read === 'header') refreshAccount(store._scope()!.accountId);
-        else if (store.header().phase === 'ready') readParty(store.header().data!.body, true).subscribe();
       },
 
       dismissConfirmation(): void {

@@ -69,11 +69,16 @@ describe('Respondent account routes', () => {
     flags.set({});
     currentUser.set({
       ...OPAL_USER_STATE_MOCK,
-      business_unit_users: [{
-        ...OPAL_USER_STATE_MOCK.business_unit_users[0],
-        ...viewUserState.business_unit_users[0],
-        permissions: viewUserState.business_unit_users[0].permissions.map((permission) => ({ ...permission, permission_name: 'Synthetic permission' })),
-      }],
+      business_unit_users: [
+        {
+          ...OPAL_USER_STATE_MOCK.business_unit_users[0],
+          ...viewUserState.business_unit_users[0],
+          permissions: viewUserState.business_unit_users[0].permissions.map((permission) => ({
+            ...permission,
+            permission_name: 'Synthetic permission',
+          })),
+        },
+      ],
     });
     initializeFlags.mockReset().mockResolvedValue(undefined);
     initializeClient.mockClear();

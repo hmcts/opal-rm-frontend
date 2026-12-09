@@ -444,7 +444,7 @@ describe('Respondent account details', () => {
         cy.intercept(
           {
             method: 'GET',
-            pathname: `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-parties/${header.respondentAccountPartyId}`,
+            pathname: `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-party`,
           },
           { body: party, headers: { ETag: initialVersion } },
         ).as('accountParty');
@@ -521,14 +521,18 @@ describe('Respondent account details', () => {
             .and('contain.text', 'United Kingdom');
           cy.contains('dt', 'Main email address').next('dd').should(hasText('respondent@example.test'));
           cy.contains('dd', 'Mr Sam EXAMPLE').find('a').should('not.exist');
-          cy.contains('dt', 'Applicant account').next('dd').should(hasText('RA0011748')).find('a').should('have.attr', 'href', `/cases/account/applicant/${summary.applicant!.accountId}/details`);
+          cy.contains('dt', 'Applicant account')
+            .next('dd')
+            .should(hasText('RA0011748'))
+            .find('a')
+            .should('have.attr', 'href', `/cases/account/applicant/${summary.applicant!.accountId}/details`);
           cy.get(S.respondentRestriction).should(hasText('Restricted'));
           cy.get(S.applicantRestriction).should(hasText('Restricted'));
           cy.contains(summary.comment!).should('be.visible');
         });
         cy.get('#respondent-account-applicant-heading')
           .closest('section')
-          .screenshot('respondent-applicant-account-plain-text');
+          .screenshot('respondent-applicant-account-linked');
         cy.get(S.warning).should('not.exist');
         injectAxe();
         cy.checkA11y();

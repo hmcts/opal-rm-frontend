@@ -48,10 +48,7 @@ import {
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
 import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
-import {
-  RespondentAccountDetailsStore,
-  type RespondentAccountReadKind,
-} from './stores/respondent-account-details.store';
+import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
 
 const headingId = 'respondent-account-heading';
 
@@ -81,7 +78,6 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly globalStore = inject(GlobalStore);
   private readonly permissions = inject(PermissionsService);
   private readonly router = inject(Router);
-  private readonly retryIntent = signal<RespondentAccountReadKind | null>(null);
   private readonly refreshing = signal(false);
   private readonly restoreCancelFocus = signal(
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
@@ -104,13 +100,18 @@ export class CasesAccountRespondentDetailsComponent {
     canViewAccountDetails(this.permissions, this.globalStore.userState()),
   );
   protected readonly loadedParty = computed(() => this.state.party().data?.body ?? null);
-  protected readonly changeAccess = computed(() =>
-    getAccountMaintenanceAccess(this.permissions, this.globalStore.userState(), this.loadedHeader()?.businessUnitId),
-  );
   protected readonly loadedSummary = computed(() => this.state.summary().data?.body ?? null);
   protected readonly showActions = computed(() => {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
     return this.loadedHeader() !== null && flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
+  });
+  protected readonly changeAccess = computed(() => {
+    if (!this.showActions()) return 'hidden';
+    return getAccountMaintenanceAccess(
+      this.permissions,
+      this.globalStore.userState(),
+      this.loadedHeader()?.businessUnitId,
+    );
   });
   protected readonly canOpenApplicant = computed(
     () => this.showActions() && canViewAccountDetails(this.permissions, this.globalStore.userState()),
@@ -174,18 +175,6 @@ export class CasesAccountRespondentDetailsComponent {
       )
         this.state.resumePartyRead();
     });
-    effect(() => {
-      const read = this.retryIntent();
-      if (!read || this.loading() || this.state.unavailable()) return;
-      this.retryIntent.set(null);
-      this.focusAfterSettlement(
-        this.state[read]().error
-          ? 'respondent-account-retry-' + read
-          : read === 'party'
-            ? 'respondent-tab-party-details-heading'
-            : headingId,
-      );
-    });
     merge(this.route.data, this.route.fragment)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -221,11 +210,6 @@ export class CasesAccountRespondentDetailsComponent {
 
   protected refreshAccount(): void {
     if (this.state.refresh()) this.refreshing.set(true);
-  }
-
-  protected retryRead(read: RespondentAccountReadKind): void {
-    this.retryIntent.set(read);
-    this.state.retry(read);
   }
 
   protected dismissFreshness(): void {

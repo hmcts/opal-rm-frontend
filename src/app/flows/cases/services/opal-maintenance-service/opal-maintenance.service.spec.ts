@@ -825,18 +825,52 @@ describe('OpalMaintenanceService', () => {
     const summaryUrl = root + '/at-a-glance';
 
     const relationshipId = RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId;
-    const partyUrl = root + '/respondent-account-parties/' + relationshipId;
+    const partyUrl = root + '/respondent-account-party';
 
     it.each([
       RESPONDENT_ACCOUNT_PARTY_MOCK,
       RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
       { ...RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK, aliases: [] },
-    ])('reads the compound party URI and preserves the opaque ETag', async (body) => {
+    ])('reads the account-only party URI and preserves the opaque ETag', async (body) => {
       const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
       const read = http.expectOne({ method: 'GET', url: partyUrl });
       expect(read.request.cache).toBe('no-store');
       read.flush(body, { headers: { ETag: '"party-etag"' } });
       await expect(result).resolves.toEqual({ body, etag: '"party-etag"' });
+    });
+
+    it.each([
+      { respondentAccountId: String(accountId) },
+      { respondentAccountPartyId: String(relationshipId) },
+      { partyId: String(RESPONDENT_ACCOUNT_PARTY_MOCK.partyId) },
+      {
+        respondentAccountId: String(accountId),
+        respondentAccountPartyId: String(relationshipId),
+        partyId: String(RESPONDENT_ACCOUNT_PARTY_MOCK.partyId),
+      },
+    ])('normalises decimal-string party identifiers before checking the Header context (%j)', async (wireIds) => {
+      const body = { ...RESPONDENT_ACCOUNT_PARTY_MOCK, ...wireIds };
+      const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
+      http.expectOne(partyUrl).flush(body, { headers: { ETag: '"opaque-party-tag"' } });
+      await expect(result).resolves.toEqual({ body: RESPONDENT_ACCOUNT_PARTY_MOCK, etag: '"opaque-party-tag"' });
+      expect(body).toEqual({ ...RESPONDENT_ACCOUNT_PARTY_MOCK, ...wireIds });
+    });
+
+    it.each([
+      null,
+      [],
+      'Synthetic Respondent',
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountId: String(accountId + 1) },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountPartyId: String(relationshipId + 1) },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, partyId: '0' },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountId: '9007199254740993' },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountPartyId: '1e3' },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, partyId: ' ' },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountId: '011748' },
+    ])('rejects malformed or mismatched party identifiers after normalisation (%j)', async (body) => {
+      const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
+      http.expectOne(partyUrl).flush(body);
+      await expect(result).rejects.toThrow('Invalid respondent account response');
     });
 
     it('rejects invalid account and relationship IDs without calling the API', () => {

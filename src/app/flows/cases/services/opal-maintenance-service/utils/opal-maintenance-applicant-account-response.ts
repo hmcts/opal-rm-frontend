@@ -5,16 +5,15 @@ import type {
 } from '../interfaces/opal-maintenance-applicant-account.interface';
 
 import { isCreditorAccountName, isOptionalCreditorAccountAddress } from './opal-maintenance-account-response-fields';
-import { isNonBlankString, isPositiveId, isRecord } from './opal-maintenance-response-guards';
+import { isNonBlankString, isPositiveId, isRecord, normaliseNumericId } from './opal-maintenance-response-guards';
 
 /** The provider also serialises account IDs as decimal strings. Validate the resulting numbers below. */
 export function normaliseApplicantAccountIds(value: unknown): unknown {
   if (!isRecord(value)) return value;
-  const numericId = (id: unknown) => (typeof id === 'string' && /^[1-9]\d*$/.test(id) ? Number(id) : id);
   return {
     ...value,
-    applicantAccountId: numericId(value['applicantAccountId']),
-    respondentAccountId: numericId(value['respondentAccountId']),
+    applicantAccountId: normaliseNumericId(value['applicantAccountId']),
+    respondentAccountId: normaliseNumericId(value['respondentAccountId']),
   };
 }
 

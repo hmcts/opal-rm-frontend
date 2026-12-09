@@ -1,3 +1,4 @@
+import { createAccountChangePermissionGuard } from '../../routing/account-change-permission.guard';
 import { isPlatformServer } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
@@ -5,11 +6,7 @@ import { resolveFeatureFlagGuard } from '@hmcts/opal-frontend-common/guards/feat
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
-import { map } from 'rxjs';
-import { AccountDetailsReadService } from '../../services/account-details-read.service';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
-import { getAccountMaintenanceAccess, canViewAccountDetails } from '../../utils/account-details-access';
+import { canViewAccountDetails } from '../../utils/account-details-access';
 import {
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACCOUNT_DETAILS_FLAG,
@@ -38,30 +35,9 @@ export const respondentTabPermissionGuard: CanActivateFn = (route) =>
   canViewAccountDetails(inject(PermissionsService), inject(GlobalStore).userState()) ||
   inject(Router).createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied]);
 
-export const respondentChangePermissionGuard: CanActivateFn = (route) => {
-  const router = inject(Router);
-  const permissions = inject(PermissionsService);
-  const global = inject(GlobalStore);
-  const user = global.userState();
-  const denied = router.createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied]);
-  if (!canViewAccountDetails(permissions, user)) return denied;
-  const id = Number(route.parent!.paramMap.get('respondentAccountId'));
-  const maintenance = inject(OpalMaintenanceService);
-  return inject(AccountDetailsReadService)
-    .read(() => maintenance.getRespondentAccountHeaderSummary(id))
-    .pipe(
-      map((result) => {
-        if (result.status === 'unavailable') return false; // The HTTP interceptor owns the terminal redirect.
-        if (result.status === 'failed') {
-          global.setBannerError({ ...GLOBAL_ERROR_STATE, ...result.error, error: true });
-          return false;
-        }
-        const { body } = result.value;
-        const access = getAccountMaintenanceAccess(permissions, user, body.businessUnitId);
-        if (access === 'allowed') return true;
-        return access === 'denied'
-          ? router.createUrlTree([RESPONDENT_ACCOUNT_ROUTE, id, 'respondent', 'change', 'permission-denied'])
-          : denied;
-      }),
-    );
-};
+export const respondentChangePermissionGuard = createAccountChangePermissionGuard({
+  idParam: 'respondentAccountId',
+  accountRoute: RESPONDENT_ACCOUNT_ROUTE,
+  entity: 'respondent',
+  header: (maintenance, id) => maintenance.getRespondentAccountHeaderSummary(id),
+});

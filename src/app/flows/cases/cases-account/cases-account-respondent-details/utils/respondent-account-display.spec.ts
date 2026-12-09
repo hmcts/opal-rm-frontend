@@ -1,8 +1,9 @@
+import { accountDate } from '../../utils/account-details-date';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { accountDate, applicantRows, headerRows, respondentRows } from './respondent-account-display';
+import { applicantRows, headerRows, respondentRows } from './respondent-account-display';
 
 describe('Respondent account display', () => {
   it('preserves a leap-day date of birth and omits the supplied age', () => {

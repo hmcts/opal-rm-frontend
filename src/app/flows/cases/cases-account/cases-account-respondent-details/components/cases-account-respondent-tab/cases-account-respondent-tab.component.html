@@ -1,53 +1,19 @@
 @for (card of cards(); track card.section) {
-  @let id = 'respondent-tab-' + card.section;
-  <section [attr.aria-label]="card.title" tabindex="-1" [id]="id + '-heading'">
-    <opal-lib-govuk-summary-card-list [summaryCardListId]="id" [cardTitle]="card.title" [headingLevel]="2">
-      <ng-container actions>
-        @if (changeAccess() !== 'hidden') {
-          <li class="govuk-summary-card__action">
-            <a
-              class="govuk-link"
-              [id]="id + '-change'"
-              [routerLink]="changeRoute()"
-              [fragment]="changeAccess() === 'allowed' ? card.section : undefined"
-            >
-              Change<span class="govuk-visually-hidden"> {{ card.title }}</span>
-            </a>
-          </li>
-        }
-      </ng-container>
-      <ng-container content>
-        @if (card.section === firstSection && party().restricted) {
-          <div class="govuk-warning-text">
-            <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
-            <strong class="govuk-warning-text__text">
-              <span class="govuk-visually-hidden">Warning</span>Respondent’s personal information should not be shared.
-            </strong>
-          </div>
-        }
-        @if (card.rows.length) {
-          <opal-lib-govuk-summary-list [summaryListId]="id + '-rows'">
-            @for (row of card.rows; track row.label) {
-              <div
-                opal-lib-govuk-summary-list-row
-                [summaryListId]="id + '-rows'"
-                [summaryListRowId]="row.label.toLowerCase().replaceAll(' ', '-')"
-              >
-                <ng-container name>{{ row.label }}</ng-container>
-                <ng-container value>
-                  @for (line of row.lines; track $index) {
-                    <span class="govuk-!-display-block govuk-!-text-break-word">{{ line }}</span>
-                  } @empty {
-                    <span aria-hidden="true">—</span><span class="govuk-visually-hidden">No data</span>
-                  }
-                </ng-container>
-              </div>
-            }
-          </opal-lib-govuk-summary-list>
-        } @else {
-          <p class="govuk-body">None provided</p>
-        }
-      </ng-container>
-    </opal-lib-govuk-summary-card-list>
-  </section>
+  <app-account-details-summary-card
+    [idPrefix]="'respondent-tab-' + card.section"
+    [title]="card.title"
+    [rows]="card.rows"
+    [headingLevel]="2"
+    [changeRoute]="changeAccess() === 'hidden' ? null : changeRoute()"
+    [changeFragment]="changeAccess() === 'allowed' ? card.section : undefined"
+  >
+    @if (card.section === firstSection && party().restricted) {
+      <div class="govuk-warning-text">
+        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+        <strong class="govuk-warning-text__text">
+          <span class="govuk-visually-hidden">Warning</span>Respondent’s personal information should not be shared.
+        </strong>
+      </div>
+    }
+  </app-account-details-summary-card>
 }

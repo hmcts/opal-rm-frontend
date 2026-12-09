@@ -1,30 +1,17 @@
+import { accountDate } from '../../../utils/account-details-date';
+import { accountDetailsRow as row, accountDetailsAddressRow as addressRow } from '../../../utils/account-details-rows';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { GovukSummaryCardListComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-summary-card-list';
-import {
-  GovukSummaryListComponent,
-  GovukSummaryListRowComponent,
-} from '@hmcts/opal-frontend-common/components/govuk/govuk-summary-list';
+import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
 import type { RespondentAccountParty } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_CHANGE_SECTIONS,
 } from '../../routing/cases-account-respondent-navigation';
-import { accountDate, accountDisplayName } from '../../utils/respondent-account-display';
-
-type PartyRow = { label: string; lines: string[] };
-
-function row(label: string, ...values: (string | null | undefined)[]): PartyRow {
-  return { label, lines: values.flatMap((value) => (value?.trim() ? [value.trim()] : [])) };
-}
-
-function addressRow(address: RespondentAccountParty['address']): PartyRow {
-  return row('Address', ...(address?.lines ?? []), address?.postcode, address?.country);
-}
+import { accountDisplayName } from '../../utils/respondent-account-display';
 
 @Component({
   selector: 'app-cases-account-respondent-tab',
-  imports: [RouterLink, GovukSummaryCardListComponent, GovukSummaryListComponent, GovukSummaryListRowComponent],
+  imports: [AccountDetailsSummaryCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cases-account-respondent-tab.component.html',
 })

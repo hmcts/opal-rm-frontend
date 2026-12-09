@@ -1,0 +1,49 @@
+<section [attr.aria-label]="title()" tabindex="-1" [id]="idPrefix() + '-heading'">
+  <opal-lib-govuk-summary-card-list
+    [summaryCardListId]="idPrefix()"
+    [cardTitle]="title()"
+    [headingLevel]="headingLevel()"
+  >
+    <ng-container actions>
+      @if (changeRoute()) {
+        <li class="govuk-summary-card__action">
+          <a
+            class="govuk-link"
+            [id]="idPrefix() + '-change'"
+            [routerLink]="changeRoute()"
+            [fragment]="changeFragment()"
+          >
+            Change<span class="govuk-visually-hidden"> {{ title() }}</span>
+          </a>
+        </li>
+      }
+    </ng-container>
+    <ng-container content>
+      <ng-content />
+      @if (message(); as text) {
+        <p class="govuk-body">{{ text }}</p>
+      } @else if (rows().length) {
+        <opal-lib-govuk-summary-list [summaryListId]="idPrefix() + '-rows'">
+          @for (row of rows(); track row.label) {
+            <div
+              opal-lib-govuk-summary-list-row
+              [summaryListId]="idPrefix() + '-rows'"
+              [summaryListRowId]="row.label.toLowerCase().replaceAll(' ', '-')"
+            >
+              <ng-container name>{{ row.label }}</ng-container>
+              <ng-container value>
+                @for (line of row.lines; track $index) {
+                  <span class="govuk-!-display-block govuk-!-text-break-word">{{ line }}</span>
+                } @empty {
+                  <span aria-hidden="true">—</span><span class="govuk-visually-hidden">No data</span>
+                }
+              </ng-container>
+            </div>
+          }
+        </opal-lib-govuk-summary-list>
+      } @else {
+        <p class="govuk-body">None provided</p>
+      }
+    </ng-container>
+  </opal-lib-govuk-summary-card-list>
+</section>

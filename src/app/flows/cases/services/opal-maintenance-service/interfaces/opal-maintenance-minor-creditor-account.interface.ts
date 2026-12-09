@@ -24,6 +24,7 @@ export interface MinorCreditorAccountAtAGlance {
       country?: string | null;
     } | null;
   };
-  respondent?: (MinorCreditorParty & { respondentAccountId: number; accountNumber: string }) | null;
+  respondent?:
+    (MinorCreditorParty & { respondentAccountId: number; accountNumber: string; restricted?: boolean | null }) | null;
   paymentMethod?: string | null;
 }

@@ -1,4 +1,5 @@
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
+import { MinorCreditorAccountDetailsSelectors as S } from '../../../shared/selectors/minor-creditor-account-details.selectors';
 import {
   approvedPath,
   detailsPath,
@@ -48,6 +49,46 @@ function interceptApproved() {
 }
 
 describe('Minor Creditor account overview', () => {
+  it('AC2, AC5. shows the linked Respondent restriction badge supplied by the summary', { tags: tags() }, () => {
+    interceptReads(header, { ...summary, respondent: { ...summary.respondent!, restricted: true } });
+    cy.intercept('/opal-maintenance-service/respondent-accounts/**', cy.spy().as('respondentReads'));
+    setupMinorCreditorOverview(detailsPath, true, null);
+    cy.wait(['@header', '@summary']);
+    cy.get(S.linkedRespondent)
+      .find(S.respondentRestriction)
+      .should('be.visible')
+      .and('contain.text', 'RESTRICTED')
+      .and('have.class', 'moj-badge--red');
+    cy.get(S.linkedRespondent)
+      .find('a')
+      .should('have.attr', 'href', '/cases/account/respondent/11999/details')
+      .and('have.attr', 'target', '_blank')
+      .and('have.attr', 'rel', 'noopener noreferrer');
+    cy.get('@respondentReads').should('not.have.been.called');
+    cy.get('#minor-creditor-account-add-note').should('not.exist');
+    cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
+    cy.checkA11y();
+    cy.screenshot('minor-creditor-linked-respondent-restricted');
+    cy.viewport(320, 800);
+    cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
+    cy.screenshot('minor-creditor-linked-respondent-restricted-reflow');
+  });
+
+  for (const restricted of [false, null, undefined]) {
+    it(
+      `AC2. hides the linked Respondent restriction badge when its flag is ${String(restricted)}`,
+      { tags: tags() },
+      () => {
+        interceptReads(header, { ...summary, respondent: { ...summary.respondent!, restricted } });
+        setupMinorCreditorOverview(detailsPath, true, null);
+        cy.wait(['@header', '@summary']);
+        cy.get(S.linkedRespondent).should('contain.text', 'Synthetic RESPONDENT');
+        cy.get(S.respondentRestriction).should('not.exist');
+        if (restricted === undefined) cy.screenshot('minor-creditor-linked-respondent-unrestricted');
+      },
+    );
+  }
+
   it(
     'AC1, AC2, AC4. opens the selected published creditor and follows the returned Respondent',
     { tags: tags() },
@@ -286,11 +327,16 @@ describe('Minor Creditor account overview', () => {
     cy.intercept({ pathname: root + '/11751/at-a-glance' }, (request) => {
       const refreshed = ++summaries > 1;
       request.reply({
-        body: refreshed ? { ...summary, paymentMethod: 'Cheque' } : summary,
+        body: {
+          ...summary,
+          paymentMethod: refreshed ? 'Cheque' : summary.paymentMethod,
+          respondent: { ...summary.respondent!, restricted: !refreshed },
+        },
         headers: { ETag: refreshed ? '"v3"' : '"v2"' },
       });
     }).as('summary');
     setupMinorCreditorOverview();
+    cy.get(S.respondentRestriction).should('be.visible');
     cy.get('#minor-creditor-account-freshness-warning')
       .should('be.focused')
       .and('contain.text', 'Some information on this page may be out of date.')
@@ -309,6 +355,7 @@ describe('Minor Creditor account overview', () => {
     cy.wait(['@header', '@summary', '@header', '@summary']);
     cy.get('#minor-creditor-account-payout').should('contain.text', '£125.50');
     cy.get('#minor-creditor-payment-method').should('contain.text', 'Cheque');
+    cy.get(S.respondentRestriction).should('not.exist');
     cy.get('#minor-creditor-account-freshness-confirmation').should('contain.text', 'Information is up to date');
     cy.focused().should('have.id', 'minor-creditor-account-freshness-confirmation');
     cy.get('#minor-creditor-account-freshness-confirmation button').click();

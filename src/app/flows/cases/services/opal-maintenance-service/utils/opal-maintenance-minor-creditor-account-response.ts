@@ -23,7 +23,8 @@ function validLinkedRespondent(value: unknown): boolean {
     (isRecord(value) &&
       isPositiveId(value['respondentAccountId']) &&
       isNonBlankString(value['accountNumber']) &&
-      isCreditorAccountName(value['name'], value['kind']))
+      isCreditorAccountName(value['name'], value['kind']) &&
+      (value['restricted'] == null || typeof value['restricted'] === 'boolean'))
   );
 }
 

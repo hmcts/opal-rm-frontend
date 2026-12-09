@@ -36,6 +36,7 @@ import { applicantAccountCards } from '../../utils/applicant-account-cards';
   providers: [ApplicantAccountTabStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cases-account-applicant-tab.component.html',
+  styleUrl: './cases-account-applicant-tab.component.scss',
 })
 export class CasesAccountApplicantTabComponent {
   private readonly parent = inject(ApplicantAccountDetailsStore);

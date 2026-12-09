@@ -15,7 +15,7 @@ import {
   setupRespondentOverview,
   tabToFirstAccountControl,
 } from './setup/respondent-overview.setup';
-import { deniedProblemResponse } from './mocks/respondent-overview.mock';
+import { deniedProblemResponse, headerRefreshProblemResponse } from './mocks/respondent-overview.mock';
 
 const buildTags = (): string[] => [
   '@JIRA-STORY:PO-11755',
@@ -332,6 +332,77 @@ describe('PO-11755 Respondent tab', () => {
     cy.get(tab).contains('08 June 1982 (Age 44)');
     cy.contains('Information is up to date');
   });
+
+  it(
+    'AC4, AC5, AC8. recovers a failed Header refresh through Refresh and confirms both reloaded versions',
+    { tags: buildTags() },
+    () => {
+      interceptAccountRead('header-summary', { body: header, headers: { ETag: '"v1"' } });
+      interceptAccountRead('at-a-glance', { body: summary });
+      cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party, headers: { ETag: '"v2"' } }).as('party');
+      setupRespondentOverview(tabUrl, true, { view: true });
+      cy.wait(['@accountHeader', '@party']);
+      cy.get(S.warning).should('be.visible');
+      cy.intercept({ method: 'GET', pathname: apiRoot + '/header-summary', times: 2 }, headerRefreshProblemResponse).as(
+        'failedHeader',
+      );
+
+      cy.get(S.refresh).click();
+      cy.wait('@failedHeader').its('response.statusCode').should('eq', 503);
+      cy.wait('@failedHeader').its('response.statusCode').should('eq', 503);
+      cy.get('@failedHeader.all').should('have.length', 2);
+      cy.get('@respondentRouter').its('url').should('eq', tabUrl);
+      cy.get(S.error('header'))
+        .should('be.visible')
+        .and('contain.text', headerRefreshProblemResponse.body.title)
+        .and('contain.text', headerRefreshProblemResponse.body.detail)
+        .and('contain.text', 'Error code: ' + headerRefreshProblemResponse.body.operation_id)
+        .find('a,button')
+        .should('not.exist');
+      cy.get(S.refresh).should('be.visible').and('not.have.attr', 'aria-disabled');
+      cy.get(S.confirmation).should('not.exist');
+      cy.get('@party.all').should('have.length', 1);
+
+      const nextId = header.respondentAccountPartyId + 1;
+      cy.intercept(
+        { method: 'GET', pathname: apiRoot + '/header-summary' },
+        {
+          body: { ...header, accountNumber: 'RM9911748', respondentAccountPartyId: nextId },
+          headers: { ETag: '"v3"' },
+        },
+      ).as('recoveredHeader');
+      let releaseParty!: () => void;
+      const heldParty = new Cypress.Promise<void>((resolve) => {
+        releaseParty = resolve;
+      });
+      const recoveredPartyStarted = cy.spy().as('recoveredPartyStarted');
+      cy.intercept({ method: 'GET', pathname: partyUrl }, (request) => {
+        recoveredPartyStarted();
+        return heldParty.then(() =>
+          request.reply({
+            body: { ...party, respondentAccountPartyId: nextId, age: 44 },
+            headers: { ETag: '"v3"' },
+          }),
+        );
+      }).as('recoveredParty');
+
+      cy.get(S.refresh).click();
+      cy.wait('@recoveredHeader');
+      cy.get('@recoveredPartyStarted').should('have.been.calledOnce');
+      cy.get(S.accountNumber).should('contain.text', 'RM9911748');
+      cy.get(S.error('header')).should('not.exist');
+      cy.get(S.warning).should('be.visible');
+      cy.get(S.confirmation).should('not.exist');
+      cy.then(() => releaseParty());
+      cy.wait('@recoveredParty');
+      cy.get(tab).should('contain.text', '08 June 1982 (Age 44)');
+      cy.get(S.confirmation).should('be.visible').and('contain.text', 'Information is up to date');
+      cy.get(S.warning).should('not.exist');
+      cy.get('@recoveredHeader.all').should('have.length', 1);
+      cy.get('@recoveredParty.all').should('have.length', 1);
+      cy.get('@accountSummary.all').should('have.length', 0);
+    },
+  );
 
   it('removes the previously loaded party when Refresh is denied', { tags: buildTags() }, () => {
     interceptAccountRead('header-summary', { body: header, headers: { ETag: '"v1"' } });

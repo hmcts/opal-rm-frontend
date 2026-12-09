@@ -52,6 +52,35 @@ describe('Major Creditor account overview', () => {
     cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
     cy.screenshot('major-creditor-overview-reflow');
   });
+
+  it(
+    'AC2. should display all five address lines in order, followed by the postcode and country',
+    { tags: tags() },
+    () => {
+      interceptReads();
+      setupMajorCreditorOverview();
+      cy.wait('@summary');
+
+      cy.contains('section[aria-labelledby="major-creditor-card-heading"] dt', /^Address$/)
+        .next('dd')
+        .children()
+        .should(($lines) => {
+          expect($lines.toArray().map((line) => line.textContent?.trim())).to.deep.equal([
+            'Example House',
+            'Floor 2',
+            'Unit 3',
+            '4 Example Road',
+            'Example Town',
+            '00-001',
+            'Poland',
+          ]);
+        })
+        .each(($line) => {
+          cy.wrap($line).should('be.visible');
+        });
+    },
+  );
+
   it('AC5. shows and announces loading while the direct-entry summary is pending', { tags: tags() }, () => {
     interceptReads();
     let releaseSummary!: () => void;

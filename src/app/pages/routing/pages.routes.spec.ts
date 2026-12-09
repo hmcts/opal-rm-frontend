@@ -43,7 +43,12 @@ describe('page routes', () => {
       PRIMARY_NAV_HIDDEN_ROUTE_DATA,
     );
     expect(applicant?.data?.['hidePrimaryNav']).toBeUndefined();
-    expect(applicant?.children?.map(({ path }) => path)).toEqual(['details', 'note/add']);
+    expect(applicant?.children?.map(({ path }) => path)).toEqual([
+      'details',
+      'applicant/change',
+      'applicant/change/permission-denied',
+      'note/add',
+    ]);
     expect(applicant?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();
     expect(applicant?.children?.find(({ path }) => path === 'note/add')?.data).toMatchObject(
       PRIMARY_NAV_HIDDEN_ROUTE_DATA,

@@ -1,4 +1,4 @@
-import { computed, DestroyRef, inject } from '@angular/core';
+import { computed, DestroyRef, inject, type Signal } from '@angular/core';
 import { patchState, signalStore, signalStoreFeature, withComputed, withMethods, withState } from '@ngrx/signals';
 import {
   catchError,
@@ -33,7 +33,11 @@ interface ReadSlot<T> {
   loading: boolean;
 }
 
-export interface AccountDetailsTabRead {
+export interface AccountDetailsTabRead<Header> {
+  loading?: Signal<boolean>;
+  accept?(header: Header): boolean;
+  cancel?(): void;
+  resume?(): void;
   /** Returns false when the editor declines the existing discard or reconcile flow. */
   canRefresh(): Observable<boolean>;
   /** Reloads the active tab and returns the opaque version of its successfully loaded representation. */
@@ -47,7 +51,7 @@ interface AccountDetailsState<Header, Summary> {
   _freshness: AccountDetailsFreshness;
   unavailable: boolean;
   _refreshing: boolean;
-  _tabRead: AccountDetailsTabRead | null;
+  _tabRead: AccountDetailsTabRead<Header> | null;
 }
 
 const emptyRead = { data: null, error: null, loading: false };
@@ -71,8 +75,10 @@ export function withAccountDetailsReads<Header, Summary>(
 
   return signalStoreFeature(
     withState(initialState),
-    withComputed(({ header, summary, _refreshing, _freshness }) => ({
-      busy: computed(() => header().loading || summary().loading || _refreshing()),
+    withComputed(({ header, summary, _refreshing, _freshness, _tabRead }) => ({
+      busy: computed(
+        () => header().loading || summary().loading || _refreshing() || (_tabRead()?.loading?.() ?? false),
+      ),
       warning: computed(() => _freshness().warning),
       confirmed: computed(() => _freshness().confirmed),
     })),
@@ -85,6 +91,16 @@ export function withAccountDetailsReads<Header, Summary>(
         cancelRequests.complete();
       });
 
+      function markUnavailable(): void {
+        patchState(store, {
+          unavailable: true,
+          header: emptyRead,
+          summary: emptyRead,
+          _freshness: initialState._freshness,
+        });
+        cancelRequests.next();
+      }
+
       function load<T>(
         request: () => Observable<AccountDetailsRead<T>>,
         updateSlot: (changes: Partial<ReadSlot<T>>) => void,
@@ -94,13 +110,7 @@ export function withAccountDetailsReads<Header, Summary>(
           return accountReads.read(request).pipe(
             map((result) => {
               if (result.status === 'unavailable') {
-                patchState(store, {
-                  unavailable: true,
-                  header: emptyRead,
-                  summary: emptyRead,
-                  _freshness: initialState._freshness,
-                });
-                cancelRequests.next();
+                markUnavailable();
                 return null;
               }
               if (result.status === 'failed') {
@@ -147,8 +157,10 @@ export function withAccountDetailsReads<Header, Summary>(
       }
 
       return {
+        markUnavailable,
         cancelPendingReads(): void {
           cancelRequests.next();
+          store._tabRead()?.cancel?.();
         },
 
         initialise({ accountId, header, summary }: ResolvedAccountDetails<Header, Summary>): void {
@@ -170,6 +182,7 @@ export function withAccountDetailsReads<Header, Summary>(
           if (accountId === null || store.unavailable()) return;
           if (!atAGlance) {
             patchState(store, { summary: emptyRead });
+            store._tabRead()?.resume?.();
             return;
           }
           const { data, error, loading } = store.summary();
@@ -182,7 +195,7 @@ export function withAccountDetailsReads<Header, Summary>(
           readHeader(accountId, true).subscribe();
         },
 
-        registerTab(read: AccountDetailsTabRead): () => void {
+        registerTab(read: AccountDetailsTabRead<Header>): () => void {
           patchState(store, { _tabRead: read });
           return () => {
             if (store._tabRead() === read) patchState(store, { _tabRead: null });
@@ -216,7 +229,13 @@ export function withAccountDetailsReads<Header, Summary>(
             .subscribe((pair) => {
               if (!pair) return;
               const tag = comparableAccountTag(pair[0]);
-              if (tag !== null && tag === comparableAccountTag(pair[1])) {
+              const refreshedHeader = store.header().data;
+              if (
+                tag !== null &&
+                tag === comparableAccountTag(pair[1]) &&
+                refreshedHeader &&
+                (tab?.accept?.(refreshedHeader.body) ?? true)
+              ) {
                 patchState(store, { _freshness: { baseline: tag, warning: false, confirmed: true } });
               }
             });

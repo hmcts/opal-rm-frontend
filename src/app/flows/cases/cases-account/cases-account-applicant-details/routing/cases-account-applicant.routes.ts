@@ -1,3 +1,5 @@
+import { createAccountChangePermissionGuard } from '../../routing/account-change-permission.guard';
+import { APPLICANT_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
 import { isPlatformServer } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { type CanActivateFn, Router, type Routes } from '@angular/router';
@@ -40,6 +42,17 @@ const applicantAccountGuard: CanActivateFn = async (route, state) => {
 const loadApplicant = () =>
   import('../cases-account-applicant-details.component').then((module) => module.CasesAccountApplicantDetailsComponent);
 
+const changeGuard = createAccountChangePermissionGuard({
+  idParam: 'applicantAccountId',
+  accountRoute: APPLICANT_ACCOUNT_ROUTE,
+  entity: 'applicant',
+  header: (maintenance, id) => maintenance.getApplicantAccountHeaderSummary(id),
+});
+const loadChange = () =>
+  import('../components/applicant-account-change-placeholder/applicant-account-change-placeholder.component').then(
+    (module) => module.ApplicantAccountChangePlaceholderComponent,
+  );
+
 const applicantAccountPages: Routes = [
   {
     path: 'details',
@@ -47,6 +60,20 @@ const applicantAccountPages: Routes = [
     data: { title: 'Applicant account details' },
     providers: [AccountDetailsReadService],
     resolve: { title: TitleResolver, applicant: applicantAccountDetailsResolver },
+  },
+  {
+    path: 'applicant/change',
+    loadComponent: loadChange,
+    canActivate: [changeGuard],
+    providers: [AccountDetailsReadService],
+    data: { title: 'Change Applicant details', heading: 'Change Applicant details', linkText: 'Cancel' },
+    resolve: { title: TitleResolver },
+  },
+  {
+    path: 'applicant/change/permission-denied',
+    loadComponent: loadChange,
+    data: { title: 'Permission denied', heading: 'You do not have permission for this', linkText: 'Go back' },
+    resolve: { title: TitleResolver },
   },
   {
     path: 'note/add',

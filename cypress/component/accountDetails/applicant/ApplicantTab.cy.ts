@@ -1,0 +1,335 @@
+import type { Router } from '@angular/router';
+import { setupApplicantOverview, detailsPath } from './applicant-overview.setup';
+import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
+import type { ApplicantAccountDetails } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+
+const buildTags = () => ['@JIRA-STORY:PO-11757', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
+const path = detailsPath + '#applicant';
+const root = '/opal-maintenance-service/applicant-accounts/11749';
+const change = '/cases/account/applicant/11749/applicant/change';
+const card = (section: string) => '#applicant-tab-' + section + '-heading';
+const ok = (body: object, etag = '"v1"') => ({ body, headers: { ETag: etag } });
+
+function interceptDetails(body: ApplicantAccountDetails = details, version = '"v1"') {
+  cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, ok(header)).as('header');
+  cy.intercept({ method: 'GET', pathname: root }, ok(body, version)).as('details');
+}
+
+describe('PO-11757 Applicant tab', () => {
+  it(
+    'AC1, AC2, AC5, AC6. opens the five cards with one account ID and an ordered heading hierarchy',
+    { tags: buildTags() },
+    () => {
+      interceptDetails();
+      cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, cy.spy().as('summaryReads'));
+      setupApplicantOverview(path);
+      cy.wait('@header').its('request.query').should('deep.equal', {});
+      cy.wait('@details').its('request.query').should('deep.equal', {});
+      cy.get('@summaryReads').should('not.have.been.called');
+      cy.get('#applicant-account-heading').should('contain.text', 'Ms Synthetic EXAMPLE');
+      cy.get('h2#applicant-details-heading').should('contain.text', 'Applicant details');
+      cy.get('h3.govuk-summary-card__title').should('have.length', 5);
+      cy.get('#applicant-details-restriction-warning').should(
+        'contain.text',
+        'Applicant’s personal information should not be shared.',
+      );
+      cy.get('#applicant-details-heading').then(($heading) => {
+        const warning = $heading[0].ownerDocument.querySelector('#applicant-details-restriction-warning')!;
+        expect($heading[0].compareDocumentPosition(warning) & 4).to.be.greaterThan(0);
+        expect(
+          warning.compareDocumentPosition($heading[0].ownerDocument.querySelector(card('party-details'))!) & 4,
+        ).to.be.greaterThan(0);
+      });
+      cy.contains('08 June 1982 (Age 43)');
+      cy.contains('Synthetic ALIAS');
+      cy.contains('applicant@example.invalid');
+      cy.get(card('bank-details')).should('contain.text', '00123456');
+      const sections = ['party-details', 'contact-details', 'third-party-details', 'bank-details', 'restrictions'];
+      for (const section of sections)
+        cy.get('#applicant-tab-' + section + '-change').should('have.attr', 'href', change + '#' + section);
+      cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
+      cy.checkA11y();
+      cy.screenshot('applicant-tab-populated');
+      cy.viewport(320, 900);
+      cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
+      cy.screenshot('applicant-tab-320px');
+      cy.get('#applicant-account-heading').should('be.focused');
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.get('#applicant-account-add-note').should('be.focused');
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.contains('#applicant-account-tabs a', /^At a glance$/).should('be.focused');
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.contains('#applicant-account-tabs a', /^Applicant$/).should('be.focused');
+      for (const section of sections) {
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        cy.get('#applicant-tab-' + section + '-change').should('be.focused');
+      }
+      cy.press(Cypress.Keyboard.Keys.ENTER);
+      cy.get('@applicantRouter')
+        .its('url')
+        .should('eq', change + '#restrictions');
+      cy.contains('h1', 'Change Applicant details').should('be.focused');
+    },
+  );
+
+  it(
+    'AC2, AC3. keeps the Bank details permission message and hides only its Change link when banking is withheld',
+    { tags: buildTags() },
+    () => {
+      interceptDetails({ ...details, bank: undefined });
+      setupApplicantOverview(path);
+      cy.get(card('bank-details')).should(
+        'contain.text',
+        'You do not have permission to view bank details on this account',
+      );
+      cy.get('#applicant-tab-bank-details-change').should('not.exist');
+      cy.get(card('bank-details')).find('dl').should('not.exist');
+      cy.get(card('bank-details')).should('not.contain.text', 'None provided');
+      cy.get('#applicant-tab-contact-details-change').should('be.visible');
+      cy.contains('00123456').should('not.exist');
+    },
+  );
+
+  it('AC2. distinguishes an explicit None bank choice and absent optional groups', { tags: buildTags() }, () => {
+    interceptDetails({
+      ...details,
+      thirdParty: null,
+      aliases: [],
+      restricted: false,
+      address: null,
+      bank: { type: 'None or not applicable' },
+    });
+    setupApplicantOverview(path);
+    cy.get(card('bank-details')).find('dt').should('have.length', 1).and('contain.text', 'Type of bank account');
+    cy.get(card('bank-details')).find('dd').should('contain.text', 'None or not applicable');
+    cy.get('#applicant-tab-bank-details-change').should('be.visible');
+    cy.get(card('third-party-details')).should('contain.text', 'None provided');
+    cy.get(card('contact-details')).should('contain.text', 'No data');
+    cy.get('#applicant-details-restriction-warning').should('not.exist');
+  });
+
+  it(
+    'AC2, AC6. shows organisation and Non-UK fields in place of individual-only information',
+    { tags: buildTags() },
+    () => {
+      interceptDetails({
+        ...details,
+        kind: 'organisation',
+        name: { organisationName: 'Synthetic authority' },
+        foreignAuthorityReference: 'FOREIGN-1',
+        bank: {
+          type: 'Non-UK bank account',
+          nameOnAccount: 'Synthetic authority',
+          bic: 'SYNTHETIC',
+          iban: 'SYNTHETIC-IBAN',
+          paymentReference: 'PAY-1',
+          bankName: 'Example bank',
+          branchCode: '00123',
+          accountNumber: '00012345',
+        },
+      });
+      setupApplicantOverview(path);
+      cy.get(card('party-details')).should('contain.text', 'Synthetic authority').and('contain.text', 'FOREIGN-1');
+      cy.get(card('bank-details'))
+        .should('contain.text', 'BIC or SWIFT code')
+        .and('contain.text', 'SYNTHETIC-IBAN')
+        .and('contain.text', '00012345');
+      cy.get('#applicant-details-restriction-warning').should('not.exist');
+      cy.get(card('third-party-details')).should('not.exist');
+      cy.get(card('restrictions')).should('not.exist');
+      cy.contains('Date of birth').should('not.exist');
+      cy.get('h3.govuk-summary-card__title').should('have.length', 3);
+    },
+  );
+
+  it('AC3, AC7. opens the allowed Change destination and returns to the Applicant tab', { tags: buildTags() }, () => {
+    interceptDetails();
+    setupApplicantOverview(path);
+    cy.get('#applicant-tab-bank-details-change').click();
+    cy.get('@applicantRouter')
+      .its('url')
+      .should('eq', change + '#bank-details');
+    cy.contains('h1', 'Change Applicant details');
+    cy.get('#applicant-account-change-return').click();
+    cy.get('@applicantRouter').its('url').should('eq', path);
+    cy.get(card('party-details')).should('be.visible');
+  });
+
+  it(
+    'AC3, AC7. renders Permission Denied with Go back to the same Applicant tab for maintenance elsewhere',
+    { tags: buildTags() },
+    () => {
+      interceptDetails();
+      setupApplicantOverview(path, true, 45);
+      cy.get('#applicant-tab-contact-details-change').click();
+      cy.contains('h1', 'You do not have permission for this');
+      cy.get('#applicant-account-change-return')
+        .should('contain.text', 'Go back')
+        .and('have.attr', 'href', path)
+        .click();
+      cy.get(card('contact-details')).should('be.visible');
+      cy.get('@applicantRouter').its('url').should('eq', path);
+    },
+  );
+
+  it('AC3. hides every Change action without maintenance permission', { tags: buildTags() }, () => {
+    interceptDetails();
+    setupApplicantOverview(path, true, null);
+    cy.get(card('party-details')).should('be.visible');
+    cy.get('app-cases-account-applicant-tab a').should('not.exist');
+  });
+
+  it(
+    'AC3, AC4. keeps the tab and operation code after Change setup fails and recovers on another selection',
+    { tags: buildTags() },
+    () => {
+      let headers = 0;
+      interceptDetails();
+      cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, (request) => {
+        headers++;
+        request.reply(
+          headers === 2 || headers === 3
+            ? { statusCode: 503, body: { retriable: true, operation_id: 'APPLICANT-CHANGE' } }
+            : ok(header),
+        );
+      });
+      setupApplicantOverview(path);
+      cy.get('#applicant-tab-party-details-change').click();
+      cy.contains('Error code: APPLICANT-CHANGE').should('be.visible');
+      cy.get('@applicantRouter').its('url').should('eq', path);
+      cy.get(card('party-details')).should('be.visible');
+      cy.get('#applicant-tab-party-details-change').click();
+      cy.contains('h1', 'Change Applicant details');
+      cy.contains('Error code: APPLICANT-CHANGE').should('not.exist');
+    },
+  );
+
+  it(
+    'AC4. recovers a failed full-details read by returning to the tab with Header retained',
+    { tags: buildTags() },
+    () => {
+      interceptDetails();
+      let reads = 0;
+      cy.intercept({ method: 'GET', pathname: root }, (request) => {
+        reads++;
+        request.reply(
+          reads <= 2 ? { statusCode: 503, body: { retriable: true, operation_id: 'APPLICANT-DETAILS' } } : ok(details),
+        );
+      });
+      cy.intercept(
+        { method: 'GET', pathname: root + '/at-a-glance' },
+        {
+          body: {
+            applicantAccountId: 11749,
+            respondentAccountId: 11748,
+            applicant: { kind: 'individual', name: details.name },
+            respondent: { name: { surname: 'Respondent' }, accountNumber: 'RM0011748' },
+          },
+          headers: { ETag: '"v1"' },
+        },
+      );
+      setupApplicantOverview(path);
+      cy.contains('Error code: APPLICANT-DETAILS');
+      cy.get('#applicant-account-heading').should('be.visible');
+      cy.get('app-cases-account-applicant-tab button').should('not.exist');
+      cy.contains('a', /^At a glance$/).click();
+      cy.contains('h2', 'Respondent');
+      cy.contains('a', /^Applicant$/).click();
+      cy.get(card('party-details')).should('be.visible');
+      cy.contains('Error code: APPLICANT-DETAILS').should('not.exist');
+      cy.then(() => expect(reads).to.equal(3));
+    },
+  );
+
+  it(
+    'AC4. follows the shared terminal Permission Denied flow for a refused full-details read',
+    { tags: buildTags() },
+    () => {
+      interceptDetails();
+      cy.intercept({ method: 'GET', pathname: root }, { statusCode: 403, body: { retriable: false } });
+      setupApplicantOverview(path);
+      cy.get('@applicantRouter').its('url').should('eq', '/error/permission-denied');
+      cy.contains('main h1', 'You do not have permission').should('be.visible');
+      cy.get('app-cases-account-applicant-tab, #applicant-account-heading').should('not.exist');
+    },
+  );
+
+  for (const detailsFirst of [true, false]) {
+    it(
+      'AC8. refreshes changed card values with ' + (detailsFirst ? 'details' : 'Header') + ' completing first',
+      { tags: buildTags() },
+      () => {
+        interceptDetails(details, '"v2"');
+        setupApplicantOverview(path);
+        cy.get('#applicant-account-freshness-warning').should('be.visible');
+        cy.intercept(
+          { method: 'GET', pathname: root },
+          { ...ok({ ...details, mainEmail: 'updated@example.invalid' }, '"v3"'), delay: detailsFirst ? 0 : 150 },
+        ).as('newDetails');
+        cy.intercept(
+          { method: 'GET', pathname: root + '/header-summary' },
+          { ...ok(header, '"v3"'), delay: detailsFirst ? 150 : 0 },
+        ).as('newHeader');
+        cy.get('#applicant-account-refresh').click();
+        cy.wait(['@newDetails', '@newHeader']);
+        cy.get(card('contact-details')).should('contain.text', 'updated@example.invalid');
+        cy.get('#applicant-account-freshness-confirmation').should('be.visible');
+        cy.get('#applicant-account-freshness-warning').should('not.exist');
+      },
+    );
+  }
+
+  for (const identity of ['respondentAccountId', 'applicantAccountPartyId'] as const) {
+    it(
+      'AC8. rejects a changed Header ' + identity + ' even when both refreshed ETags match',
+      { tags: buildTags() },
+      () => {
+        interceptDetails(details, '"v2"');
+        setupApplicantOverview(path);
+        cy.get('#applicant-account-freshness-warning').should('be.visible');
+        cy.intercept({ method: 'GET', pathname: root }, ok(details, '"v3"'));
+        cy.intercept(
+          { method: 'GET', pathname: root + '/header-summary' },
+          {
+            ...ok({ ...header, [identity]: header[identity] + 1 }, '"v3"'),
+            delay: 150,
+          },
+        ).as('changedHeader');
+        cy.get('#applicant-account-refresh').click();
+        cy.wait('@changedHeader');
+        cy.get('#applicant-details-read-error').should('be.visible');
+        cy.get(card('party-details')).should('not.exist');
+        cy.get('#applicant-account-freshness-warning').should('be.visible');
+        cy.get('#applicant-account-freshness-confirmation').should('not.exist');
+      },
+    );
+  }
+
+  for (const release of [false, 'unresolved'] as const) {
+    it('AC1. blocks Applicant direct entry with release flag ' + release, { tags: buildTags() }, () => {
+      cy.intercept({ pathname: root + '/**' }, cy.spy().as('reads'));
+      cy.intercept({ pathname: root }, cy.spy().as('fullReads'));
+      setupApplicantOverview(path, release);
+      cy.get('@applicantRouter').its('url').should('eq', '/access-denied');
+      cy.get('@reads').should('not.have.been.called');
+      cy.get('@fullReads').should('not.have.been.called');
+    });
+  }
+
+  it('AC1. prevents any panel read when Header fails before direct entry', { tags: buildTags() }, () => {
+    cy.intercept(
+      { method: 'GET', pathname: root + '/header-summary' },
+      { statusCode: 503, body: { retriable: true, operation_id: 'HEADER-ENTRY' } },
+    );
+    cy.intercept({ method: 'GET', pathname: root }, cy.spy().as('fullReads'));
+    setupApplicantOverview(path);
+    cy.contains('Error code: HEADER-ENTRY');
+    cy.get('#applicant-account-heading').should('not.exist');
+    cy.get('@fullReads').should('not.have.been.called');
+    cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, ok(header));
+    cy.intercept({ method: 'GET', pathname: root }, ok(details));
+    cy.get<Router>('@applicantRouter').then((router) => router.navigateByUrl(path));
+    cy.get(card('party-details')).should('be.visible');
+  });
+});

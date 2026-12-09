@@ -1,3 +1,4 @@
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as applicantDetails } from './mocks/opal-maintenance-applicant-details.mock';
 import {
   RESPONDENT_ACCOUNT_PARTY_MOCK,
   RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
@@ -84,6 +85,19 @@ describe('OpalMaintenanceService', () => {
 
   afterEach(() => http.verify());
 
+  describe('Applicant full-details reads', () => {
+    it('uses a path-only GET and preserves the opaque ETag', async () => {
+      const response = firstValueFrom(service.getApplicantAccountDetails(11749, applicantDetails));
+      const read = http.expectOne('/opal-maintenance-service/applicant-accounts/11749');
+      expect(read.request.params.keys()).toEqual([]);
+      expect(read.request.method).toBe('GET');
+      read.flush(applicantDetails, { headers: { ETag: '"applicant-opaque"' } });
+      expect(await response).toEqual({ body: applicantDetails, etag: '"applicant-opaque"' });
+    });
+    it('rejects invalid identifiers before a request can be made', () => {
+      expect(() => service.getApplicantAccountDetails(0, applicantDetails)).toThrow('Invalid applicant account ID');
+    });
+  });
   describe('Major Creditor published account reads', () => {
     const root = '/opal-maintenance-service/major-creditor-accounts/11753';
     it('preserves a quoted ETag and keeps a missing one absent', async () => {

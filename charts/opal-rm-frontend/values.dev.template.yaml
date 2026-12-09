@@ -68,6 +68,7 @@ opal-maintenance-service:
       SERVICEBUS_LOGGING_PDPL_QUEUE_NAME: "{{ .Release.Name}}-servicebus-logging-pdpl"
       SERVICEBUS_RM_PUBLISH_DRAFT_CASEFILE_QUEUE_NAME: "{{ .Release.Name}}-servicebus-rm-publish-draft-casefile-queue"
       LAUNCH_DARKLY_ENABLED: false
+      RELEASE_1C_RM_CREATE_CASE_FILES_ENABLED: true
       OPAL_REDIS_ENABLED: false
       OPAL_USER_SERVICE_API_URL: https://opal-user-service.staging.platform.hmcts.net
       SERVICEBUS_LOGGING_PDPL_PROTOCOL: amqps

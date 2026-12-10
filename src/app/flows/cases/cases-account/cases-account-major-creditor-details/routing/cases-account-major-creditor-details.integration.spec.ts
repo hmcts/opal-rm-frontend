@@ -34,7 +34,7 @@ describe('Major Creditor account navigation and display', () => {
       enabled?: boolean;
       search?: boolean;
       unit?: number;
-      preload?: (http: HttpTestingController) => void;
+      preload?: (http: HttpTestingController) => Promise<void> | void;
     } = {},
   ) {
     const user = structuredClone(OPAL_USER_STATE_MOCK);
@@ -54,6 +54,7 @@ describe('Major Creditor account navigation and display', () => {
         provideRouter(
           [
             ...casesAccountDetailsRoutes,
+            { path: 'origin', component: ErrorPage },
             { path: 'access-denied', component: ErrorPage },
             { path: 'rejected-navigation', canActivate: [() => false], component: ErrorPage },
             { path: 'error/internal-server', component: ErrorPage },
@@ -77,10 +78,32 @@ describe('Major Creditor account navigation and display', () => {
     const harness = await RouterTestingHarness.create();
     const http = TestBed.inject(HttpTestingController);
     const router = TestBed.inject(Router);
-    await harness.navigateByUrl(url);
-    options.preload?.(http);
+    if (options.preload) {
+      await navigateWithPreload(router, url, () => options.preload!(http));
+      harness.detectChanges();
+    } else {
+      await harness.navigateByUrl(url);
+    }
     TestBed.tick();
     return { harness, http, router };
+  }
+
+  async function navigateWithPreload(router: Router, url: string, preload: () => Promise<void> | void) {
+    const navigation = router.navigateByUrl(url);
+    await preload();
+    await navigation;
+    TestBed.tick();
+  }
+
+  function pendingHeader(http: HttpTestingController, path = root) {
+    return vi.waitFor(() => http.expectOne(path + '/header-summary'));
+  }
+
+  async function enterOverview(http: HttpTestingController, summaryVersion = '"v1"') {
+    (await pendingHeader(http)).flush(header, { headers: { ETag: '"v1"' } });
+    (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush(summary, {
+      headers: { ETag: summaryVersion },
+    });
   }
 
   function respond(http: HttpTestingController, summaryVersion = '"v1"') {
@@ -91,9 +114,9 @@ describe('Major Creditor account navigation and display', () => {
 
   it('renders a signed negative payout with an explicit minus for screen readers', async () => {
     const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: -12.5 });
-        http.expectOne(root + '/at-a-glance').flush(summary);
+      preload: async (http) => {
+        (await pendingHeader(http)).flush({ ...header, awaitingPayout: -12.5 });
+        (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush(summary);
       },
     });
     const payout = harness.routeNativeElement!.querySelector('#major-creditor-account-payout')!;
@@ -102,11 +125,14 @@ describe('Major Creditor account navigation and display', () => {
     http.verify();
   });
 
-  it('shows loading while the guarded parallel reads are pending, then renders the account', async () => {
+  it('requires Header before opening Details and shows loading while Summary is pending', async () => {
     const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        const summaryRead = http.expectOne(root + '/at-a-glance');
-        http.expectOne(root + '/header-summary').flush(header);
+      preload: async (http) => {
+        const headerRead = await pendingHeader(http);
+        http.expectNone(root + '/at-a-glance');
+        expect(document.querySelector('app-cases-account-major-creditor-details')).toBeNull();
+        headerRead.flush(header);
+        const summaryRead = await vi.waitFor(() => http.expectOne(root + '/at-a-glance'));
         TestBed.tick();
         const page = document.querySelector('app-cases-account-major-creditor-details')!;
         expect(page.textContent).toContain('Loading account details');
@@ -135,48 +161,54 @@ describe('Major Creditor account navigation and display', () => {
   });
 
   it.each(['header-summary', 'at-a-glance'])(
-    'cancels the other preload and follows Permission Denied after a terminal %s response',
+    'follows Permission Denied after a terminal %s response',
     async (resource) => {
-      let pending: ReturnType<HttpTestingController['expectOne']> | undefined;
-      const sibling = resource === 'header-summary' ? 'at-a-glance' : 'header-summary';
       const { harness, http, router } = await navigate(details, {
         unit: 45,
-        preload: (http) => {
-          pending = http.expectOne(root + '/' + sibling);
-          http.expectOne(root + '/' + resource).flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+        preload: async (http) => {
+          const heading = await pendingHeader(http);
+          if (resource === 'header-summary') {
+            heading.flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+          } else {
+            heading.flush(header);
+            (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush(
+              { retriable: false },
+              { status: 403, statusText: 'Forbidden' },
+            );
+          }
         },
       });
       await harness.fixture.whenStable();
       harness.detectChanges();
-      expect(pending?.cancelled).toBe(true);
       expect(router.url).toBe('/error/permission-denied');
       expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Error');
+      http.expectNone(root + '/at-a-glance');
       http.verify();
     },
   );
 
-  it('cancels an outstanding refresh when direct entry switches to another creditor', async () => {
-    const { router, http, harness } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('#major-creditor-account-refresh')!.click();
+  it('cancels an outstanding refresh before the destination Header resolves', async () => {
+    const { router, http, harness } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
+    harness.routeNativeElement!.querySelector<HTMLElement>('#major-creditor-account-refresh')!.click();
     const oldHeader = http.expectOne(root + '/header-summary');
     const oldSummary = http.expectOne(root + '/at-a-glance');
     const nextId = 11754;
     const nextDetails = details.replace('11753', String(nextId));
-    const navigation = router.navigateByUrl(nextDetails);
-    await navigation;
     const nextRoot = root.replace('11753', String(nextId));
-    const nextHeader = http.expectOne(nextRoot + '/header-summary');
-    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
-    // A cancelled request cannot deliver a late terminal error to the redirect interceptor.
+    const navigation = router.navigateByUrl(nextDetails);
+    const nextHeader = await pendingHeader(http, nextRoot);
+    http.expectNone(nextRoot + '/at-a-glance');
     expect(oldHeader.cancelled).toBe(true);
     expect(oldSummary.cancelled).toBe(true);
     expect(() => oldHeader.flush({ retriable: false }, { status: 500, statusText: 'Server Error' })).toThrow(
       'Cannot flush a cancelled request',
     );
+    nextHeader.flush({ ...header, creditorAccountId: nextId, organisationName: 'Second Agency' });
+    await navigation;
+    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
     TestBed.tick();
     expect(router.url).toBe(nextDetails);
     expect(harness.routeNativeElement?.textContent).not.toContain(header.accountNumber);
-    nextHeader.flush({ ...header, creditorAccountId: nextId, organisationName: 'Second Agency' });
     nextSummary.flush({ ...summary, creditorAccountId: nextId, organisationName: 'Second Agency' });
     harness.detectChanges();
     expect(router.url).toBe(nextDetails);
@@ -185,66 +217,66 @@ describe('Major Creditor account navigation and display', () => {
     http.verify();
   });
 
-  it('resumes the pending account load if navigation is rejected', async () => {
-    const { router, http, harness } = await navigate(details);
-    const oldHeader = http.expectOne(root + '/header-summary');
+  it('resumes a pending Summary if navigation is rejected without rereading Header', async () => {
+    const { router, http, harness } = await navigate(details, {
+      preload: async (http) => {
+        (await pendingHeader(http)).flush(header);
+      },
+    });
     const oldSummary = http.expectOne(root + '/at-a-glance');
-
     expect(await router.navigateByUrl('/rejected-navigation')).toBe(false);
-    expect(oldHeader.cancelled).toBe(true);
     expect(oldSummary.cancelled).toBe(true);
     expect(router.url).toBe(details);
-
-    respond(http);
+    http.expectNone(root + '/header-summary');
+    http.expectOne(root + '/at-a-glance').flush(summary);
+    TestBed.tick();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(header.organisationName);
     http.verify();
   });
 
-  it.each(['header', 'summary'] as const)('restores %s Retry after navigation is rejected', async (kind) => {
-    const failedRead = root + (kind === 'header' ? '/header-summary' : '/at-a-glance');
+  it.each(['header-summary', 'at-a-glance'])('recovers a malformed %s by reopening the account', async (resource) => {
     const { harness, http, router } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush(kind === 'header' ? {} : header);
-        http.expectOne(root + '/at-a-glance').flush(kind === 'summary' ? {} : summary);
+      preload: async (http) => {
+        (await pendingHeader(http)).flush(resource === 'header-summary' ? {} : header);
+        if (resource === 'at-a-glance') {
+          (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush({});
+        }
       },
     });
-    const retry = () =>
-      harness.routeNativeElement?.querySelector<HTMLButtonElement>('#major-creditor-account-retry-' + kind);
-
-    retry()!.click();
-    const pending = http.expectOne(failedRead);
-    expect(await router.navigateByUrl('/rejected-navigation')).toBe(false);
-    expect(pending.cancelled).toBe(true);
-    expect(router.url).toBe(details);
-    TestBed.tick();
-    http.expectNone(failedRead);
-    expect(retry(), 'Retry remains available on the current account').not.toBeNull();
-
-    retry()!.click();
-    http.expectOne(failedRead).flush(kind === 'header' ? header : summary);
-    TestBed.tick();
-    expect(retry()).toBeNull();
-    expect(harness.routeNativeElement?.textContent).toContain(kind === 'header' ? header.accountNumber : 'Poland');
+    if (resource === 'header-summary') {
+      expect(router.url).not.toBe(details);
+      expect(harness.routeNativeElement).toBeNull();
+      expect(TestBed.inject(GlobalStore).bannerError().error).toBe(true);
+    } else {
+      expect(
+        harness.routeNativeElement?.querySelector('#major-creditor-account-read-error-summary')?.textContent,
+      ).toContain('There was a problem');
+      expect(harness.routeNativeElement?.querySelector('button, [id*="retry"]')).toBeNull();
+    }
+    await router.navigateByUrl('/origin');
+    await navigateWithPreload(router, details, () => enterOverview(http));
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(header.organisationName);
+    expect(harness.routeNativeElement?.textContent).toContain('Poland');
+    expect(harness.routeNativeElement?.querySelector('#major-creditor-account-read-error-summary')).toBeNull();
     http.verify();
   });
 
-  it('reads the first creditor again when the user returns before the second one loads', async () => {
-    const { router, http, harness } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+  it('reads the first creditor again when returning before the second Summary loads', async () => {
+    const { router, http, harness } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const nextRoot = root.replace('11753', '11754');
-    await router.navigateByUrl(details.replace('11753', '11754'));
-    const nextHeader = http.expectOne(nextRoot + '/header-summary');
+    await navigateWithPreload(router, details.replace('11753', '11754'), async () => {
+      (await pendingHeader(http, nextRoot)).flush({ ...header, creditorAccountId: 11754 });
+    });
     const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
-
-    await router.navigateByUrl(details);
+    await navigateWithPreload(router, details, async () => {
+      (await pendingHeader(http)).flush({ ...header, awaitingPayout: 125.5 }, { headers: { ETag: '"v3"' } });
+    });
     harness.detectChanges();
-    expect(nextHeader.cancelled).toBe(true);
     expect(nextSummary.cancelled).toBe(true);
     const page = harness.routeNativeElement!;
     expect(page.textContent).toContain('Loading account details');
     expect(page.textContent).not.toContain(header.accountNumber);
     expect(page.querySelector('#major-creditor-account-freshness-warning')).toBeNull();
-
-    http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: 125.5 }, { headers: { ETag: '"v3"' } });
     http.expectOne(root + '/at-a-glance').flush(summary, { headers: { ETag: '"v3"' } });
     TestBed.tick();
     expect(page.querySelector('#major-creditor-account-payout')?.textContent).toContain('£125.50');
@@ -253,7 +285,7 @@ describe('Major Creditor account navigation and display', () => {
   });
 
   it('keeps Refresh available and focused after navigation is rejected during Refresh', async () => {
-    const { router, http, harness } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { router, http, harness } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const refresh = () =>
       harness.routeNativeElement?.querySelector<HTMLButtonElement>('#major-creditor-account-refresh');
     refresh()!.focus();
@@ -282,52 +314,41 @@ describe('Major Creditor account navigation and display', () => {
     http.verify();
   });
 
-  it('restores focus to Retry after another header failure, then to the heading after recovery', async () => {
-    const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush({});
-        http.expectOne(root + '/at-a-glance').flush(summary);
-      },
-    });
-    const page = harness.routeNativeElement!;
-    const retry = () => page.querySelector<HTMLButtonElement>('#major-creditor-account-retry-header')!;
-
-    retry().focus();
-    retry().click();
+  it('keeps Refresh usable after rejected navigation without a focused control', async () => {
+    const { router, http, harness } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
+    (document.activeElement as HTMLElement).blur();
+    harness.routeNativeElement!.querySelector<HTMLElement>('#major-creditor-account-refresh')!.click();
+    const pending = [http.expectOne(root + '/header-summary'), http.expectOne(root + '/at-a-glance')];
+    expect(await router.navigateByUrl('/rejected-navigation')).toBe(false);
     TestBed.tick();
-    http.expectOne(root + '/header-summary').flush({});
-    TestBed.tick();
-    expect(document.activeElement).toBe(retry());
-
-    retry().focus();
-    retry().click();
-    TestBed.tick();
-    http.expectOne(root + '/header-summary').flush(header);
-    TestBed.tick();
-    expect(document.activeElement).toBe(page.querySelector('h1'));
+    expect(pending.every((request) => request.cancelled)).toBe(true);
+    expect(document.activeElement).toBe(document.body);
+    const refresh = harness.routeNativeElement!.querySelector<HTMLElement>('#major-creditor-account-refresh')!;
+    expect(refresh.getAttribute('aria-disabled')).not.toBe('true');
+    refresh.click();
+    respond(http);
+    expect(harness.routeNativeElement?.textContent).toContain(header.organisationName);
     http.verify();
   });
 
-  it('focuses the Major Creditor card after a successful summary retry', async () => {
-    const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush(header);
-        http.expectOne(root + '/at-a-glance').flush({});
+  it('retains a failed Summary banner after rejected navigation', async () => {
+    const { harness, http, router } = await navigate(details, {
+      preload: async (http) => {
+        (await pendingHeader(http)).flush(header);
+        (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush({});
       },
     });
-    const page = harness.routeNativeElement!;
-    const retry = page.querySelector<HTMLButtonElement>('#major-creditor-account-retry-summary')!;
-    retry.focus();
-    retry.click();
+    expect(await router.navigateByUrl('/rejected-navigation')).toBe(false);
     TestBed.tick();
-    http.expectOne(root + '/at-a-glance').flush(summary);
-    TestBed.tick();
-    expect(document.activeElement).toBe(page.querySelector('#major-creditor-card-heading'));
+    expect(router.url).toBe(details);
+    const error = harness.routeNativeElement?.querySelector('#major-creditor-account-read-error-summary');
+    expect(error?.textContent).toContain('There was a problem');
+    expect(error?.querySelector('button, a')).toBeNull();
     http.verify();
   });
 
   it('keeps a warning and restores Refresh when version tokens still differ', async () => {
-    const { harness, http } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLButtonElement>('#major-creditor-account-refresh')!;
     refresh.focus();
@@ -343,7 +364,7 @@ describe('Major Creditor account navigation and display', () => {
   it.each(['missing version', 'failed response'])(
     'keeps the warning and avoids a duplicate refresh on %s',
     async (failure) => {
-      const { harness, http } = await navigate(details, { preload: (http) => respond(http, '"older"') });
+      const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"older"') });
       const page = harness.routeNativeElement!;
       const refresh = page.querySelector<HTMLButtonElement>('#major-creditor-account-refresh')!;
       refresh.click();
@@ -354,7 +375,9 @@ describe('Major Creditor account navigation and display', () => {
       expect(page.querySelector('#major-creditor-account-freshness-warning')).not.toBeNull();
       expect(page.querySelector('#major-creditor-account-freshness-confirmation')).toBeNull();
       if (failure === 'failed response')
-        expect(page.querySelector('#major-creditor-account-retry-summary')).not.toBeNull();
+        expect(page.querySelector('#major-creditor-account-read-error-summary')?.textContent).toContain(
+          'There was a problem',
+        );
       else
         expect(page.querySelector('#major-creditor-card-heading')?.closest('section')?.textContent).toContain(
           'No data',
@@ -364,7 +387,7 @@ describe('Major Creditor account navigation and display', () => {
   );
 
   it('removes a previously visible account immediately after access is denied during refresh', async () => {
-    const { harness, http, router } = await navigate(details, { preload: (http) => respond(http, '"older"') });
+    const { harness, http, router } = await navigate(details, { preload: (http) => enterOverview(http, '"older"') });
     const page = harness.routeNativeElement!;
     page.querySelector<HTMLButtonElement>('#major-creditor-account-refresh')!.click();
     const pending = http.expectOne(root + '/header-summary');
@@ -378,7 +401,7 @@ describe('Major Creditor account navigation and display', () => {
   });
 
   it('reloads both reads and dismisses a matching refresh confirmation', async () => {
-    const { harness, http } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     page.querySelector<HTMLButtonElement>('#major-creditor-account-refresh')!.click();
     const heading = page.querySelector<HTMLHeadingElement>('h1')!;

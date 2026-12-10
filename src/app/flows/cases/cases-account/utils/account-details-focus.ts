@@ -1,44 +1,31 @@
 import { afterNextRender, DOCUMENT, effect, inject, Injector, signal } from '@angular/core';
 
-type ReadKind = 'header' | 'summary';
-type FocusIntent = 'refresh' | ReadKind;
-
 interface FocusReadState {
   busy(): boolean;
   confirmed(): boolean;
+  warning(): boolean;
   unavailable(): boolean;
-  header(): { loading: boolean; error: unknown };
-  summary(): { loading: boolean; error: unknown };
 }
 
-/** Created by each account page so pending focus follows the lifetime of its store. */
+/** Each account page owns its pending focus alongside its feature-scoped store. */
 export class AccountDetailsFocus {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  private readonly intent = signal<FocusIntent | null>(null);
-  private readonly heading: string;
+  private readonly pendingRefresh = signal(false);
+  private readonly prefix: string;
   private suspended?: string;
 
-  constructor(state: FocusReadState, navigating: () => boolean, accountType: string) {
-    const prefix = accountType + '-account';
-    this.heading = prefix + '-heading';
-    afterNextRender(() => this.document.getElementById(this.heading)?.focus());
-
+  constructor(
+    private readonly state: FocusReadState,
+    navigating: () => boolean,
+    accountType: string,
+  ) {
+    this.prefix = accountType + '-account';
     effect(() => {
-      const intent = this.intent();
-      if (!intent || navigating() || (intent === 'refresh' ? state.busy() : state[intent]().loading)) return;
+      if (!this.pendingRefresh() || navigating() || state.busy()) return;
       this.reset();
       if (state.unavailable()) return;
-
-      let target = this.heading;
-      if (intent === 'refresh') {
-        target = prefix + (state.confirmed() ? '-freshness-confirmation' : '-refresh');
-      } else if (state[intent]().error) {
-        target = prefix + '-retry-' + intent;
-      } else if (intent === 'summary') {
-        target = accountType + '-card-heading';
-      }
-      this.restore(target);
+      this.restore(this.prefix + (state.confirmed() ? '-freshness-confirmation' : '-refresh'));
     });
   }
 
@@ -51,12 +38,12 @@ export class AccountDetailsFocus {
     );
   }
 
-  track(intent: FocusIntent): void {
-    this.intent.set(intent);
+  track(): void {
+    this.pendingRefresh.set(true);
   }
 
   reset(): void {
-    this.intent.set(null);
+    this.pendingRefresh.set(false);
   }
 
   suspend(): void {
@@ -70,6 +57,6 @@ export class AccountDetailsFocus {
   }
 
   restoreHeading(): void {
-    this.restore(this.heading);
+    this.restore(this.prefix + (this.state.warning() ? '-freshness-warning' : '-heading'));
   }
 }

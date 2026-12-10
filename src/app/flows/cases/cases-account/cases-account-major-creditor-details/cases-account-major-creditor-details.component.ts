@@ -30,6 +30,9 @@ export class CasesAccountMajorCreditorDetailsComponent {
   private readonly focus: AccountDetailsFocus;
   private readonly route = inject(ActivatedRoute);
   protected readonly routeReads = new AccountDetailsRouteReads();
+  protected readonly loading = computed(
+    () => !this.routeReads.leaving() && (this.routeReads.opening() || this.state.busy()),
+  );
 
   protected readonly state = inject(MajorCreditorAccountDetailsStore);
   protected readonly header = computed(() => this.state.header().data?.body);
@@ -40,29 +43,28 @@ export class CasesAccountMajorCreditorDetailsComponent {
       () => this.routeReads.leaving() || this.routeReads.opening(),
       'major-creditor',
     );
-    this.routeReads.connect(
-      this.route.data.pipe(map((data) => data['creditor'] as MajorCreditorAccountLoad)),
-      () => {
+    this.routeReads.connect(this.route.data.pipe(map((data) => data['creditor'] as MajorCreditorAccountLoad)), {
+      atAGlance: () => true,
+      cancel: () => {
         this.focus.suspend();
         this.state.cancelPendingReads();
       },
-      (account) => {
+      selectTab: (active) => {
+        this.state.selectTab(active);
+        this.focus.resume();
+      },
+      initialise: (account) => {
+        this.focus.reset();
         this.state.initialise(account);
         this.focus.restoreHeading();
       },
-      () => this.focus.resume(),
-    );
+    });
   }
 
   protected refresh(): void {
     if (this.state.busy()) return;
-    this.focus.track('refresh');
+    this.focus.track();
     this.state.refresh(true);
-  }
-
-  protected retry(kind: 'header' | 'summary'): void {
-    this.focus.track(kind);
-    this.state.retry(kind);
   }
 
   protected dismiss(): void {

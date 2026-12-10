@@ -72,18 +72,6 @@ describe('Applicant account reads and freshness', () => {
     expect(store.summary().data?.body).toEqual(summary);
   });
 
-  it('clears the original error when Retry returns a terminal denial', () => {
-    store.initialise({ ...resolvedAccount(), header: failed });
-    store.retry('header');
-    get('header-summary').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
-
-    expect(store.unavailable()).toBe(true);
-    expect(store.busy()).toBe(false);
-    expect(store.header().error).toBeNull();
-    store.retry('header');
-    http.expectNone(root + '/header-summary');
-  });
-
   it('keeps the current tab registration when a previous tab unregisters', () => {
     const read = { canRefresh: () => of(false), reload: () => of(null) };
     const unregisterPrevious = store.registerTab(read);

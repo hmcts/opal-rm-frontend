@@ -119,16 +119,54 @@ describe('Major Creditor account overview', () => {
     setupMajorCreditorOverview(detailsPath, 'unresolved');
     route().should('eq', '/access-denied');
   });
-  it('AC4. retries only the failed summary', { tags: tags() }, () => {
+  it('AC1, AC4. keeps a retryable Header failure outside Details and recovers on reopening', { tags: tags() }, () => {
     interceptReads();
-    cy.intercept({ pathname: root + '/11753/at-a-glance', times: 1 }, { body: {} }).as('invalidSummary');
+    let reads = 0;
+    cy.intercept({ pathname: root + '/11753/header-summary' }, (request) => {
+      request.reply(
+        ++reads <= 2
+          ? { statusCode: 503, body: { retriable: true, operation_id: 'synthetic-major-header' } }
+          : { body: header, headers: { ETag: '"v1"' } },
+      );
+    }).as('header');
     setupMajorCreditorOverview();
-    cy.wait(['@header', '@invalidSummary']);
+    route().should('not.eq', detailsPath);
+    cy.contains('main [role="alert"]', 'There was a problem')
+      .should('contain.text', 'Error code: synthetic-major-header')
+      .find('button, a')
+      .should('not.exist');
+    cy.get('#major-creditor-account-heading, #major-creditor-account-tabs').should('not.exist');
+    cy.get('@summary.all').should('have.length', 0);
+    setupMajorCreditorOverview();
+    route().should('eq', detailsPath);
+    cy.contains('h1', header.organisationName).should('be.visible');
+    cy.contains('Poland').should('be.visible');
+    cy.get('@header.all').should('have.length', 3);
+    cy.get('@summary.all').should('have.length', 1);
+  });
+
+  it('AC4. retains the Summary error message and code and recovers on reopening', { tags: tags() }, () => {
+    interceptReads();
+    let reads = 0;
+    cy.intercept({ pathname: root + '/11753/at-a-glance' }, (request) => {
+      request.reply(
+        ++reads <= 2
+          ? { statusCode: 503, body: { retriable: true, operation_id: 'synthetic-major-summary' } }
+          : { body: summary, headers: { ETag: '"v1"' } },
+      );
+    }).as('summary');
+    setupMajorCreditorOverview();
     cy.contains('h1', 'Example Support Agency');
-    cy.get('#major-creditor-account-retry-summary').click();
-    cy.wait('@summary');
-    cy.contains('h2', 'Major creditor');
-    cy.get('@header.all').should('have.length', 1);
+    cy.get('#major-creditor-account-read-error-summary')
+      .should('contain.text', 'There was a problem')
+      .and('contain.text', 'Error code: synthetic-major-summary')
+      .find('button, a')
+      .should('not.exist');
+    setupMajorCreditorOverview();
+    cy.contains('h2', 'Major creditor').should('be.visible');
+    cy.get('#major-creditor-account-read-error-summary').should('not.exist');
+    cy.get('@header.all').should('have.length', 2);
+    cy.get('@summary.all').should('have.length', 3);
   });
 
   it('AC3, AC4. opens Permission Denied after a denied read', { tags: tags() }, () => {
@@ -148,17 +186,51 @@ describe('Major Creditor account overview', () => {
     interceptReads(header, summary, { header: '"v1"', summary: '"v2"' });
     setupMajorCreditorOverview();
     cy.wait(['@header', '@summary']);
-    cy.contains('Some information on this page may be out of date.');
-    interceptReads(
-      { ...header, awaitingPayout: 125.5 },
-      { ...summary, paymentMethod: 'Cheque' },
-      { header: '"v3"', summary: '"v3"' },
+    cy.get('#major-creditor-account-freshness-warning')
+      .should('be.focused')
+      .and('contain.text', 'Some information on this page may be out of date.')
+      .should(($warning) => {
+        const heading = $warning[0].ownerDocument.querySelector('#major-creditor-account-heading')!;
+        expect($warning[0].getBoundingClientRect().bottom).to.be.at.most(heading.getBoundingClientRect().top);
+      });
+    cy.get('opal-lib-moj-alert-content-text a#major-creditor-account-refresh[role="link"]').should(
+      'have.css',
+      'display',
+      'inline',
     );
-    cy.focused().should('have.id', 'major-creditor-account-heading');
+    cy.intercept(
+      { pathname: root + '/11753/header-summary' },
+      {
+        body: { ...header, awaitingPayout: 125.5 },
+        headers: { ETag: '"v3"' },
+      },
+    ).as('refreshedHeader');
+    let releaseSummary!: () => void;
+    const pendingSummary = new Cypress.Promise<void>((resolve) => {
+      releaseSummary = resolve;
+    });
+    cy.intercept({ pathname: root + '/11753/at-a-glance' }, (request) =>
+      pendingSummary.then(() =>
+        request.reply({ body: { ...summary, paymentMethod: 'Cheque' }, headers: { ETag: '"v3"' } }),
+      ),
+    ).as('refreshedSummary');
     cy.press(Cypress.Keyboard.Keys.TAB);
     cy.focused().should('have.id', 'major-creditor-account-refresh');
     pressDashboardEnter();
-    cy.wait(['@header', '@summary']);
+    cy.wait('@refreshedHeader');
+    cy.get('#major-creditor-account-number').should('contain.text', header.accountNumber);
+    cy.contains('p', 'Loading account details')
+      .should('be.visible')
+      .should(($loading) => {
+        const tabs = $loading[0].ownerDocument.querySelector('#major-creditor-account-tabs')!;
+        expect($loading[0].getBoundingClientRect().top, 'loading below tabs').to.be.at.least(
+          tabs.getBoundingClientRect().bottom,
+        );
+      });
+    cy.get('#major-creditor-account-loading [role="status"]').should('contain.text', 'Loading account details');
+    cy.then(() => releaseSummary());
+    cy.wait('@refreshedSummary');
+    cy.contains('p', 'Loading account details').should('not.exist');
     cy.contains('Information is up to date');
     cy.get('#major-creditor-account-payout').should('contain.text', '£125.50');
     cy.get('#major-creditor-payment-method').should('contain.text', 'Cheque');

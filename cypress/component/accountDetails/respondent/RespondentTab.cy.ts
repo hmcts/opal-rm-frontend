@@ -1,3 +1,4 @@
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import {
@@ -29,6 +30,9 @@ const editorUrl = accountPath + '/respondent/change';
 const tab = S.respondentPartyDetails;
 
 describe('PO-11755 Respondent tab', () => {
+  beforeEach(() => {
+    interceptAccountRead('authority', { body: authorityMocks.populated, headers: { ETag: '"v1"' } });
+  });
   it('opens directly with the Header relationship ID and shows the five populated cards', { tags: buildTags() }, () => {
     interceptAccountRead('header-summary', { body: header, headers: { ETag: '"v1"' } });
     cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party, headers: { ETag: '"v1"' } }).as('party');

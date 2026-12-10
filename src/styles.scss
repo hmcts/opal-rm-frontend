@@ -1,6 +1,1 @@
 @use '../node_modules/@hmcts/opal-frontend-common/styles/styles.scss';
-@use 'govuk-frontend/dist/govuk/base' as govuk;
-
-.custom-section-break--2px-black {
-  border-bottom: 2px solid govuk.govuk-colour('black') !important;
-}

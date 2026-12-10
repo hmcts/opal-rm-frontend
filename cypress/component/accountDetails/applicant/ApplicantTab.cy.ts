@@ -114,6 +114,21 @@ describe('PO-11757 Applicant tab', () => {
     cy.get('#applicant-details-restriction-warning').should('not.exist');
   });
 
+  for (const restricted of [null, undefined]) {
+    it('AC2. shows an unknown restriction flag (' + restricted + ') as missing, not No', { tags: buildTags() }, () => {
+      interceptDetails({ ...details, restricted });
+      setupApplicantOverview(path);
+      cy.get(card('restrictions'))
+        .find('dd')
+        .first()
+        .should('contain.text', 'No data')
+        .invoke('text')
+        .should('not.match', /^\s*No\s*$/);
+      cy.get(card('restrictions')).should('not.contain.text', 'Reason for restriction');
+      cy.get('#applicant-details-restriction-warning').should('not.exist');
+    });
+  }
+
   it(
     'AC2, AC6. shows organisation and Non-UK fields in place of individual-only information',
     { tags: buildTags() },
@@ -151,15 +166,30 @@ describe('PO-11757 Applicant tab', () => {
   it('AC3, AC7. opens the allowed Change destination and returns to the Applicant tab', { tags: buildTags() }, () => {
     interceptDetails();
     setupApplicantOverview(path);
+    cy.get('#primaryNavigation').should('be.visible');
     cy.get('#applicant-tab-bank-details-change').click();
     cy.get('@applicantRouter')
       .its('url')
       .should('eq', change + '#bank-details');
     cy.contains('h1', 'Change Applicant details');
+    cy.get('#primaryNavigation').should('not.exist');
     cy.get('#applicant-account-change-return').click();
     cy.get('@applicantRouter').its('url').should('eq', path);
     cy.get(card('party-details')).should('be.visible');
+    cy.get('#primaryNavigation').should('be.visible');
   });
+
+  for (const destination of [
+    { url: change + '#bank-details', heading: 'Change Applicant details', maintenanceUnit: 44 },
+    { url: change + '/permission-denied', heading: 'You do not have permission for this', maintenanceUnit: 45 },
+  ]) {
+    it('AC3. hides primary navigation on direct entry to ' + destination.url, { tags: buildTags() }, () => {
+      interceptDetails();
+      setupApplicantOverview(destination.url, true, destination.maintenanceUnit);
+      cy.contains('h1', destination.heading);
+      cy.get('#primaryNavigation').should('not.exist');
+    });
+  }
 
   it(
     'AC3, AC7. renders Permission Denied with Go back to the same Applicant tab for maintenance elsewhere',
@@ -169,6 +199,7 @@ describe('PO-11757 Applicant tab', () => {
       setupApplicantOverview(path, true, 45);
       cy.get('#applicant-tab-contact-details-change').click();
       cy.contains('h1', 'You do not have permission for this');
+      cy.get('#primaryNavigation').should('not.exist');
       cy.get('#applicant-account-change-return')
         .should('contain.text', 'Go back')
         .and('have.attr', 'href', path)
@@ -247,6 +278,17 @@ describe('PO-11757 Applicant tab', () => {
     },
   );
 
+  it('AC1, AC4. rejects full details returned for a different party', { tags: buildTags() }, () => {
+    interceptDetails({ ...details, partyId: details.partyId + 1 });
+    setupApplicantOverview(path);
+    cy.wait('@details');
+    cy.get('#applicant-details-read-error').should('be.visible');
+    cy.get('#applicant-account-heading').should('be.visible');
+    cy.get(card('party-details')).should('not.exist');
+    cy.get(card('bank-details')).should('not.exist');
+    cy.get('app-cases-account-applicant-tab').should('not.contain.text', details.mainEmail);
+  });
+
   it(
     'AC4. follows the shared terminal Permission Denied flow for a refused full-details read',
     { tags: buildTags() },
@@ -285,30 +327,46 @@ describe('PO-11757 Applicant tab', () => {
     );
   }
 
-  for (const identity of ['respondentAccountId', 'applicantAccountPartyId'] as const) {
-    it(
-      'AC8. rejects a changed Header ' + identity + ' even when both refreshed ETags match',
-      { tags: buildTags() },
-      () => {
-        interceptDetails(details, '"v2"');
-        setupApplicantOverview(path);
-        cy.get('#applicant-account-freshness-warning').should('be.visible');
-        cy.intercept({ method: 'GET', pathname: root }, ok(details, '"v3"'));
-        cy.intercept(
-          { method: 'GET', pathname: root + '/header-summary' },
-          {
-            ...ok({ ...header, [identity]: header[identity] + 1 }, '"v3"'),
-            delay: 150,
-          },
-        ).as('changedHeader');
-        cy.get('#applicant-account-refresh').click();
-        cy.wait('@changedHeader');
-        cy.get('#applicant-details-read-error').should('be.visible');
-        cy.get(card('party-details')).should('not.exist');
-        cy.get('#applicant-account-freshness-warning').should('be.visible');
-        cy.get('#applicant-account-freshness-confirmation').should('not.exist');
-      },
-    );
+  for (const identity of ['respondentAccountId', 'applicantAccountPartyId', 'partyId'] as const) {
+    for (const version of [
+      { label: 'matching ETags', headerTag: '"v3"', detailsTag: '"v3"' },
+      { label: 'different ETags', headerTag: '"v3"', detailsTag: '"v4"' },
+      { label: 'missing Header ETag', headerTag: null, detailsTag: '"v3"' },
+      { label: 'missing details ETag', headerTag: '"v3"', detailsTag: null },
+    ]) {
+      it(
+        'AC8. clears details for a changed Header ' + identity + ' with ' + version.label,
+        { tags: buildTags() },
+        () => {
+          interceptDetails(details, '"v2"');
+          setupApplicantOverview(path);
+          cy.get('#applicant-account-freshness-warning').should('be.visible');
+          cy.intercept(
+            { method: 'GET', pathname: root },
+            {
+              body: details,
+              ...(version.detailsTag === null ? {} : { headers: { ETag: version.detailsTag } }),
+            },
+          ).as('oldAssociationDetails');
+          cy.intercept(
+            { method: 'GET', pathname: root + '/header-summary' },
+            {
+              body: { ...header, [identity]: header[identity] + 1 },
+              ...(version.headerTag === null ? {} : { headers: { ETag: version.headerTag } }),
+              delay: 150,
+            },
+          ).as('changedHeader');
+          cy.get('#applicant-account-refresh').click();
+          cy.wait(['@oldAssociationDetails', '@changedHeader']);
+          cy.get('#applicant-details-read-error').should('be.visible');
+          cy.get(card('party-details')).should('not.exist');
+          cy.get(card('bank-details')).should('not.exist');
+          cy.get('app-cases-account-applicant-tab').should('not.contain.text', details.mainEmail);
+          cy.get('#applicant-account-freshness-warning').should('be.visible');
+          cy.get('#applicant-account-freshness-confirmation').should('not.exist');
+        },
+      );
+    }
   }
 
   for (const release of [false, 'unresolved'] as const) {

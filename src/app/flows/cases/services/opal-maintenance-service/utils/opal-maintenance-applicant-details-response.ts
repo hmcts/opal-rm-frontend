@@ -72,6 +72,7 @@ function validDetails(
     applicantAccountId: id,
     respondentAccountId: value['respondentAccountId'],
     applicantAccountPartyId: value['applicantAccountPartyId'],
+    partyId: value['partyId'],
   };
   return (
     matchesApplicantAccountIdentity(identity, expected) &&

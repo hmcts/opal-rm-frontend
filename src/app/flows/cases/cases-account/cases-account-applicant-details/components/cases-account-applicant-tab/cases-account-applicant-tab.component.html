@@ -1,9 +1,5 @@
-<h2 class="govuk-heading-m govuk-!-margin-bottom-2" id="applicant-details-heading">Applicant details</h2>
-<hr
-  id="applicant-details-divider"
-  class="govuk-section-break govuk-section-break--visible govuk-!-margin-top-0 govuk-!-margin-bottom-6 applicant-details-divider"
-  aria-hidden="true"
-/>
+<h2 [class]="style.heading" id="applicant-details-heading">Applicant details</h2>
+<hr id="applicant-details-divider" [class]="style.hr" aria-hidden="true" />
 <app-account-details-read-error
   [failure]="state.error()"
   label="Applicant details"

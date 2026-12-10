@@ -35,6 +35,11 @@ function bankCard(bank: ApplicantAccountDetails['bank']): ApplicantAccountCard {
   return { ...card, rows, canChange: true };
 }
 
+function restriction(restricted: boolean | null | undefined): string | null {
+  if (restricted == null) return null;
+  return restricted ? 'Yes' : 'No';
+}
+
 export function applicantAccountCards(details: ApplicantAccountDetails): ApplicantAccountCard[] {
   const individual = details.kind === 'individual';
   const date = accountDate(details.dateOfBirth);
@@ -90,7 +95,7 @@ export function applicantAccountCards(details: ApplicantAccountDetails): Applica
       title: 'Restrictions',
       canChange: true,
       rows: [
-        row('Restrict personal information', details.restricted ? 'Yes' : 'No'),
+        row('Restrict personal information', restriction(details.restricted)),
         ...(details.restricted ? [row('Reason for restriction', details.restrictionReason)] : []),
       ],
     });

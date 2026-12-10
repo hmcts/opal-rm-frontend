@@ -323,15 +323,18 @@ export class AppComponent implements OnInit, OnDestroy {
     const journeyRoot = `/${CASES_CREATE_CASEFILE_ROUTING_PATHS.root}`;
     const accountJourneyRoot = `/${CASES_ACCOUNT_DETAILS_ROOT}`;
     const respondentRoot = `${accountJourneyRoot}/respondent`;
-    const accountNote = [APPLICANT_ACCOUNT_ROUTE, MINOR_CREDITOR_ACCOUNT_ROUTE].some(
-      (route) =>
-        path.startsWith(`${route}/`) &&
+    const accountAction = (route: string, actions: string[]) =>
+      path.startsWith(`${route}/`) &&
+      actions.includes(
         path
           .slice(route.length + 1)
           .split('/')
           .slice(1)
-          .join('/') === 'note/add',
-    );
+          .join('/'),
+      );
+    const hiddenAccountAction =
+      accountAction(APPLICANT_ACCOUNT_ROUTE, ['note/add', 'applicant/change', 'applicant/change/permission-denied']) ||
+      accountAction(MINOR_CREDITOR_ACCOUNT_ROUTE, ['note/add']);
 
     const checkerRoot = `/${CASES_DRAFT_CHECKER_ROUTING_PATHS.root}`;
     const checkerShells = [
@@ -345,7 +348,7 @@ export class AppComponent implements OnInit, OnDestroy {
       path === accountJourneyRoot ||
       path === respondentRoot ||
       path.startsWith(`${respondentRoot}/`) ||
-      accountNote ||
+      hiddenAccountAction ||
       checkerShells.some((shell) => path.startsWith(`${checkerRoot}/${shell}/`))
     );
   }

@@ -41,6 +41,7 @@ export const ApplicantAccountTabStore = signalStore(
         applicantAccountId: context.applicantAccountId,
         respondentAccountId: context.respondentAccountId,
         applicantAccountPartyId: context.applicantAccountPartyId,
+        partyId: context.partyId,
       };
       return defer(() => {
         expected = identity;
@@ -78,7 +79,7 @@ export const ApplicantAccountTabStore = signalStore(
       },
       reload(accountId: number): Observable<string | null> {
         const header = parent.header().data;
-        if (!header || header.body.applicantAccountId !== accountId) return of(null);
+        if (header?.body.applicantAccountId !== accountId) return of(null);
         return load(header.body, false);
       },
       accept(header: ApplicantAccountIdentity): boolean {

@@ -63,17 +63,24 @@ const applicantAccountPages: Routes = [
   },
   {
     path: 'applicant/change',
-    loadComponent: loadChange,
-    canActivate: [changeGuard],
-    providers: [AccountDetailsReadService],
-    data: { title: 'Change Applicant details', heading: 'Change Applicant details', linkText: 'Cancel' },
-    resolve: { title: TitleResolver },
-  },
-  {
-    path: 'applicant/change/permission-denied',
-    loadComponent: loadChange,
-    data: { title: 'Permission denied', heading: 'You do not have permission for this', linkText: 'Go back' },
-    resolve: { title: TitleResolver },
+    data: PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: loadChange,
+        canActivate: [changeGuard],
+        providers: [AccountDetailsReadService],
+        data: { title: 'Change Applicant details', heading: 'Change Applicant details', linkText: 'Cancel' },
+        resolve: { title: TitleResolver },
+      },
+      {
+        path: 'permission-denied',
+        loadComponent: loadChange,
+        data: { title: 'Permission denied', heading: 'You do not have permission for this', linkText: 'Go back' },
+        resolve: { title: TitleResolver },
+      },
+    ],
   },
   {
     path: 'note/add',

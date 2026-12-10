@@ -4,7 +4,6 @@ import type { AccountDetailsAddress } from '../../../cases-account/interfaces/ac
 
 /** Synthetic DTO field names follow RM read conventions and await live provider verification. */
 export interface ApplicantAccountDetails extends ApplicantAccountIdentity {
-  partyId: number;
   kind: 'individual' | 'organisation';
   name: ApplicantAccountName;
   foreignAuthorityReference?: string | null;

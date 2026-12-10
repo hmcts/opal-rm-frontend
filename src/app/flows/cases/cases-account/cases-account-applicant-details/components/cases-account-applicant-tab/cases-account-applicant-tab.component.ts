@@ -22,6 +22,7 @@ import { APPLICANT_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-
 import { ApplicantAccountDetailsStore } from '../../stores/applicant-account-details.store';
 import { ApplicantAccountTabStore } from '../../stores/applicant-account-tab.store';
 import { applicantAccountCards } from '../../utils/applicant-account-cards';
+import { APPLICANT_ACCOUNT_TAB_CONTENT_STYLES } from '../../constants/applicant-account-tab-content-styles.constant';
 
 @Component({
   selector: 'app-cases-account-applicant-tab',
@@ -36,11 +37,11 @@ import { applicantAccountCards } from '../../utils/applicant-account-cards';
   providers: [ApplicantAccountTabStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cases-account-applicant-tab.component.html',
-  styleUrl: './cases-account-applicant-tab.component.scss',
 })
 export class CasesAccountApplicantTabComponent {
   private readonly parent = inject(ApplicantAccountDetailsStore);
   protected readonly state = inject(ApplicantAccountTabStore);
+  protected readonly style = APPLICANT_ACCOUNT_TAB_CONTENT_STYLES;
   protected readonly view = computed(() => {
     const account = this.state.data()?.body;
     return account ? { account, cards: applicantAccountCards(account) } : null;

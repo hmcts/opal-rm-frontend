@@ -7,6 +7,7 @@ export function matchesApplicantAccountIdentity(
   return (
     actual.applicantAccountId === expected.applicantAccountId &&
     actual.respondentAccountId === expected.respondentAccountId &&
-    actual.applicantAccountPartyId === expected.applicantAccountPartyId
+    actual.applicantAccountPartyId === expected.applicantAccountPartyId &&
+    actual.partyId === expected.partyId
   );
 }

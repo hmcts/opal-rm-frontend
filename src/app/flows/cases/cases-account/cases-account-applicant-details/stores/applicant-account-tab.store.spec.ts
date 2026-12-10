@@ -78,15 +78,18 @@ describe('Applicant full-details tab reads', () => {
     http.expectNone(root);
   });
 
-  it('invalidates details when the refreshed Header no longer identifies the captured association', () => {
-    expect(tab.accept(header)).toBe(false);
-    tab.open(header);
-    http.expectOne(root).flush(details);
-    expect(tab.accept({ ...header, applicantAccountPartyId: 21750 })).toBe(false);
-    expect(tab.data()).toBeNull();
-    expect(tab.error()?.title).toBeTruthy();
-    expect(parent.confirmed()).toBe(false);
-  });
+  it.each(['applicantAccountPartyId', 'partyId'] as const)(
+    'invalidates details when the refreshed Header has a different %s',
+    (identity) => {
+      expect(tab.accept(header)).toBe(false);
+      tab.open(header);
+      http.expectOne(root).flush(details);
+      expect(tab.accept({ ...header, [identity]: header[identity] + 1 })).toBe(false);
+      expect(tab.data()).toBeNull();
+      expect(tab.error()?.title).toBeTruthy();
+      expect(parent.confirmed()).toBe(false);
+    },
+  );
 
   it('marks the page unavailable after a terminal denied read and removes retained data', () => {
     tab.open(header);
@@ -126,36 +129,120 @@ describe('Applicant full-details tab reads', () => {
     http.expectNone(root);
   });
 
-  it.each([true, false])(
-    'checks identity only after both Refresh responses settle (details first: %s)',
-    (detailsFirst) => {
-      tab.open(header);
-      http.expectOne(root).flush(details, { headers: { ETag: '"v2"' } });
-      parent.registerTab({
-        loading: tab.loading,
-        canRefresh: () => of(true),
-        reload: (id) => tab.reload(id),
-        accept: (value) => tab.accept(value),
-      });
-      parent.refresh(false);
-      const headerRead = http.expectOne(root + '/header-summary');
-      const detailsRead = http.expectOne(root);
-      const changedHeader = { ...header, respondentAccountId: 11750 };
-      if (detailsFirst) {
-        detailsRead.flush(details, { headers: { ETag: '"v3"' } });
-        expect(parent.confirmed()).toBe(false);
-        headerRead.flush(changedHeader, { headers: { ETag: '"v3"' } });
-      } else {
-        headerRead.flush(changedHeader, { headers: { ETag: '"v3"' } });
-        expect(parent.confirmed()).toBe(false);
-        detailsRead.flush(details, { headers: { ETag: '"v3"' } });
-      }
-      expect(tab.data()).toBeNull();
-      expect(tab.error()).not.toBeNull();
-      expect(parent.confirmed()).toBe(false);
-      expect(parent.warning()).toBe(true);
-    },
-  );
+  const versions = [
+    { label: 'matching ETags', headerTag: '"v3"', detailsTag: '"v3"' },
+    { label: 'different ETags', headerTag: '"v3"', detailsTag: '"v4"' },
+    { label: 'missing Header ETag', headerTag: null, detailsTag: '"v3"' },
+    { label: 'missing details ETag', headerTag: '"v3"', detailsTag: null },
+    { label: 'both ETags missing', headerTag: null, detailsTag: null },
+    { label: 'incomparable Header ETag', headerTag: 'W/"v3"', detailsTag: '"v3"' },
+  ];
+
+  for (const identity of ['respondentAccountId', 'applicantAccountPartyId', 'partyId'] as const) {
+    for (const version of versions) {
+      it.each([true, false])(
+        'invalidates a changed ' + identity + ' with ' + version.label + ' (details first: %s)',
+        (detailsFirst) => {
+          tab.open(header);
+          http.expectOne(root).flush(details, { headers: { ETag: '"v2"' } });
+          parent.registerTab({
+            loading: tab.loading,
+            canRefresh: () => of(true),
+            reload: (id) => tab.reload(id),
+            accept: (value) => tab.accept(value),
+          });
+          parent.refresh(false);
+          const headerRead = http.expectOne(root + '/header-summary');
+          const detailsRead = http.expectOne(root);
+          const changedHeader = { ...header, [identity]: header[identity] + 1 };
+          const headerOptions = version.headerTag === null ? {} : { headers: { ETag: version.headerTag } };
+          const detailsOptions = version.detailsTag === null ? {} : { headers: { ETag: version.detailsTag } };
+          if (detailsFirst) {
+            detailsRead.flush(details, detailsOptions);
+            expect(parent.confirmed()).toBe(false);
+            headerRead.flush(changedHeader, headerOptions);
+          } else {
+            headerRead.flush(changedHeader, headerOptions);
+            expect(parent.confirmed()).toBe(false);
+            detailsRead.flush(details, detailsOptions);
+          }
+          expect(parent.header().data?.body[identity]).toBe(changedHeader[identity]);
+          expect(tab.data()).toBeNull();
+          expect(tab.error()).not.toBeNull();
+          expect(parent.confirmed()).toBe(false);
+          expect(parent.warning()).toBe(true);
+          expect(parent.busy()).toBe(false);
+        },
+      );
+    }
+  }
+
+  it.each(versions)('keeps valid details with $label and confirms only matching comparable versions', (version) => {
+    tab.open(header);
+    http.expectOne(root).flush(details, { headers: { ETag: '"v2"' } });
+    parent.registerTab({
+      loading: tab.loading,
+      canRefresh: () => of(true),
+      reload: (id) => tab.reload(id),
+      accept: (value) => tab.accept(value),
+    });
+    parent.refresh(false);
+    http.expectOne(root + '/header-summary').flush(header, {
+      headers: version.headerTag === null ? {} : { ETag: version.headerTag },
+    });
+    const refreshedDetails = { ...details, mainEmail: 'current@example.invalid' };
+    http.expectOne(root).flush(refreshedDetails, {
+      headers: version.detailsTag === null ? {} : { ETag: version.detailsTag },
+    });
+    expect(tab.data()?.body).toEqual(refreshedDetails);
+    expect(tab.error()).toBeNull();
+    expect(parent.confirmed()).toBe(version.label === 'matching ETags');
+    expect(parent.warning()).toBe(version.label !== 'matching ETags');
+  });
+
+  it('does not validate against retained Header data after the refreshed Header fails', () => {
+    tab.open(header);
+    http.expectOne(root).flush(details, { headers: { ETag: '"v2"' } });
+    const accept = vi.fn((value: typeof header) => tab.accept(value));
+    parent.registerTab({ canRefresh: () => of(true), reload: (id) => tab.reload(id), accept });
+    parent.refresh(false);
+    http.expectOne(root + '/header-summary').flush({});
+    http.expectOne(root).flush(details, { headers: { ETag: '"v3"' } });
+    expect(accept).not.toHaveBeenCalled();
+    expect(parent.header().error).not.toBeNull();
+    expect(tab.data()?.body).toEqual(details);
+    expect(parent.warning()).toBe(true);
+    expect(parent.confirmed()).toBe(false);
+  });
+
+  it('reloads the newly linked association after invalidating details with a missing Header ETag', () => {
+    tab.open(header);
+    http.expectOne(root).flush(details, { headers: { ETag: '"v2"' } });
+    parent.registerTab({
+      canRefresh: () => of(true),
+      reload: (id) => tab.reload(id),
+      accept: (value) => tab.accept(value),
+    });
+    const changedHeader = { ...header, respondentAccountId: header.respondentAccountId + 1 };
+    parent.refresh(false);
+    http.expectOne(root + '/header-summary').flush(changedHeader);
+    http.expectOne(root).flush(details, { headers: { ETag: '"v3"' } });
+    expect(tab.data()).toBeNull();
+    parent.refresh(false);
+    http.expectOne(root + '/header-summary').flush(changedHeader, { headers: { ETag: '"v4"' } });
+    http.expectOne(root).flush(
+      {
+        ...details,
+        respondentAccountId: changedHeader.respondentAccountId,
+        mainEmail: 'new-association@example.invalid',
+      },
+      { headers: { ETag: '"v4"' } },
+    );
+    expect(tab.error()).toBeNull();
+    expect(tab.data()?.body.mainEmail).toBe('new-association@example.invalid');
+    expect(parent.warning()).toBe(false);
+    expect(parent.confirmed()).toBe(true);
+  });
 
   it.each(['Header', 'details'])(
     'retains the warning and the %s error, then recovers through the same Refresh',

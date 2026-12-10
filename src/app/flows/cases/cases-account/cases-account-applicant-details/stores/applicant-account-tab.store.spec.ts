@@ -163,6 +163,9 @@ describe('Applicant full-details tab reads', () => {
             headerRead.flush(changedHeader, headerOptions);
           } else {
             headerRead.flush(changedHeader, headerOptions);
+            expect(tab.data()).toBeNull();
+            expect(tab.error()).not.toBeNull();
+            expect(parent.busy()).toBe(true);
             expect(parent.confirmed()).toBe(false);
             detailsRead.flush(details, detailsOptions);
           }
@@ -176,6 +179,38 @@ describe('Applicant full-details tab reads', () => {
       );
     }
   }
+
+  it('invalidates the old cards before publishing a changed Header while Details is pending', () => {
+    tab.open(header);
+    http.expectOne(root).flush(details, { headers: { ETag: '"v2"' } });
+    const visibleHeaderAtValidation: (number | undefined)[] = [];
+    parent.registerTab({
+      loading: tab.loading,
+      canRefresh: () => of(true),
+      reload: (id) => tab.reload(id),
+      accept: (value) => {
+        const accepted = tab.accept(value);
+        visibleHeaderAtValidation.push(parent.header().data?.body.partyId);
+        return accepted;
+      },
+    });
+    parent.refresh(false);
+    const headerRead = http.expectOne(root + '/header-summary');
+    const detailsRead = http.expectOne(root);
+    const changedHeader = { ...header, partyId: header.partyId + 1 };
+    headerRead.flush(changedHeader);
+    expect(visibleHeaderAtValidation).toEqual([header.partyId]);
+    expect(parent.header().data?.body).toEqual(changedHeader);
+    expect(tab.data()).toBeNull();
+    expect(tab.error()).not.toBeNull();
+    expect(tab.loading()).toBe(true);
+    detailsRead.flush(details, { headers: { ETag: '"v3"' } });
+    expect(visibleHeaderAtValidation).toEqual([header.partyId, changedHeader.partyId]);
+    expect(tab.data()).toBeNull();
+    expect(tab.error()).not.toBeNull();
+    expect(parent.warning()).toBe(true);
+    expect(parent.confirmed()).toBe(false);
+  });
 
   it.each(versions)('keeps valid details with $label and confirms only matching comparable versions', (version) => {
     tab.open(header);

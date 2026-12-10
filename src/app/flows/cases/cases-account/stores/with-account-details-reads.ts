@@ -129,10 +129,17 @@ export function withAccountDetailsReads<Header, Summary>(
         patchState(store, ({ _freshness }) => ({ _freshness: observeAccountTag(_freshness, version) }));
       }
 
-      function readHeader(accountId: number, observeFreshness: boolean): Observable<string | null> {
+      function readHeader(
+        accountId: number,
+        observeFreshness: boolean,
+        tab: AccountDetailsTabRead<Header> | null = null,
+      ): Observable<string | null> {
         return load(
           () => requests.header(accountId),
-          (changes) => patchState(store, ({ header }) => ({ header: { ...header, ...changes } })),
+          (changes) => {
+            if (changes.data) tab?.accept?.(changes.data.body);
+            patchState(store, ({ header }) => ({ header: { ...header, ...changes } }));
+          },
         ).pipe(
           tap((version) => {
             if (!observeFreshness) return;
@@ -221,7 +228,9 @@ export function withAccountDetailsReads<Header, Summary>(
           (tab ? tab.canRefresh() : of(true))
             .pipe(
               take(1),
-              switchMap((confirmed) => (confirmed ? forkJoin([readHeader(accountId, false), reloadTab()]) : of(null))),
+              switchMap((confirmed) =>
+                confirmed ? forkJoin([readHeader(accountId, false, tab), reloadTab()]) : of(null),
+              ),
               takeUntil(cancelRequests),
               catchError(() => EMPTY),
               finalize(() => patchState(store, { _refreshing: false })),

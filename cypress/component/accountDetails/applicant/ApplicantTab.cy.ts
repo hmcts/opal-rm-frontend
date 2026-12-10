@@ -369,6 +369,52 @@ describe('PO-11757 Applicant tab', () => {
     }
   }
 
+  it(
+    'AC8. clears the previous cards before displaying a changed Header with Details held open',
+    { tags: buildTags() },
+    () => {
+      interceptDetails(details, '"v2"');
+      setupApplicantOverview(path);
+      cy.get(card('party-details')).should('be.visible');
+      cy.get(card('bank-details')).should('be.visible');
+      let completeDetails: (() => void) | undefined;
+      cy.intercept({ method: 'GET', pathname: root }, (request) => {
+        return new Cypress.Promise<void>((resolve) => {
+          completeDetails = () => {
+            request.reply(ok(details, '"v3"'));
+            resolve();
+          };
+        });
+      }).as('heldDetails');
+      cy.intercept(
+        { method: 'GET', pathname: root + '/header-summary' },
+        {
+          body: {
+            ...header,
+            partyId: header.partyId + 1,
+            name: { title: 'Mx', forenames: 'Current', surname: 'HEADER' },
+          },
+        },
+      ).as('changedHeader');
+      cy.get('#applicant-account-refresh').click();
+      cy.wait('@changedHeader');
+      cy.get('#applicant-account-heading').should('contain.text', 'Mx Current HEADER');
+      cy.get('#applicant-details-read-error').should('be.visible');
+      cy.get(card('party-details')).should('not.exist');
+      cy.get(card('bank-details')).should('not.exist');
+      cy.get('app-cases-account-applicant-tab').should('not.contain.text', details.mainEmail);
+      cy.get('#applicant-account-refresh').should('have.attr', 'aria-disabled', 'true');
+      cy.wrap(null).should(() => expect(completeDetails, 'held Details read').to.be.a('function'));
+      cy.then(() => completeDetails!());
+      cy.wait('@heldDetails');
+      cy.get('#applicant-details-read-error').should('be.visible');
+      cy.get(card('party-details')).should('not.exist');
+      cy.get(card('bank-details')).should('not.exist');
+      cy.get('#applicant-account-freshness-warning').should('be.visible');
+      cy.get('#applicant-account-freshness-confirmation').should('not.exist');
+    },
+  );
+
   for (const release of [false, 'unresolved'] as const) {
     it('AC1. blocks Applicant direct entry with release flag ' + release, { tags: buildTags() }, () => {
       cy.intercept({ pathname: root + '/**' }, cy.spy().as('reads'));

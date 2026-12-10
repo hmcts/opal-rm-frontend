@@ -1,3 +1,5 @@
+import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
+import { CasesAccountAuthorityTabComponent } from './components/cases-account-authority-tab/cases-account-authority-tab.component';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -50,6 +52,11 @@ import {
 import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
 import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
 
+const terminalReadPaths = [
+  PAGES_ROUTING_PATHS.children.permissionDenied,
+  PAGES_ROUTING_PATHS.children.internalServerError,
+].map((path) => '/' + path);
+
 const headingId = 'respondent-account-heading';
 
 @Component({
@@ -64,6 +71,7 @@ const headingId = 'respondent-account-heading';
     MojAlertIconComponent,
     MojAlertTextComponent,
     CasesAccountRespondentTabComponent,
+    CasesAccountAuthorityTabComponent,
     RespondentAccountHeaderComponent,
     RespondentAccountAtAGlanceComponent,
   ],
@@ -100,6 +108,7 @@ export class CasesAccountRespondentDetailsComponent {
     canViewAccountDetails(this.permissions, this.globalStore.userState()),
   );
   protected readonly loadedParty = computed(() => this.state.party().data?.body ?? null);
+  protected readonly loadedAuthority = computed(() => this.state.authority().data?.body ?? null);
   protected readonly loadedSummary = computed(() => this.state.summary().data?.body ?? null);
   protected readonly showActions = computed(() => {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
@@ -120,10 +129,14 @@ export class CasesAccountRespondentDetailsComponent {
     () =>
       this.state.header().phase === 'loading' ||
       this.state.summary().phase === 'loading' ||
-      this.state.party().phase === 'loading',
+      this.state.party().phase === 'loading' ||
+      this.state.authority().phase === 'loading',
   );
   protected readonly readStatus = computed(() =>
-    !this.refreshing() && (this.state.summary().phase === 'loading' || this.state.party().phase === 'loading')
+    !this.refreshing() &&
+    (this.state.summary().phase === 'loading' ||
+      this.state.party().phase === 'loading' ||
+      this.state.authority().phase === 'loading')
       ? 'Loading account details'
       : '',
   );
@@ -143,6 +156,12 @@ export class CasesAccountRespondentDetailsComponent {
     read: 'party' as const,
     label: 'respondent details',
   }));
+
+  protected readonly tabError = computed(() => {
+    if (this.tab() === 'authority')
+      return { $implicit: this.state.authority().error, read: 'authority', label: 'authority details' };
+    return this.tab() === 'respondent' ? this.partyError() : this.summaryError();
+  });
 
   constructor() {
     const host = inject(ElementRef<HTMLElement>).nativeElement;
@@ -164,7 +183,7 @@ export class CasesAccountRespondentDetailsComponent {
     });
 
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
-      if (event instanceof NavigationStart) this.state.suspendPartyRead();
+      if (event instanceof NavigationStart && !terminalReadPaths.includes(event.url)) this.state.suspendActiveTabRead();
       if (
         (event instanceof NavigationCancel &&
           event.code !== NavigationCancellationCode.Redirect &&
@@ -173,7 +192,7 @@ export class CasesAccountRespondentDetailsComponent {
         event instanceof NavigationSkipped ||
         event instanceof NavigationEnd
       )
-        this.state.resumePartyRead();
+        this.state.resumeActiveTabRead();
     });
     merge(this.route.data, this.route.fragment)
       .pipe(takeUntilDestroyed(this.destroyRef))

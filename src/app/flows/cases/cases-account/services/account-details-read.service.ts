@@ -40,7 +40,7 @@ const genericReadError: AccountDetailsReadError = {
 export class AccountDetailsReadService {
   private readonly globalStore = inject(GlobalStore);
 
-  private takeSharedError(): AccountDetailsReadError {
+  public takeSharedError(): AccountDetailsReadError {
     const banner = this.globalStore.bannerError();
     if (!banner.error) return genericReadError;
 

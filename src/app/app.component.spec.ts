@@ -629,6 +629,8 @@ describe('AppComponent - browser', () => {
     ['/cases/account/respondent/11748/details', true],
     ['/cases/account/respondent/11748/details?source=test#authority', true],
     ['/cases/account/respondent/11748/note/add', true],
+    ['/cases/account/respondent/11748/authority/change', true],
+    ['/cases/account/respondent/11748/authority/change/permission-denied', true],
     ['/cases/account/respondent/11748/case-type/change', true],
     ['/cases/account/respondent/11748/comment/change', true],
     ['/cases/account/applicant/11749/details', false],

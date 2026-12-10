@@ -118,10 +118,11 @@ export function setupRespondentOverview(
     .as('respondentRouter');
 }
 
-type AccountRead = 'header-summary' | 'at-a-glance';
+type AccountRead = 'header-summary' | 'at-a-glance' | 'authority';
 const readAliases: Record<AccountRead, string> = {
   'header-summary': 'accountHeader',
   'at-a-glance': 'accountSummary',
+  authority: 'accountAuthority',
 };
 
 export function accountReadPath(id: number, read: AccountRead): string {

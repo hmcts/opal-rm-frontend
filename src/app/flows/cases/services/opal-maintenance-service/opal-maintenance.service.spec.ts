@@ -1,3 +1,4 @@
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from './mocks/opal-maintenance-respondent-authority.mock';
 import { APPLICANT_ACCOUNT_DETAILS_MOCK as applicantDetails } from './mocks/opal-maintenance-applicant-details.mock';
 import {
   RESPONDENT_ACCOUNT_PARTY_MOCK,
@@ -85,6 +86,52 @@ describe('OpalMaintenanceService', () => {
 
   afterEach(() => http.verify());
 
+  describe('Respondent Authority reads', () => {
+    const url = '/opal-maintenance-service/respondent-accounts/11748/authority';
+    it.each(Object.entries(authorityMocks))(
+      'loads %s through a path-only uncached GET and preserves its ETag',
+      async (_name, body) => {
+        const result = firstValueFrom(service.getAuthorityDetails(11748));
+        const read = http.expectOne(url);
+        expect(read.request.method).toBe('GET');
+        expect(read.request.params.keys()).toEqual([]);
+        expect(read.request.transferCache).toBe(false);
+        expect(read.request.cache).toBe('no-store');
+        read.flush(body, { headers: { ETag: '"authority-version"' } });
+        expect(await result).toEqual({ body, etag: '"authority-version"' });
+      },
+    );
+    it('normalises numeric string IDs and keeps an absent ETag absent', async () => {
+      const result = firstValueFrom(service.getAuthorityDetails(11748));
+      http.expectOne(url).flush({
+        ...authorityMocks.populated,
+        respondentAccountId: '11748',
+        authority: { ...authorityMocks.populated.authority, centralAuthorityId: '301' },
+      });
+      expect(await result).toEqual({ body: authorityMocks.populated, etag: null });
+    });
+    it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1])('rejects request ID %s before issuing HTTP', (id) => {
+      expect(() => service.getAuthorityDetails(id)).toThrow('Invalid respondent account identifier');
+      http.expectNone(url);
+    });
+    it.each([
+      { ...authorityMocks.populated, respondentAccountId: 11749 },
+      { ...authorityMocks.populated, authority: { centralAuthorityId: 301 } },
+      null,
+    ])('rejects invalid responses without including their values in the error', async (body) => {
+      const result = firstValueFrom(service.getAuthorityDetails(11748));
+      const failure = expect(result).rejects.toThrow('Invalid respondent account response');
+      http.expectOne(url).flush(body);
+      await failure;
+    });
+    it('propagates failed reads rather than manufacturing an empty authority', async () => {
+      const result = firstValueFrom(service.getAuthorityDetails(11748));
+      const failure = expect(result).rejects.toMatchObject({ status: 503 });
+      http.expectOne(url).flush({ retriable: true }, { status: 503, statusText: 'Unavailable' });
+      http.expectOne(url).flush({ retriable: true }, { status: 503, statusText: 'Unavailable' });
+      await failure;
+    });
+  });
   describe('Applicant full-details reads', () => {
     it('uses a path-only GET and preserves the opaque ETag', async () => {
       const response = firstValueFrom(service.getApplicantAccountDetails(11749, applicantDetails));

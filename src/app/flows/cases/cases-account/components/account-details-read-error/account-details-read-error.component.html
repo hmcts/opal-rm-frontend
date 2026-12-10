@@ -1,6 +1,10 @@
 @if (failure(); as error) {
   @let errorCode = error.operationId ? 'Error code: ' + error.operationId : '';
-  <opal-lib-moj-alert type="error" [ariaLabel]="label() + '. ' + error.title + (errorCode ? '. ' + errorCode : '')">
+  <opal-lib-moj-alert
+    [id]="alertId()"
+    type="error"
+    [ariaLabel]="label() + '. ' + error.title + (errorCode ? '. ' + errorCode : '')"
+  >
     <opal-lib-moj-alert-icon icon type="error" />
     <opal-lib-moj-alert-content content>
       <opal-lib-moj-alert-content-heading>{{ error.title }}</opal-lib-moj-alert-content-heading>
@@ -10,17 +14,6 @@
           <p class="govuk-body-s govuk-dark-grey-text-colour govuk-!-margin-top-1">{{ errorCode }}</p>
         </opal-lib-moj-alert-content-text>
       }
-      <div>
-        <button
-          type="button"
-          class="govuk-button govuk-button--secondary"
-          [id]="retryButtonId()"
-          [attr.aria-label]="'Retry ' + label()"
-          (click)="retry.emit()"
-        >
-          Retry
-        </button>
-      </div>
     </opal-lib-moj-alert-content>
   </opal-lib-moj-alert>
 }

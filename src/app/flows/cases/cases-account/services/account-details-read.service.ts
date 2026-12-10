@@ -26,8 +26,8 @@ type ResolvedRead<T> = Exclude<AccountDetailsReadResult<T>, { status: 'unavailab
 
 export interface ResolvedAccountDetails<Header, Summary> {
   accountId: number;
-  header: ResolvedRead<Header>;
-  summary: ResolvedRead<Summary>;
+  header: AccountDetailsRead<Header>;
+  summary?: ResolvedRead<Summary>;
 }
 
 const genericReadError: AccountDetailsReadError = {

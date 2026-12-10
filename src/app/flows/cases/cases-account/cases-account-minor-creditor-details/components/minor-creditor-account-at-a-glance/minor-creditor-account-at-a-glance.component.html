@@ -66,9 +66,13 @@
         <div class="govuk-!-margin-bottom-2">
           <dt class="govuk-!-font-weight-bold govuk-!-margin-bottom-1">Respondent account</dt>
           <dd class="govuk-!-margin-left-0">
-            <a class="govuk-link" [routerLink]="[respondentRoute, respondent.respondentAccountId, 'details']">{{
-              respondent.accountNumber
-            }}</a>
+            <a
+              class="govuk-link"
+              [routerLink]="[respondentRoute, respondent.respondentAccountId, 'details']"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ respondent.accountNumber }}</a
+            >
             <div>{{ name(respondent) }}</div>
           </dd>
         </div>

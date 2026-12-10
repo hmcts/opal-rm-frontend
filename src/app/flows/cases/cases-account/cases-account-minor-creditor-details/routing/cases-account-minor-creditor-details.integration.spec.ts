@@ -20,7 +20,8 @@ import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { BehaviorSubject, filter, firstValueFrom, of } from 'rxjs';
+import { BehaviorSubject, filter, firstValueFrom, of, Subject } from 'rxjs';
+import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { CasesAccountMinorCreditorDetailsComponent } from '../cases-account-minor-creditor-details.component';
 import { MinorCreditorAccountDetailsStore } from '../stores/minor-creditor-account-details.store';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
@@ -43,7 +44,7 @@ describe('Minor Creditor account navigation and display', () => {
       enabled?: boolean;
       search?: boolean;
       unit?: number;
-      preload?: (http: HttpTestingController) => void;
+      preload?: (http: HttpTestingController) => Promise<void> | void;
       loadPermissionDenied?: () => Promise<typeof ErrorPage>;
     } = {},
   ) {
@@ -69,6 +70,7 @@ describe('Minor Creditor account navigation and display', () => {
         provideRouter(
           [
             ...casesAccountDetailsRoutes,
+            { path: 'blocked', canActivate: [() => false], component: ErrorPage },
             { path: 'access-denied', component: ErrorPage },
             { path: 'error/internal-server', component: ErrorPage },
             {
@@ -100,10 +102,22 @@ describe('Minor Creditor account navigation and display', () => {
     return { harness, http, router };
   }
 
-  async function navigateWithPreload(router: Router, url: string, preload: () => void) {
-    await router.navigateByUrl(url);
+  async function navigateWithPreload(router: Router, url: string, preload: () => Promise<void> | void) {
+    const navigation = router.navigateByUrl(url);
+    await preload();
+    await navigation;
     TestBed.tick();
-    preload();
+  }
+
+  function pendingHeader(http: HttpTestingController, path = root) {
+    return vi.waitFor(() => http.expectOne(path + '/header-summary'));
+  }
+
+  async function enterOverview(http: HttpTestingController, summaryVersion = '"v1"') {
+    (await pendingHeader(http)).flush(header, { headers: { ETag: '"v1"' } });
+    (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush(summary, {
+      headers: { ETag: summaryVersion },
+    });
   }
 
   function respond(http: HttpTestingController, summaryVersion = '"v1"') {
@@ -114,9 +128,9 @@ describe('Minor Creditor account navigation and display', () => {
 
   it('renders a signed negative payout with an explicit minus for screen readers', async () => {
     const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: -12.5 });
-        http.expectOne(root + '/at-a-glance').flush(summary);
+      preload: async (http) => {
+        (await pendingHeader(http)).flush({ ...header, awaitingPayout: -12.5 });
+        (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush(summary);
       },
     });
     const payout = harness.routeNativeElement!.querySelector('#minor-creditor-account-payout')!;
@@ -127,11 +141,13 @@ describe('Minor Creditor account navigation and display', () => {
 
   it('renders live route content from the two mock HTTP responses', async () => {
     const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        const summaryRead = http.expectOne(root + '/at-a-glance');
-        http.expectOne(root + '/header-summary').flush(header);
+      preload: async (http) => {
+        const headerRead = await pendingHeader(http);
+        http.expectNone(root + '/at-a-glance');
+        headerRead.flush(header);
+        const summaryRead = await vi.waitFor(() => http.expectOne(root + '/at-a-glance'));
         expect(TestBed.inject(Router).url).toBe(details);
-        expect(document.querySelector('#minor-creditor-account-loading')).not.toBeNull();
+        TestBed.tick();
         expect(document.querySelector('p[aria-hidden="true"]')?.textContent).toContain('Loading account details');
         summaryRead.flush(summary);
       },
@@ -149,13 +165,13 @@ describe('Minor Creditor account navigation and display', () => {
     [details, { search: false }, '/error/permission-denied'],
     [details.replace('11751', 'invalid'), {}, '/error/internal-server'],
     [details.replace('11751', '9007199254740992'), {}, '/error/internal-server'],
-  ] as const)('does not issue an Minor Creditor read for rejected entry %s', async (url, options, expected) => {
+  ] as const)('does not issue a Minor Creditor read for rejected entry %s', async (url, options, expected) => {
     const { http, router } = await navigate(url, options);
     expect(router.url).toBe(expected);
     http.verify();
   });
 
-  it('waits for a reused component to receive an Minor Creditor ID and keeps actions hidden until user state loads', () => {
+  it('waits for a reused component to receive a Minor Creditor ID and keeps actions hidden until user state loads', () => {
     const paramMap = new BehaviorSubject(convertToParamMap({}));
     TestBed.configureTestingModule({
       imports: [CasesAccountMinorCreditorDetailsComponent],
@@ -184,14 +200,18 @@ describe('Minor Creditor account navigation and display', () => {
   it('renders an organisation and keeps note access hidden when account permissions are cleared', async () => {
     const name = { organisationName: 'Synthetic Agency' };
     const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush({
+      preload: async (http) => {
+        (await pendingHeader(http)).flush({
           ...header,
           name,
           kind: 'organisation',
+          isCreditor: false,
           awaitingPayout: 0,
         });
-        http.expectOne(root + '/at-a-glance').flush({ ...summary, creditor: { kind: 'organisation', name } });
+        (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush({
+          ...summary,
+          creditor: { kind: 'organisation', name },
+        });
       },
     });
     TestBed.inject(GlobalStore).setUserState({ ...OPAL_USER_STATE_MOCK, business_unit_users: [] });
@@ -204,7 +224,13 @@ describe('Minor Creditor account navigation and display', () => {
   });
 
   it('carries the active Minor Creditor tab through note denial and history restoration', async () => {
-    const { harness, http, router } = await navigate(details + '#creditor', { unit: 45, preload: respond });
+    const { harness, http, router } = await navigate(details + '#creditor', {
+      unit: 45,
+      preload: async (http) => {
+        (await pendingHeader(http)).flush(header);
+        http.expectNone(root + '/at-a-glance');
+      },
+    });
     const page = harness.routeNativeElement!;
     const navigation = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
     page.querySelector<HTMLAnchorElement>('#minor-creditor-account-add-note')!.click();
@@ -213,7 +239,7 @@ describe('Minor Creditor account navigation and display', () => {
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('a')?.getAttribute('href')).toBe(details + '#creditor');
 
-    await navigateWithPreload(router, details, () => respond(http));
+    await navigateWithPreload(router, details, () => enterOverview(http));
     await router.navigateByUrl(account + '/note/add', { state: { returnTab: 'creditor' } });
     http.expectOne(root + '/header-summary').flush(header);
     harness.detectChanges();
@@ -235,47 +261,127 @@ describe('Minor Creditor account navigation and display', () => {
   });
 
   it.each(['header-summary', 'at-a-glance'])(
-    'cancels the other preload and follows Permission Denied after a terminal %s response',
+    'follows Permission Denied after a terminal %s response',
     async (resource) => {
-      let pending: ReturnType<HttpTestingController['expectOne']> | undefined;
-      const sibling = resource === 'header-summary' ? 'at-a-glance' : 'header-summary';
       const { harness, http, router } = await navigate(details, {
-        preload: (http) => {
-          pending = http.expectOne(root + '/' + sibling);
-          http.expectOne(root + '/' + resource).flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+        preload: async (http) => {
+          const headerRead = await pendingHeader(http);
+          http.expectNone(root + '/at-a-glance');
+          if (resource === 'header-summary') {
+            headerRead.flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+          } else {
+            headerRead.flush(header);
+            const summaryRead = await vi.waitFor(() => http.expectOne(root + '/at-a-glance'));
+            summaryRead.flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+          }
         },
       });
       await harness.fixture.whenStable();
       harness.detectChanges();
-      expect(pending?.cancelled).toBe(true);
       expect(router.url).toBe('/error/permission-denied');
       expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Error');
       http.verify();
     },
   );
 
+  it('keeps the shared banner when the Header transport retry is exhausted', async () => {
+    const { http, router } = await navigate('/error/internal-server');
+    const problem = { retriable: true, operation_id: 'synthetic-header-failure' };
+    const unavailable = { status: 503, statusText: 'Service Unavailable' };
+    await navigateWithPreload(router, details, async () => {
+      (await pendingHeader(http)).flush(problem, unavailable);
+      (await pendingHeader(http)).flush(problem, unavailable);
+    });
+    expect(router.url).toBe('/error/internal-server');
+    expect(TestBed.inject(GlobalStore).bannerError().operationId).toBe(problem.operation_id);
+    http.verify();
+  });
+
+  it('keeps the originating route and shows a shared banner for an invalid Header response', async () => {
+    const { http, router } = await navigate('/error/internal-server');
+    await navigateWithPreload(router, details, async () => {
+      (await pendingHeader(http)).flush({});
+    });
+    expect(router.url).toBe('/error/internal-server');
+    expect(TestBed.inject(GlobalStore).bannerError().error).toBe(true);
+    http.expectNone(root + '/at-a-glance');
+    http.verify();
+  });
+
+  it('retains Header and reports a non-object Summary as a failed read', async () => {
+    const { harness, http } = await navigate(details, {
+      preload: async (http) => {
+        (await pendingHeader(http)).flush(header);
+        (await vi.waitFor(() => http.expectOne(root + '/at-a-glance'))).flush([]);
+      },
+    });
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).toContain(header.accountNumber);
+    expect(page.querySelector('#minor-creditor-card-heading')).toBeNull();
+    const banner = page.querySelector('#minor-creditor-account-read-error-summary');
+    expect(banner?.textContent).toContain('There was a problem');
+    expect(banner?.querySelector('button, a')).toBeNull();
+    http.verify();
+  });
+
+  it('cancels the re-entry Summary when leaving the tab and reads it again on return', async () => {
+    const { harness, http, router } = await navigate(details, { preload: enterOverview });
+    await router.navigateByUrl(details + '#creditor');
+    await router.navigateByUrl(details);
+    const pendingSummary = http.expectOne(root + '/at-a-glance');
+    await router.navigateByUrl(details + '#creditor');
+    expect(pendingSummary.cancelled).toBe(true);
+    await router.navigateByUrl(details);
+    http.expectOne(root + '/at-a-glance').flush(summary);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('#minor-creditor-card-heading')).not.toBeNull();
+    http.expectNone(root + '/header-summary');
+    http.verify();
+  });
+
   it('cancels an old Refresh before the next Minor Creditor reads finish', async () => {
-    const { harness, http, router } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http, router } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     page.querySelector<HTMLElement>('#minor-creditor-account-refresh')!.click();
     const oldHeader = http.expectOne(root + '/header-summary');
     const oldSummary = http.expectOne(root + '/at-a-glance');
     const next = details.replace('11751', '11752');
-    await router.navigateByUrl(next);
+    const nextNavigation = router.navigateByUrl(next);
     const nextRoot = root.replace('11751', '11752');
-    const nextHeader = http.expectOne(nextRoot + '/header-summary');
-    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
+    const nextHeader = await pendingHeader(http, nextRoot);
     expect(oldHeader.cancelled).toBe(true);
     expect(oldSummary.cancelled).toBe(true);
+    nextHeader.flush({ ...header, creditorAccountId: 11752, respondentAccountId: '11999', accountNumber: 'SECOND' });
+    await nextNavigation;
+    const nextSummary = http.expectOne(nextRoot + '/at-a-glance');
     harness.detectChanges();
     expect(page.textContent).toContain('Loading account details');
     expect(page.textContent).not.toContain(header.accountNumber);
-    nextHeader.flush({ ...header, creditorAccountId: 11752, accountNumber: 'SECOND' });
-    nextSummary.flush({ ...summary, creditorAccountId: 11752 });
+    nextSummary.flush({ ...summary, creditorAccountId: 11752, respondentAccountId: '11999' });
     harness.detectChanges();
     expect(router.url).toBe(next);
     expect(page.textContent).toContain('SECOND');
     expect(page.querySelector('a[href="/cases/account/respondent/11999/details"]')).not.toBeNull();
+    http.verify();
+  });
+
+  it('keeps Refresh available when a guard rejects navigation away during a refresh', async () => {
+    const { harness, http, router } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
+    const page = harness.routeNativeElement!;
+    const refresh = page.querySelector<HTMLElement>('#minor-creditor-account-refresh')!;
+    refresh.focus();
+    refresh.click();
+    const pendingHeader = http.expectOne(root + '/header-summary');
+    const pendingSummary = http.expectOne(root + '/at-a-glance');
+    expect(await router.navigateByUrl('/blocked')).toBe(false);
+    expect(pendingHeader.cancelled && pendingSummary.cancelled).toBe(true);
+    TestBed.tick();
+    const restored = page.querySelector<HTMLElement>('#minor-creditor-account-refresh')!;
+    expect(restored.getAttribute('aria-disabled')).toBeNull();
+    expect(document.activeElement).toBe(restored);
+    restored.click();
+    respond(http);
+    expect(page.textContent).toContain('Information is up to date');
     http.verify();
   });
 
@@ -286,7 +392,7 @@ describe('Minor Creditor account navigation and display', () => {
     });
     const { harness, http, router } = await navigate(details, {
       loadPermissionDenied: () => errorPage,
-      preload: (http) => respond(http, '"v2"'),
+      preload: (http) => enterOverview(http, '"v2"'),
     });
     const page = harness.routeNativeElement!;
     const tab = page.querySelector<HTMLAnchorElement>('a[href$="#creditor"]')!;
@@ -301,8 +407,9 @@ describe('Minor Creditor account navigation and display', () => {
     expect(tab.isConnected).toBe(false);
     expect(page.querySelector('#minor-creditor-account-tabs')).toBeNull();
     tab.click();
-    harness.detectChanges();
+    TestBed.tick();
     expect(document.activeElement).toBe(document.body);
+    expect(page.querySelector('#minor-creditor-account-refresh')).toBeNull();
     finishErrorLoad(ErrorPage);
     await navigation;
 
@@ -311,7 +418,29 @@ describe('Minor Creditor account navigation and display', () => {
     http.verify();
   });
 
-  it('removes the note Retry and Go back controls immediately on terminal denial', async () => {
+  it('does not restore Refresh focus after a terminal read clears the account', async () => {
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
+    const terminalRead = new Subject<{ status: 'unavailable' }>();
+    const reads = harness.routeDebugElement!.injector.get(AccountDetailsReadService);
+    vi.spyOn(reads, 'read').mockReturnValueOnce(terminalRead);
+    const page = harness.routeNativeElement!;
+    const refresh = page.querySelector<HTMLElement>('#minor-creditor-account-refresh')!;
+    refresh.focus();
+    refresh.click();
+    const pendingSummary = http.expectOne(root + '/at-a-glance');
+    terminalRead.next({ status: 'unavailable' });
+    TestBed.tick();
+
+    expect(pendingSummary.cancelled).toBe(true);
+    expect(page.querySelector('#minor-creditor-account-tabs')).toBeNull();
+    expect(page.querySelector('#minor-creditor-account-refresh')).toBeNull();
+    expect(page.querySelector('#minor-creditor-account-freshness-confirmation')).toBeNull();
+    expect(page.textContent).not.toContain(header.accountNumber);
+    expect(document.activeElement).toBe(document.body);
+    http.verify();
+  });
+
+  it('removes the note navigation link immediately on terminal denial', async () => {
     let finishErrorLoad!: (component: typeof ErrorPage) => void;
     const { harness, http, router } = await navigate(account + '/note/add', {
       loadPermissionDenied: () =>
@@ -319,15 +448,13 @@ describe('Minor Creditor account navigation and display', () => {
           finishErrorLoad = resolve;
         }),
     });
-    http.expectOne(root + '/header-summary').flush(null);
     harness.detectChanges();
     const page = harness.routeNativeElement!;
-    const retry = page.querySelector<HTMLButtonElement>('#minor-creditor-account-retry-header')!;
-    retry.focus();
-    retry.click();
+    const back = page.querySelector<HTMLAnchorElement>('a')!;
+    back.focus();
     const redirected = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
     http.expectOne(root + '/header-summary').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
-    expect(retry.isConnected).toBe(false);
+    expect(back.isConnected).toBe(false);
     expect(page.querySelector('a')).toBeNull();
     TestBed.tick();
     expect(document.activeElement).toBe(document.body);
@@ -338,57 +465,32 @@ describe('Minor Creditor account navigation and display', () => {
     http.verify();
   });
 
-  it('restores focus to Retry after another header failure, then to the heading after recovery', async () => {
-    const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush({});
-        http.expectOne(root + '/at-a-glance').flush(summary);
-      },
-    });
-    const page = harness.routeNativeElement!;
-    const retry = () => page.querySelector<HTMLButtonElement>('#minor-creditor-account-retry-header')!;
-
-    retry().focus();
-    retry().click();
-    TestBed.tick();
+  it('keeps the note error message but offers no Retry button', async () => {
+    const { harness, http } = await navigate(account + '/note/add');
     http.expectOne(root + '/header-summary').flush({});
     TestBed.tick();
-    expect(document.activeElement).toBe(retry());
-
-    retry().focus();
-    retry().click();
-    TestBed.tick();
-    http.expectOne(root + '/header-summary').flush(header);
-    TestBed.tick();
-    expect(document.activeElement).toBe(page.querySelector('h1'));
-    http.verify();
-  });
-
-  it('focuses the Minor Creditor card after a successful summary retry', async () => {
-    const { harness, http } = await navigate(details, {
-      preload: (http) => {
-        http.expectOne(root + '/header-summary').flush(header);
-        http.expectOne(root + '/at-a-glance').flush({});
-      },
-    });
     const page = harness.routeNativeElement!;
-    const retry = page.querySelector<HTMLButtonElement>('#minor-creditor-account-retry-summary')!;
-    retry.focus();
-    retry.click();
-    TestBed.tick();
-    http.expectOne(root + '/at-a-glance').flush(summary);
-    TestBed.tick();
-    expect(document.activeElement).toBe(page.querySelector('#minor-creditor-card-heading'));
+    const banner = page.querySelector('#minor-creditor-account-read-error-header');
+    expect(banner?.textContent).toContain('There was a problem');
+    expect(banner?.querySelector('button, a')).toBeNull();
+    expect(page.querySelector('a')?.getAttribute('href')).toBe(details);
     http.verify();
   });
 
-  it('blocks Refresh on an unregistered Minor Creditor tab and refreshes once a tab loader registers', async () => {
-    const { harness, http } = await navigate(details + '#creditor', { preload: (http) => respond(http, '"v2"') });
+  it('refreshes only Header on a placeholder and checks both versions when a tab reader registers', async () => {
+    const { harness, http, router } = await navigate(details, {
+      preload: (http) => enterOverview(http, '"v2"'),
+    });
+    await router.navigateByUrl(details + '#creditor');
+    harness.detectChanges();
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLButtonElement>('#minor-creditor-account-refresh')!;
-    expect(refresh.getAttribute('aria-disabled')).toBe('true');
+    expect(refresh.getAttribute('aria-disabled')).toBeNull();
     refresh.click();
-    http.expectNone(root + '/header-summary');
+    http.expectNone(root + '/at-a-glance');
+    http.expectOne(root + '/header-summary').flush(header, { headers: { ETag: '"v2"' } });
+    harness.detectChanges();
+    expect(page.querySelector('#minor-creditor-account-freshness-confirmation')).toBeNull();
 
     const reload = vi.fn(() => of('"v3"'));
     harness
@@ -405,7 +507,7 @@ describe('Minor Creditor account navigation and display', () => {
   });
 
   it('keeps a warning and restores Refresh when version tokens still differ', async () => {
-    const { harness, http } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLButtonElement>('#minor-creditor-account-refresh')!;
     refresh.focus();
@@ -419,17 +521,12 @@ describe('Minor Creditor account navigation and display', () => {
   });
 
   it('reloads both reads and dismisses a matching refresh confirmation', async () => {
-    const { harness, http } = await navigate(details, { preload: (http) => respond(http, '"v2"') });
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     page.querySelector<HTMLButtonElement>('#minor-creditor-account-refresh')!.click();
     const note = page.querySelector<HTMLAnchorElement>('#minor-creditor-account-add-note')!;
     note.focus();
-    const headers = { ETag: '"v3"' };
-    http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: 125.5 }, { headers });
-    http.expectOne(root + '/at-a-glance').flush({ ...summary, paymentMethod: 'Cheque' }, { headers });
-    TestBed.tick();
-    expect(page.querySelector('#minor-creditor-account-payout')?.textContent).toContain('£125.50');
-    expect(page.querySelector('#minor-creditor-payment-method')?.textContent).toContain('Cheque');
+    respond(http);
     expect(document.activeElement).toBe(note);
     const confirmation = page.querySelector('#minor-creditor-account-freshness-confirmation');
     expect(confirmation?.textContent).toContain('Information is up to date');

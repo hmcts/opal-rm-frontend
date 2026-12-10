@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
   MojAlertComponent,
   MojAlertContentComponent,
@@ -23,6 +23,5 @@ import type { AccountDetailsReadError } from '../../services/account-details-rea
 export class AccountDetailsReadErrorComponent {
   readonly failure = input.required<AccountDetailsReadError | null>();
   readonly label = input.required<string>();
-  readonly retryButtonId = input.required<string>();
-  readonly retry = output<void>();
+  readonly alertId = input.required<string>();
 }

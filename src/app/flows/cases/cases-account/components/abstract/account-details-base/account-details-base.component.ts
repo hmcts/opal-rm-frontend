@@ -53,6 +53,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
       accountType,
     );
     if (this.note) {
+      this.focus.restoreHeading();
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
         const accountId = routeId(params.get(tab + 'AccountId'));
         if (accountId !== null) this.state.openNote(accountId);
@@ -62,11 +63,15 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
         this.route.data.pipe(
           map((data) => data[tab] as AccountDetailsRouteLoad<ResolvedAccountDetails<Header, Summary>>),
         ),
-        () => this.state.cancelPendingReads(),
-        (account) => {
-          this.focus.reset();
-          this.state.initialise(account);
-          this.focus.restoreHeading();
+        {
+          atAGlance: () => !this.detailsTab(),
+          cancel: () => this.state.cancelPendingReads(),
+          selectTab: (active) => this.state.selectTab(active),
+          initialise: (account) => {
+            this.focus.reset();
+            this.state.initialise(account);
+            this.focus.restoreHeading();
+          },
         },
       );
     }
@@ -84,14 +89,9 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
   }
 
   protected refresh(): void {
-    if (this.state.busy() || (this.detailsTab() && !this.state.canRefreshTab())) return;
-    this.focus.track('refresh');
+    if (this.state.busy()) return;
+    this.focus.track();
     this.state.refresh(!this.detailsTab());
-  }
-
-  protected retry(kind: 'header' | 'summary'): void {
-    this.focus.track(kind);
-    this.state.retry(kind);
   }
 
   protected dismiss(): void {

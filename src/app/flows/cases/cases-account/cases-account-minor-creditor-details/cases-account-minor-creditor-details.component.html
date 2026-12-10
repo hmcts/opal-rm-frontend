@@ -16,6 +16,16 @@
         </a>
       }
     } @else {
+      @if (!routeReads.leaving() && !routeReads.opening()) {
+        <app-account-details-freshness
+          idPrefix="minor-creditor-account"
+          [warning]="state.warning()"
+          [confirmed]="state.confirmed()"
+          [refreshDisabled]="state.busy()"
+          (refresh)="refresh()"
+          (dismissConfirmation)="dismiss()"
+        />
+      }
       <app-minor-creditor-account-header
         [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
         [showActions]="actions() !== 'hidden'"
@@ -24,28 +34,16 @@
     }
 
     @if (!routeReads.leaving() && !routeReads.opening()) {
-      @if (!note) {
-        <app-account-details-freshness
-          idPrefix="minor-creditor-account"
-          [warning]="state.warning()"
-          [confirmed]="state.confirmed()"
-          [refreshDisabled]="state.busy() || (detailsTab() && !state.canRefreshTab())"
-          (refresh)="refresh()"
-          (dismissConfirmation)="dismiss()"
-        />
-      }
       <app-account-details-read-error
         [failure]="state.header().error"
         label="Minor creditor account header"
-        retryButtonId="minor-creditor-account-retry-header"
-        (retry)="retry('header')"
+        alertId="minor-creditor-account-read-error-header"
       />
       @if (!note && !detailsTab()) {
         <app-account-details-read-error
           [failure]="state.summary().error"
           label="At a glance"
-          retryButtonId="minor-creditor-account-retry-summary"
-          (retry)="retry('summary')"
+          alertId="minor-creditor-account-read-error-summary"
         />
       }
       @if (!note) {

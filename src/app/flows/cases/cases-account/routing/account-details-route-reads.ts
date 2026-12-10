@@ -1,6 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  isActive,
   Router,
   NavigationStart,
   NavigationEnd,
@@ -11,6 +13,8 @@ import {
 } from '@angular/router';
 import {
   type Observable,
+  catchError,
+  of,
   combineLatest,
   distinctUntilChanged,
   EMPTY,
@@ -20,10 +24,57 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import {
+  GENERIC_HTTP_ERROR_MESSAGE,
+  GENERIC_HTTP_ERROR_TITLE,
+} from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
+import {
+  AccountDetailsReadService,
+  type AccountDetailsRead,
+  type ResolvedAccountDetails,
+} from '../services/account-details-read.service';
 
 export interface AccountDetailsRouteLoad<T> {
   accountId: number;
-  reads: Observable<T>;
+  reads(atAGlance: boolean): Observable<T>;
+}
+
+/** Resolve Header before entry and read only the tab selected by the mounted page. */
+export function resolveAccountDetails<Header, Summary>(
+  accountId: number,
+  headerRead: Observable<AccountDetailsRead<Header>>,
+  summaryRead: () => Observable<AccountDetailsRead<Summary>>,
+): Observable<AccountDetailsRouteLoad<ResolvedAccountDetails<Header, Summary>>> {
+  const accountReads = inject(AccountDetailsReadService);
+  const global = inject(GlobalStore);
+  return headerRead.pipe(
+    catchError((error: unknown) => {
+      if (!(error instanceof HttpErrorResponse)) {
+        global.setBannerError({
+          ...GLOBAL_ERROR_STATE,
+          error: true,
+          title: GENERIC_HTTP_ERROR_TITLE,
+          message: GENERIC_HTTP_ERROR_MESSAGE,
+        });
+      }
+      return EMPTY;
+    }),
+    map((header) => {
+      const account = { accountId, header };
+      return {
+        accountId,
+        reads: (atAGlance: boolean) =>
+          atAGlance
+            ? accountReads.read(summaryRead).pipe(
+                filter((result) => result.status !== 'unavailable'),
+                map((summary) => ({ ...account, summary })),
+              )
+            : of(account),
+      };
+    }),
+  );
 }
 
 /** Keeps route entry and cancellation scoped to the mounted account page. */
@@ -35,8 +86,12 @@ export class AccountDetailsRouteReads {
 
   connect<T>(
     loads: Observable<AccountDetailsRouteLoad<T>>,
-    cancel: () => void,
-    initialise: (account: T) => void,
+    page: {
+      atAGlance(): boolean;
+      cancel(): void;
+      selectTab(atAGlance: boolean): void;
+      initialise(account: T): void;
+    },
   ): void {
     let settledLoad: AccountDetailsRouteLoad<T> | undefined;
     const accountLoad = loads.pipe(tap((load) => this.opening.set(load !== settledLoad)));
@@ -56,16 +111,18 @@ export class AccountDetailsRouteReads {
         // Fragment changes select a tab in this page. Keep its focused link mounted.
         this.leaving.set(
           starting &&
-            !this.router.isActive(event.url, {
+            !isActive(event.url, this.router, {
               paths: 'exact',
               queryParams: 'exact',
               matrixParams: 'exact',
               fragment: 'ignored',
-            }),
+            })(),
         );
         if (starting) {
-          cancel();
+          page.cancel();
           this.changeDetector.detectChanges();
+        } else if (!this.opening()) {
+          page.selectTab(page.atAGlance());
         }
       }),
       map((event) => event instanceof NavigationStart),
@@ -75,14 +132,16 @@ export class AccountDetailsRouteReads {
     combineLatest([accountLoad, navigating])
       .pipe(
         switchMap(([load, pending]) =>
-          pending || load === settledLoad ? EMPTY : load.reads.pipe(map((account) => ({ load, account }))),
+          pending || load === settledLoad
+            ? EMPTY
+            : load.reads(page.atAGlance()).pipe(map((account) => ({ load, account }))),
         ),
         takeUntilDestroyed(),
       )
       .subscribe(({ load, account }) => {
         settledLoad = load;
         this.opening.set(false);
-        initialise(account);
+        page.initialise(account);
       });
   }
 }

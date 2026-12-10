@@ -71,11 +71,10 @@ export function withAccountDetailsReads<Header, Summary>(
 
   return signalStoreFeature(
     withState(initialState),
-    withComputed(({ header, summary, _refreshing, _freshness, _tabRead }) => ({
+    withComputed(({ header, summary, _refreshing, _freshness }) => ({
       busy: computed(() => header().loading || summary().loading || _refreshing()),
       warning: computed(() => _freshness().warning),
       confirmed: computed(() => _freshness().confirmed),
-      canRefreshTab: computed(() => _tabRead() !== null),
     })),
     withMethods((store, accountReads = inject(AccountDetailsReadService)) => {
       const requests = createRequests();
@@ -154,17 +153,27 @@ export function withAccountDetailsReads<Header, Summary>(
 
         initialise({ accountId, header, summary }: ResolvedAccountDetails<Header, Summary>): void {
           cancelRequests.next();
-          const headerData = header.status === 'success' ? header.value : null;
-          const summaryData = summary.status === 'success' ? summary.value : null;
-          const baseline = comparableAccountTag(headerData?.etag ?? null);
+          const summaryData = summary?.status === 'success' ? summary.value : null;
+          const baseline = comparableAccountTag(header.etag);
           patchState(store, {
             ...initialState,
             accountId,
             _tabRead: store._tabRead(),
-            header: { ...emptyRead, data: headerData, error: header.status === 'failed' ? header.error : null },
-            summary: { ...emptyRead, data: summaryData, error: summary.status === 'failed' ? summary.error : null },
+            header: { ...emptyRead, data: header },
+            summary: { ...emptyRead, data: summaryData, error: summary?.status === 'failed' ? summary.error : null },
             _freshness: observeAccountTag({ ...initialState._freshness, baseline }, summaryData?.etag ?? null),
           });
+        },
+
+        selectTab(atAGlance: boolean): void {
+          const accountId = store.accountId();
+          if (accountId === null || store.unavailable()) return;
+          if (!atAGlance) {
+            patchState(store, { summary: emptyRead });
+            return;
+          }
+          const { data, error, loading } = store.summary();
+          if (!data && !error && !loading) readSummary(accountId, true).subscribe();
         },
 
         openNote(accountId: number): void {
@@ -187,7 +196,12 @@ export function withAccountDetailsReads<Header, Summary>(
         refresh(atAGlance: boolean): void {
           const accountId = store.accountId();
           const tab = atAGlance ? null : store._tabRead();
-          if (accountId === null || !store.warning() || store.busy() || (!atAGlance && !tab)) return;
+          if (accountId === null || !store.warning() || store.busy()) return;
+
+          if (!atAGlance && !tab) {
+            readHeader(accountId, true).subscribe();
+            return;
+          }
 
           patchState(store, { _refreshing: true });
           const reloadTab = () => (tab ? tab.reload(accountId) : readSummary(accountId, false));
@@ -206,13 +220,6 @@ export function withAccountDetailsReads<Header, Summary>(
                 patchState(store, { _freshness: { baseline: tag, warning: false, confirmed: true } });
               }
             });
-        },
-
-        retry(kind: 'header' | 'summary'): void {
-          const accountId = store.accountId();
-          const read = store[kind]();
-          if (accountId === null || store.unavailable() || read.loading || !read.error) return;
-          (kind === 'header' ? readHeader(accountId, true) : readSummary(accountId, true)).subscribe();
         },
 
         dismissConfirmation(): void {

@@ -9,7 +9,7 @@ import { AccountDetailsReadService } from '../services/account-details-read.serv
 import { MinorCreditorAccountAtAGlanceComponent } from './components/minor-creditor-account-at-a-glance/minor-creditor-account-at-a-glance.component';
 import { MinorCreditorAccountHeaderComponent } from './components/minor-creditor-account-header/minor-creditor-account-header.component';
 import { MinorCreditorAccountDetailsStore } from './stores/minor-creditor-account-details.store';
-import { minorCreditorRouteId } from './routing/minor-creditor-route-context';
+import { creditorRouteId } from '../routing/creditor-route-id';
 import { AccountDetailsBaseComponent } from '../components/abstract/account-details-base/account-details-base.component';
 import type {
   MinorCreditorAccountHeaderSummary,
@@ -37,6 +37,6 @@ export class CasesAccountMinorCreditorDetailsComponent extends AccountDetailsBas
 > {
   protected readonly accountRoute = MINOR_CREDITOR_ACCOUNT_ROUTE;
   constructor() {
-    super(inject(MinorCreditorAccountDetailsStore), 'minor-creditor', 'creditor', minorCreditorRouteId);
+    super(inject(MinorCreditorAccountDetailsStore), 'minor-creditor', 'creditor', creditorRouteId);
   }
 }

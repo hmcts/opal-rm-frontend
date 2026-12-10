@@ -13,6 +13,7 @@ export class AccountDetailsFocus {
   private readonly injector = inject(Injector);
   private readonly pendingRefresh = signal(false);
   private readonly prefix: string;
+  private suspended?: string;
 
   constructor(
     private readonly state: FocusReadState,
@@ -43,6 +44,16 @@ export class AccountDetailsFocus {
 
   reset(): void {
     this.pendingRefresh.set(false);
+  }
+
+  suspend(): void {
+    this.reset();
+    this.suspended = this.document.activeElement?.id;
+  }
+
+  resume(): void {
+    if (this.suspended) this.restore(this.suspended);
+    this.suspended = undefined;
   }
 
   restoreHeading(): void {

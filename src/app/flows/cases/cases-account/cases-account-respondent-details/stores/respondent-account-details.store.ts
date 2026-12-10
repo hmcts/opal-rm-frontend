@@ -118,14 +118,12 @@ export const RespondentAccountDetailsStore = signalStore(
       );
     }
 
-    function readSummary(
-      id: number,
+    function readTab<T>(
+      request: () => Observable<RespondentAccountRead<T>>,
+      updateSlot: (changes: Partial<ReadSlot<T>>) => void,
       observeFreshness: boolean,
-    ): Observable<AccountDetailsReadResult<RespondentAccountAtAGlance>> {
-      return load(
-        () => maintenance.getRespondentAccountAtAGlance(id),
-        (changes) => patchState(store, ({ summary }) => ({ summary: { ...summary, ...changes } })),
-      ).pipe(
+    ): Observable<AccountDetailsReadResult<T>> {
+      return load(request, updateSlot).pipe(
         takeUntil(cancelTabRequests),
         tap((result) => {
           if (observeFreshness && result.status === 'success') {
@@ -135,17 +133,22 @@ export const RespondentAccountDetailsStore = signalStore(
       );
     }
 
+    function readSummary(
+      id: number,
+      observeFreshness: boolean,
+    ): Observable<AccountDetailsReadResult<RespondentAccountAtAGlance>> {
+      return readTab(
+        () => maintenance.getRespondentAccountAtAGlance(id),
+        (changes) => patchState(store, ({ summary }) => ({ summary: { ...summary, ...changes } })),
+        observeFreshness,
+      );
+    }
+
     function readParty(header: RespondentAccountHeaderSummary, observeFreshness: boolean) {
-      return load(
+      return readTab(
         () => maintenance.getRespondentDetails(header.respondentAccountId, header.respondentAccountPartyId),
         (changes) => patchState(store, ({ party }) => ({ party: { ...party, ...changes } })),
-      ).pipe(
-        takeUntil(cancelTabRequests),
-        tap((result) => {
-          if (observeFreshness && result.status === 'success') {
-            patchState(store, ({ freshness }) => ({ freshness: observeAccountTag(freshness, result.value.etag) }));
-          }
-        }),
+        observeFreshness,
       );
     }
 

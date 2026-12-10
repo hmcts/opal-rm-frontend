@@ -139,7 +139,13 @@
               [id]="'draft-' + row.id + '-applicantAccount'"
               data-column="applicantAccount"
             >
-              {{ row.applicantAccount ?? '—' }}
+              @if (applicantAccountLinkEnabled() && row.applicantAccountLink && row.applicantAccount) {
+                <a class="govuk-link" [routerLink]="row.applicantAccountLink">
+                  {{ row.applicantAccount }}
+                </a>
+              } @else {
+                {{ row.applicantAccount ?? '—' }}
+              }
             </td>
             <td
               opal-lib-moj-sortable-table-row-data

@@ -1,0 +1,224 @@
+import { computed, DestroyRef, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import {
+  catchError,
+  defer,
+  EMPTY,
+  finalize,
+  forkJoin,
+  map,
+  type Observable,
+  of,
+  Subject,
+  switchMap,
+  take,
+  takeUntil,
+  tap,
+} from 'rxjs';
+import type {
+  ApplicantAccountAtAGlance,
+  ApplicantAccountHeaderSummary,
+  ApplicantAccountRead,
+} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { ResolvedApplicantAccount } from '../routing/applicant-account-details.resolver';
+import { AccountDetailsReadService, type AccountDetailsReadError } from '../../services/account-details-read.service';
+import {
+  comparableAccountTag,
+  observeAccountTag,
+  type AccountDetailsFreshness,
+} from '../../utils/account-details-freshness';
+
+interface ReadSlot<T> {
+  data: ApplicantAccountRead<T> | null;
+  error: AccountDetailsReadError | null;
+  loading: boolean;
+}
+
+export interface ApplicantTabRead {
+  /** Returns false when the editor declines the existing discard or reconcile flow. */
+  canRefresh(): Observable<boolean>;
+  /** Reloads the active tab and returns the opaque version of its successfully loaded representation. */
+  reload(accountId: number): Observable<string | null>;
+}
+
+interface ApplicantAccountDetailsState {
+  accountId: number | null;
+  header: ReadSlot<ApplicantAccountHeaderSummary>;
+  summary: ReadSlot<ApplicantAccountAtAGlance>;
+  _freshness: AccountDetailsFreshness;
+  unavailable: boolean;
+  _refreshing: boolean;
+  _tabRead: ApplicantTabRead | null;
+}
+
+const emptyRead = { data: null, error: null, loading: false };
+const initialState: ApplicantAccountDetailsState = {
+  accountId: null,
+  header: emptyRead,
+  summary: emptyRead,
+  _freshness: { baseline: null, warning: false, confirmed: false },
+  unavailable: false,
+  _refreshing: false,
+  _tabRead: null,
+};
+
+export const ApplicantAccountDetailsStore = signalStore(
+  withState(initialState),
+  withComputed(({ header, summary, _refreshing, _freshness }) => ({
+    busy: computed(() => header().loading || summary().loading || _refreshing()),
+    warning: computed(() => _freshness().warning),
+    confirmed: computed(() => _freshness().confirmed),
+  })),
+  withMethods((store, accountReads = inject(AccountDetailsReadService)) => {
+    const maintenance = inject(OpalMaintenanceService);
+    const cancelRequests = new Subject<void>();
+
+    inject(DestroyRef).onDestroy(() => {
+      cancelRequests.next();
+      cancelRequests.complete();
+    });
+
+    function load<T>(
+      request: () => Observable<ApplicantAccountRead<T>>,
+      updateSlot: (changes: Partial<ReadSlot<T>>) => void,
+    ): Observable<string | null> {
+      return defer(() => {
+        updateSlot({ loading: true });
+        return accountReads.read(request).pipe(
+          map((result) => {
+            if (result.status === 'unavailable') {
+              patchState(store, {
+                unavailable: true,
+                header: emptyRead,
+                summary: emptyRead,
+                _freshness: initialState._freshness,
+              });
+              cancelRequests.next();
+              return null;
+            }
+            if (result.status === 'failed') {
+              updateSlot({ loading: false, error: result.error });
+              return null;
+            }
+            updateSlot({ data: result.value, error: null, loading: false });
+            return result.value.etag;
+          }),
+          finalize(() => updateSlot({ loading: false })),
+        );
+      }).pipe(takeUntil(cancelRequests));
+    }
+
+    function observe(version: string | null): void {
+      patchState(store, ({ _freshness }) => ({ _freshness: observeAccountTag(_freshness, version) }));
+    }
+
+    function readHeader(accountId: number, observeFreshness: boolean): Observable<string | null> {
+      return load(
+        () => maintenance.getApplicantAccountHeaderSummary(accountId),
+        (changes) => patchState(store, ({ header }) => ({ header: { ...header, ...changes } })),
+      ).pipe(
+        tap((version) => {
+          if (!observeFreshness) return;
+          patchState(store, ({ _freshness, summary }) => {
+            const baseline = _freshness.baseline ?? comparableAccountTag(version);
+            const freshness = observeAccountTag({ ..._freshness, baseline }, version);
+            return { _freshness: observeAccountTag(freshness, summary.data?.etag ?? null) };
+          });
+        }),
+      );
+    }
+
+    function readSummary(accountId: number, observeFreshness: boolean): Observable<string | null> {
+      return load(
+        () => maintenance.getApplicantAccountAtAGlance(accountId),
+        (changes) => patchState(store, ({ summary }) => ({ summary: { ...summary, ...changes } })),
+      ).pipe(
+        tap((version) => {
+          if (observeFreshness) observe(version);
+        }),
+      );
+    }
+
+    return {
+      cancelPendingReads(): void {
+        cancelRequests.next();
+      },
+
+      initialise({ accountId, header, summary }: ResolvedApplicantAccount): void {
+        cancelRequests.next();
+        const summaryData = summary?.status === 'success' ? summary.value : null;
+        const baseline = comparableAccountTag(header.etag);
+        patchState(store, {
+          ...initialState,
+          accountId,
+          _tabRead: store._tabRead(),
+          header: { ...emptyRead, data: header },
+          summary: { ...emptyRead, data: summaryData, error: summary?.status === 'failed' ? summary.error : null },
+          _freshness: observeAccountTag({ ...initialState._freshness, baseline }, summaryData?.etag ?? null),
+        });
+      },
+
+      selectTab(atAGlance: boolean): void {
+        const accountId = store.accountId();
+        if (accountId === null || store.unavailable()) return;
+        if (!atAGlance) {
+          patchState(store, { summary: emptyRead });
+          return;
+        }
+        const { data, error, loading } = store.summary();
+        if (!data && !error && !loading) readSummary(accountId, true).subscribe();
+      },
+
+      openNote(accountId: number): void {
+        cancelRequests.next();
+        patchState(store, { ...initialState, accountId });
+        readHeader(accountId, true).subscribe();
+      },
+
+      registerTab(read: ApplicantTabRead): () => void {
+        patchState(store, { _tabRead: read });
+        return () => {
+          if (store._tabRead() === read) patchState(store, { _tabRead: null });
+        };
+      },
+
+      observeTab(accountId: number, version: string | null): void {
+        if (store.accountId() === accountId) observe(version);
+      },
+
+      refresh(atAGlance: boolean): void {
+        const accountId = store.accountId();
+        const tab = atAGlance ? null : store._tabRead();
+        if (accountId === null || !store.warning() || store.busy()) return;
+
+        if (!atAGlance && !tab) {
+          readHeader(accountId, true).subscribe();
+          return;
+        }
+
+        patchState(store, { _refreshing: true });
+        const reloadTab = () => (tab ? tab.reload(accountId) : readSummary(accountId, false));
+        (tab ? tab.canRefresh() : of(true))
+          .pipe(
+            take(1),
+            switchMap((confirmed) => (confirmed ? forkJoin([readHeader(accountId, false), reloadTab()]) : of(null))),
+            takeUntil(cancelRequests),
+            catchError(() => EMPTY),
+            finalize(() => patchState(store, { _refreshing: false })),
+          )
+          .subscribe((pair) => {
+            if (!pair) return;
+            const tag = comparableAccountTag(pair[0]);
+            if (tag !== null && tag === comparableAccountTag(pair[1])) {
+              patchState(store, { _freshness: { baseline: tag, warning: false, confirmed: true } });
+            }
+          });
+      },
+
+      dismissConfirmation(): void {
+        patchState(store, ({ _freshness }) => ({ _freshness: { ..._freshness, confirmed: false } }));
+      },
+    };
+  }),
+);

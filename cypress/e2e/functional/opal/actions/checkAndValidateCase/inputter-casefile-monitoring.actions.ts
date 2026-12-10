@@ -1,3 +1,4 @@
+import { PERMISSIONS } from 'src/app/constants/permissions.constant';
 import { getTestActor } from '../../../../../support/test-actors';
 import type { IOpalUserStateResponse } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import type { CasesDraftInputterTab } from 'src/app/flows/cases/cases-draft/types/cases-draft-tab.type';
@@ -514,7 +515,15 @@ export class InputterCasefileMonitoringActions {
     this.firstPage(scanStates);
     if (expected === 'pending') this.expectRows([], [owned], scanStates);
     else this.findRow(owned.id, scanStates);
-    readDraftSnapshot(owned.id).then((snapshot) => assertMonitoringAccounts(snapshot, expected));
+    readDraftSnapshot(owned.id).then((snapshot) => {
+      if (expected !== 'link') return assertMonitoringAccounts(snapshot, expected);
+      cy.request<IOpalUserStateResponse>({ url: '/api/user-state', log: false }).then(({ body }) => {
+        const canView = body.domains['maintenance']?.business_unit_users.some((unit) =>
+          unit.permissions.some((permission) => permission.permission_id === PERMISSIONS['search-and-view-accounts']),
+        );
+        assertMonitoringAccounts(snapshot, expected, canView);
+      });
+    });
     this.expectNoWrites();
   }
 

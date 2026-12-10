@@ -7,10 +7,12 @@ export type RespondentAccountDisplay = 'link' | 'plain text';
 /** Checks generated wire accounts and their exact Approved dashboard projection.
  * @param snapshot Independent authenticated persisted GET, never a manufactured publication result.
  * @param expected Expected Respondent presentation or exclusion of pending publication.
+ * @param applicantCanView Whether the actor has Search and View Accounts.
  */
 export function assertMonitoringAccounts(
   snapshot: IDraftCasefileSnapshot,
   expected: RespondentAccountDisplay | 'pending',
+  applicantCanView = false,
 ): void {
   const pending = expected === 'pending';
   const { draft } = decodeDraftCasefileDetail(snapshot.draft, snapshot.etag, snapshot.draft.draft_casefile_id);
@@ -56,16 +58,19 @@ export function assertMonitoringAccounts(
         'all saved creditors in sequence',
       ).to.deep.equal(creditors.map((account) => account.account_number));
     });
-  const respondentLinks = cy.get(row).find(S.column('respondentAccount')).find('a');
-  if (expected === 'link') {
-    respondentLinks
-      .should('have.length', 1)
-      .and('have.attr', 'href', '/cases/account/respondent/' + saved.respondent_account.account_id + '/details');
-  } else {
-    respondentLinks.should('not.exist');
+  for (const [column, type, account, link] of [
+    ['respondentAccount', 'respondent', saved.respondent_account, expected === 'link'],
+    ['applicantAccount', 'applicant', saved.applicant_account, expected === 'link' && applicantCanView],
+  ] as const) {
+    const links = cy.get(row).find(S.column(column)).find('a');
+    if (link) {
+      links
+        .should('have.length', 1)
+        .and('have.attr', 'href', '/cases/account/' + type + '/' + account.account_id + '/details');
+    } else {
+      links.should('not.exist');
+    }
+    cy.get(row).find(S.column(column)).find('button, input').should('not.exist');
   }
-  cy.get(row).find(S.column('respondentAccount')).find('button, input').should('not.exist');
-  for (const column of ['applicantAccount', 'minorCreditorAccounts']) {
-    cy.get(row).find(S.column(column)).find('a, button, input').should('not.exist');
-  }
+  cy.get(row).find(S.column('minorCreditorAccounts')).find('a, button, input').should('not.exist');
 }

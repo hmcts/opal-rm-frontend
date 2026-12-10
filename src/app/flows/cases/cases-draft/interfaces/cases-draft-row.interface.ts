@@ -12,5 +12,6 @@ export interface ICasesDraftRow {
   respondentAccount: string | null;
   respondentAccountId: number | null;
   applicantAccount: string | null;
+  applicantAccountId: number | null;
   minorCreditorAccounts: readonly string[];
 }

@@ -8,6 +8,10 @@ import {
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
 } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import {
+  APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as applicantSummary,
+  APPLICANT_ACCOUNT_HEADER_MOCK as applicantHeader,
+} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import {
   accountPath,
   detailsPath,
   approvedPath,
@@ -531,6 +535,9 @@ describe('Respondent account details', () => {
           cy.get(S.applicantRestriction).should(hasText('Restricted'));
           cy.contains(summary.comment!).should('be.visible');
         });
+        cy.get('#respondent-account-applicant-heading')
+          .closest('section')
+          .screenshot('respondent-applicant-account-plain-text');
         cy.get(S.warning).should('not.exist');
         injectAxe();
         cy.checkA11y();
@@ -701,6 +708,46 @@ describe('Respondent account details', () => {
       },
     );
   });
+
+  it(
+    'AC1, AC3. opens the linked Applicant by account ID when the user can view accounts',
+    { tags: buildTags() },
+    () => {
+      cy.viewport(1280, 900);
+      const linkedId = summary.applicant!.accountId;
+      const applicantPath = `/cases/account/applicant/${linkedId}/details`;
+      const applicantApi = `/opal-maintenance-service/applicant-accounts/${linkedId}`;
+      interceptMatchingPair();
+      cy.intercept(
+        { pathname: applicantApi + '/header-summary' },
+        {
+          body: { ...applicantHeader, applicantAccountId: linkedId },
+        },
+      ).as('applicantHeader');
+      cy.intercept(
+        { pathname: applicantApi + '/at-a-glance' },
+        {
+          body: { ...applicantSummary, applicantAccountId: linkedId },
+        },
+      ).as('applicantSummary');
+      setupRespondentOverview(detailsPath, true, true);
+
+      cy.get('#respondent-account-applicant-heading')
+        .closest('section')
+        .should('contain.text', 'RA0011748')
+        .screenshot('respondent-applicant-account-link');
+      injectAxe();
+      cy.checkA11y();
+      cy.contains('dt', 'Applicant account')
+        .next('dd')
+        .contains('a', 'RA0011748')
+        .should('have.attr', 'href', applicantPath)
+        .click();
+      cy.wait(['@applicantHeader', '@applicantSummary']);
+      expectRoute(applicantPath);
+      cy.get('#applicant-account-tabs').should('be.visible');
+    },
+  );
 
   describe('Read recovery and denial', () => {
     it('AC1, AC4, AC5. should keep Approved available after Header retry is exhausted', { tags: buildTags() }, () => {

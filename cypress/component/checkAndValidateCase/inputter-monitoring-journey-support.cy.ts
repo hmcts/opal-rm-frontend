@@ -163,6 +163,33 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     },
   );
 
+  it('AC4. should require the saved Applicant account link when the user can view it', { tags: buildTags() }, () => {
+    render(
+      '<a href="/cases/account/respondent/101/details">RESP-101</a>',
+      '<a href="/cases/account/applicant/201/details">APP-201</a>',
+    );
+    cy.then(() => assertMonitoringAccounts(snapshot(), 'link', true));
+  });
+
+  it(
+    'AC4. rejects plain Applicant text for an entitled actor when links are enabled',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
+    () => {
+      render('<a href="/cases/account/respondent/101/details">RESP-101</a>');
+      expectDomFailure('find element: `a`');
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link', true));
+    },
+  );
+
+  it(
+    'AC4. should leave the Applicant number as text when the flag is on but access is unavailable',
+    { tags: buildTags() },
+    () => {
+      render('<a href="/cases/account/respondent/101/details">RESP-101</a>');
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link', false));
+    },
+  );
+
   it(
     'AC4. should require pending work to be absent while every persisted ID and number is null',
     { tags: buildTags() },

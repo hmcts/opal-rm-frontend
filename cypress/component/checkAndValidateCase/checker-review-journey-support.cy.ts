@@ -200,6 +200,9 @@ function controlledAccountTable(
   });
   cy.stub(cy, 'request').callsFake((request: Cypress.RequestOptions) =>
     cy.then(() => {
+      if (request.url === '/api/user-state') {
+        return { status: 200, body: { domains: { maintenance: { business_unit_users: [] } } } };
+      }
       expect(request.method).to.equal('GET');
       expect(request.url).to.equal('/opal-maintenance-service/draft-casefiles/101');
       const saved = publishedSnapshot();

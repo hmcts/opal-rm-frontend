@@ -134,7 +134,7 @@
     "@badeball/cypress-cucumber-preprocessor": "^26.0.0",
     "@cypress/grep": "^6.0.0",
     "@cypress/webpack-preprocessor": "^7.0.0",
-    "@hmcts/opal-frontend-common-cypress": "^0.0.5",
+    "@hmcts/opal-frontend-common-cypress": "^0.0.6",
     "@hmcts/zephyr-automation-nodejs": "0.0.8",
     "@openapitools/openapi-generator-cli": "^2.25.0",
     "@types/cookie-parser": "^1.4.6",

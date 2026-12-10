@@ -35,9 +35,10 @@ export function mapCasesDraftRows(
         respondentAccountId: accountId(snapshot.respondent_account?.account_id),
         applicantAccountId: accountId(snapshot.applicant_account?.account_id),
         applicantAccount: populated(snapshot.applicant_account?.account_number),
-        minorCreditorAccounts: (snapshot.minor_creditor_accounts ?? [])
-          .map(({ account_number }) => populated(account_number))
-          .filter((value): value is string => value !== null),
+        minorCreditorAccounts: (snapshot.minor_creditor_accounts ?? []).flatMap(({ account_id, account_number }) => {
+          const accountNumber = populated(account_number);
+          return accountNumber === null ? [] : [{ accountId: accountId(account_id), accountNumber }];
+        }),
       };
     });
 }

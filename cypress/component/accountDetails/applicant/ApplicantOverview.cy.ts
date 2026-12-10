@@ -176,17 +176,25 @@ describe('Applicant account overview', () => {
   it('AC2. loads the Applicant directly and keeps both tabs on the same account', { tags: buildTags() }, () => {
     interceptReads();
     let reads = 0;
+    let releaseSummary!: () => void;
+    const pendingSummary = new Cypress.Promise<void>((resolve) => {
+      releaseSummary = resolve;
+    });
     cy.intercept({ pathname: root + '/at-a-glance' }, (request) => {
-      request.reply(
-        ++reads === 1
-          ? ok(summary)
-          : ok(
-              {
-                ...summary,
-                applicant: { ...summary.applicant, address: { lines: ['2 Updated Road'] } },
-              },
-              '"v2"',
-            ),
+      if (++reads === 1) {
+        request.reply(ok(summary));
+        return;
+      }
+      return pendingSummary.then(() =>
+        request.reply(
+          ok(
+            {
+              ...summary,
+              applicant: { ...summary.applicant, address: { lines: ['2 Updated Road'] } },
+            },
+            '"v2"',
+          ),
+        ),
       );
     }).as('summary');
     setupApplicantOverview();
@@ -202,6 +210,17 @@ describe('Applicant account overview', () => {
     pressDashboardEnter();
     route().should('eq', detailsPath);
     cy.focused().should('have.text', 'At a glance');
+    cy.get('#applicant-account-heading').should('be.visible');
+    cy.contains('p', 'Loading account details')
+      .should('be.visible')
+      .should(($loading) => {
+        const tabs = $loading[0].ownerDocument.querySelector('#applicant-account-tabs')!;
+        expect($loading[0].getBoundingClientRect().top, 'loading below tabs').to.be.at.least(
+          tabs.getBoundingClientRect().bottom,
+        );
+      });
+    cy.then(() => releaseSummary());
+    cy.contains('p', 'Loading account details').should('not.exist');
     cy.press(Cypress.Keyboard.Keys.TAB);
     cy.focused().should('have.text', 'Applicant');
     cy.get('@header.all').should('have.length', 1);

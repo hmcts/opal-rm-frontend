@@ -23,7 +23,7 @@ import {
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
-import { canViewApplicantAccounts } from '../utils/applicant-account-access';
+import { canViewAccountDetails } from '../utils/account-details-access';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { merge } from 'rxjs';
@@ -89,7 +89,7 @@ export class CasesAccountRespondentDetailsComponent {
     return this.loadedHeader() !== null && flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
   });
   protected readonly canOpenApplicant = computed(
-    () => this.showActions() && canViewApplicantAccounts(this.permissions, this.globalStore.userState()),
+    () => this.showActions() && canViewAccountDetails(this.permissions, this.globalStore.userState()),
   );
   protected readonly loading = computed(
     () => this.state.header().phase === 'loading' || this.state.summary().phase === 'loading',

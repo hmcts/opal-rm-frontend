@@ -50,7 +50,7 @@ describe('mapCasesDraftRows', () => {
         respondent_account: respondentAccount,
         applicant_account: { account_id: 654, account_number: '000654A' },
         minor_creditor_accounts: [
-          { account_number: 'M10' },
+          { account_id: 11751, account_number: 'M10' },
           { account_number: ' ' },
           { account_number: 'M2' },
           { account_number: 'M10' },
@@ -68,7 +68,11 @@ describe('mapCasesDraftRows', () => {
       applicantAccount: '000654A',
       applicantAccountId: 654,
       submittedByName: null,
-      minorCreditorAccounts: ['M10', 'M2', 'M10'],
+      minorCreditorAccounts: [
+        { accountId: 11751, accountNumber: 'M10' },
+        { accountId: null, accountNumber: 'M2' },
+        { accountId: null, accountNumber: 'M10' },
+      ],
       approved: '2026-09-01T10:00:00Z',
       created: published.created_date,
     });

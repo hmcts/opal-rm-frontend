@@ -228,14 +228,11 @@ export function withAccountDetailsReads<Header, Summary>(
             )
             .subscribe((pair) => {
               if (!pair) return;
+              const refreshedHeader = store.header();
+              const accepted =
+                !refreshedHeader.error && refreshedHeader.data && (tab?.accept?.(refreshedHeader.data.body) ?? true);
               const tag = comparableAccountTag(pair[0]);
-              const refreshedHeader = store.header().data;
-              if (
-                tag !== null &&
-                tag === comparableAccountTag(pair[1]) &&
-                refreshedHeader &&
-                (tab?.accept?.(refreshedHeader.body) ?? true)
-              ) {
+              if (accepted && tag !== null && tag === comparableAccountTag(pair[1])) {
                 patchState(store, { _freshness: { baseline: tag, warning: false, confirmed: true } });
               }
             });

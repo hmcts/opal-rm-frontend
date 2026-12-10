@@ -44,6 +44,17 @@ describe('Applicant card presentation', () => {
     expect(cards[4].rows).toEqual([{ label: 'Restrict personal information', lines: ['No'] }]);
   });
 
+  it.each([
+    { restricted: true, lines: ['Yes'] },
+    { restricted: false, lines: ['No'] },
+    { restricted: null, lines: [] },
+    { restricted: undefined, lines: [] },
+  ])('shows restriction $restricted as $lines without inventing No', ({ restricted, lines }) => {
+    const card = applicantAccountCards({ ...details, restricted })[4];
+    expect(card.rows[0]).toEqual({ label: 'Restrict personal information', lines });
+    expect(card.rows.some((row) => row.label === 'Reason for restriction')).toBe(restricted === true);
+  });
+
   it('formats a calendar date without inventing an absent age', () => {
     const card = applicantAccountCards({ ...details, age: undefined })[0];
     expect(card.rows.find((row) => row.label === 'Date of birth')?.lines).toEqual(['08 June 1982']);

@@ -24,6 +24,7 @@ describe('Applicant details response boundary', () => {
     { ...details, applicantAccountId: 11750 },
     { ...details, respondentAccountId: 11750 },
     { ...details, applicantAccountPartyId: 21750 },
+    { ...details, partyId: 31750 },
     { ...details, respondentAccountId: 0 },
     { ...details, applicantAccountPartyId: 0 },
     { ...details, partyId: 0 },

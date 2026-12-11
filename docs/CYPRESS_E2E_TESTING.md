@@ -425,6 +425,12 @@ shared staging into the attempted stage's artifact directory, then archive it be
 | Legacy         | `functional-output/zephyr` | `functional-output/prod/${browserToRun}/legacy/zephyr`        |
 | Chrome/Firefox | `functional-output/zephyr` | `functional-output/prod/${stageConfig.browserToRun}/zephyr`   |
 
+Nightly restores available scheduling weights from the last successful RM nightly build. A cold or tagged
+run can therefore start with no smoke or functional weights. The functional finalizer archives each available
+cache file independently and publishes the current report aliases. Checkout clears stale workspace copies
+before restoring the cache. To exercise the restore and publication paths locally, run
+`java -cp "$GROOVY_JAR" groovy.ui.GroovyMain scripts/nightly-weights.test.groovy` with a Groovy 4 jar.
+
 Before each enabled nightly suite, clear its shared Zephyr staging and current generated source reports.
 Clear UAT's source HTML, NDJSON, shard XML, merged JUnit and previous `uat-technical` directory before
 health/auth/test attempts. Preserve account-evidence ledgers and unrelated stage paths. Skipped stages do

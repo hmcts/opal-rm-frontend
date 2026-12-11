@@ -402,6 +402,21 @@ leaf reports first failed merging, then two live approvals returned HTTP 503. Th
 passed 12 cases in isolation before the final parallel pass. These passes establish neither a cause nor a provider
 repair. The 17 filesystem reporting tests and 13 Groovy hook-freshness scenarios also passed.
 
+## Functional runner
+
+Headless functional runs bundle Cucumber features and their support code with esbuild using `e2e.tsconfig.json`.
+Interactive E2E and smoke runs use Webpack. The RM release tags, retry policy and Cucumber execution summaries
+apply to the same scenarios with either bundler.
+
+Each parallel functional worker writes its compiled support files and failure screenshots to its own directory.
+Jenkins includes the `worker-N/` screenshot directories under `functional-output/screenshots/<browser>/` in its
+existing archives. When Cypress asset cleanup is enabled, the functional runner removes stale screenshot PNGs
+from earlier serial or inactive workers. If cleanup fails it logs a warning and preserves the suite’s exit status.
+
+Jenkins restores functional scheduling weights from the last successful default selection. Tagged, directory-filtered
+and extended runs keep those weights for the next build. A fresh checkout uses the scheduler defaults until a full
+default run produces weights. Jenkins also publishes the original artifact filename for older consumers.
+
 ## Pipeline report retention
 
 CNP prepares fresh generated report areas before the component and dev/staging functional gates. Preparation

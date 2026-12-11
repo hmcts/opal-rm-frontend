@@ -1,3 +1,4 @@
+import { respondentAccountTab } from './cases-account-respondent-navigation';
 import { Routes } from '@angular/router';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
 import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
@@ -5,6 +6,7 @@ import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import {
   respondentChangePermissionGuard,
+  authorityChangePermissionGuard,
   respondentAccountDetailsGuard,
   respondentTabPermissionGuard,
 } from './respondent-account-details.guard';
@@ -38,7 +40,7 @@ export const casesAccountRespondentRoutes: Routes = [
               ),
             canActivate: [respondentTabPermissionGuard],
             runGuardsAndResolvers: (from, to) =>
-              (from.fragment === 'respondent') !== (to.fragment === 'respondent') ||
+              respondentAccountTab(from.fragment) !== respondentAccountTab(to.fragment) ||
               from.parent?.paramMap.get('respondentAccountId') !== to.parent?.paramMap.get('respondentAccountId'),
           },
         ],
@@ -62,6 +64,29 @@ export const casesAccountRespondentRoutes: Routes = [
           title: 'Permission denied',
           actionHeading: 'You do not have permission for this',
           returnTab: 'respondent',
+          cancelText: 'Go back',
+        },
+        resolve: { title: TitleResolver },
+      },
+      {
+        path: 'authority/change',
+        loadComponent: loadPlaceholder,
+        providers: [AccountDetailsReadService],
+        canActivate: [authorityChangePermissionGuard],
+        data: {
+          title: 'Change Central authority details',
+          actionHeading: 'Change Central authority details',
+          returnTab: 'authority',
+        },
+        resolve: { title: TitleResolver },
+      },
+      {
+        path: 'authority/change/permission-denied',
+        loadComponent: loadPlaceholder,
+        data: {
+          title: 'Permission denied',
+          actionHeading: 'You do not have permission for this',
+          returnTab: 'authority',
           cancelText: 'Go back',
         },
         resolve: { title: TitleResolver },

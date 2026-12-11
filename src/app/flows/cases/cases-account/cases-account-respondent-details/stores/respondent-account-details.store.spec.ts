@@ -1,3 +1,5 @@
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import type { RespondentAccountAuthority } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
 import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
@@ -28,6 +30,7 @@ describe('RespondentAccountDetailsStore', () => {
 
   let partyResults: Subject<RespondentAccountRead<RespondentAccountParty>>[];
   const readParty = vi.fn();
+  let authorityResults: Subject<RespondentAccountRead<RespondentAccountAuthority>>[];
 
   function recordRead<T>(results: Subject<RespondentAccountRead<T>>[]): Subject<RespondentAccountRead<T>> {
     const request = new Subject<RespondentAccountRead<T>>();
@@ -39,6 +42,7 @@ describe('RespondentAccountDetailsStore', () => {
     headerResults = [];
     summaryResults = [];
     partyResults = [];
+    authorityResults = [];
     readParty.mockReset().mockImplementation(() => recordRead(partyResults));
     TestBed.configureTestingModule({
       providers: [
@@ -52,6 +56,7 @@ describe('RespondentAccountDetailsStore', () => {
             getRespondentAccountHeaderSummary: () => recordRead(headerResults),
             getRespondentAccountAtAGlance: () => recordRead(summaryResults),
             getRespondentDetails: readParty,
+            getAuthorityDetails: () => recordRead(authorityResults),
           },
         },
       ],
@@ -101,10 +106,10 @@ describe('RespondentAccountDetailsStore', () => {
   it('restarts the interrupted Header refresh when switching from Respondent to At a glance', () => {
     openParty();
     state.refresh();
-    state.suspendPartyRead();
+    state.suspendActiveTabRead();
     expect(headerResults[0].observed).toBe(false);
     state.selectTab('at-a-glance');
-    state.resumePartyRead();
+    state.resumeActiveTabRead();
     reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
     reply(summaryResults[1], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v3"');
     expect(state.freshness().confirmed).toBe(true);
@@ -343,24 +348,26 @@ describe('RespondentAccountDetailsStore', () => {
     expect(state.summary().data?.etag).toBe('"v2"');
   });
 
-  it('only refreshes Header while the Authority placeholder is selected', () => {
+  it('refreshes Header then Authority, changes displayed data and confirms only after both reads', () => {
     openAccount();
     reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
-    state.refresh();
     state.selectTab('authority');
-    reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v2"');
+    reply(authorityResults[0], authorityMocks.populated, '"v2"');
+    expect(state.refresh()).toBe(true);
+    expect(state.refresh()).toBe(false);
+    expect(authorityResults).toHaveLength(1);
+    reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    expect(authorityResults).toHaveLength(2);
+    expect(state.refresh()).toBe(false);
+    expect(state.freshness().confirmed).toBe(false);
+    reply(authorityResults[1], authorityMocks.none, '"v3"');
+    expect(state.authority().data?.body).toEqual(authorityMocks.none);
+    expect(state.freshness()).toEqual({ baseline: '"v3"', warning: false, confirmed: true });
     expect(summaryResults).toHaveLength(1);
-    expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
-
-    state.refresh();
-    expect(headerResults).toHaveLength(2);
-    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v2"');
-    expect(summaryResults).toHaveLength(1);
-    expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
+    expect(partyResults).toHaveLength(0);
     state.selectTab('at-a-glance');
-    expect(summaryResults).toHaveLength(2);
-    reply(summaryResults[1], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
-    expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
+    reply(summaryResults[1], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v4"');
+    expect(state.freshness().warning).toBe(true);
   });
 
   it('cancels the pending tab read on leaving and only compares the next selection', () => {
@@ -397,5 +404,195 @@ describe('RespondentAccountDetailsStore', () => {
     openAccount();
     TestBed.resetTestingModule();
     expect(summaryResults[0].observed).toBe(false);
+  });
+  function openAuthority() {
+    state.open({
+      accountId: 11748,
+      header: { body: RESPONDENT_ACCOUNT_HEADER_MOCK, etag: '"v1"' },
+      approvedOrigin: null,
+    });
+    state.selectTab('authority');
+  }
+
+  it('loads only Authority, refetches on re-entry and retains Header after a recoverable failure', () => {
+    openAuthority();
+    expect(headerResults).toHaveLength(0);
+    expect(summaryResults).toHaveLength(0);
+    expect(partyResults).toHaveLength(0);
+    authorityResults[0].error(new Error('Invalid Authority response'));
+    expect(state.authority().phase).toBe('error');
+    expect(state.header().phase).toBe('ready');
+    state.selectTab('respondent');
+    state.selectTab('authority');
+    state.selectTab('authority');
+    expect(authorityResults).toHaveLength(2);
+    reply(authorityResults[1], authorityMocks.populated, '"v2"');
+    expect(state.freshness().warning).toBe(true);
+  });
+
+  it.each([null, 'unquoted', 'W/"v2"', '"different"'])(
+    'keeps the warning when Authority Refresh has token %s',
+    (tag) => {
+      openAuthority();
+      reply(authorityResults[0], authorityMocks.populated, '"v2"');
+      state.refresh();
+      reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+      reply(authorityResults[1], authorityMocks.retainedReferences, tag);
+      expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
+      expect(state.authority().data?.body).toEqual(authorityMocks.retainedReferences);
+    },
+  );
+
+  it('does not start Authority when Refresh Header fails, then recovers via Refresh', () => {
+    openAuthority();
+    reply(authorityResults[0], authorityMocks.populated, '"v2"');
+    state.refresh();
+    headerResults[0].error(new Error('Header unavailable'));
+    expect(authorityResults).toHaveLength(1);
+    expect(state.refresh()).toBe(true);
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    authorityResults[1].error(new Error('Authority unavailable'));
+    expect(state.freshness().confirmed).toBe(false);
+    expect(state.authority().error).toBeTruthy();
+    expect(state.refresh()).toBe(true);
+    reply(headerResults[2], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    reply(authorityResults[2], authorityMocks.partial, '"v3"');
+    expect(state.freshness().confirmed).toBe(true);
+  });
+
+  it('reloads Authority with the retained account ID on tab re-entry after a failed Header Refresh', () => {
+    openAuthority();
+    reply(authorityResults[0], authorityMocks.populated, '"v2"');
+    state.refresh();
+    headerResults[0].error(new Error('Header unavailable'));
+    state.selectTab('at-a-glance');
+    state.selectTab('authority');
+    expect(state.header().phase).toBe('error');
+    expect(headerResults).toHaveLength(1);
+    expect(authorityResults).toHaveLength(2);
+    reply(authorityResults[1], authorityMocks.partial, '"v2"');
+    expect(state.authority().data?.body).toEqual(authorityMocks.partial);
+    expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
+    state.selectTab('respondent');
+    expect(readParty).not.toHaveBeenCalled();
+    expect(state.refresh()).toBe(true);
+  });
+
+  it.each(['initial', 'refresh-header', 'refresh-tab'] as const)(
+    'resumes %s Authority work after rejected navigation',
+    (phase) => {
+      openAuthority();
+      if (phase !== 'initial') {
+        reply(authorityResults[0], authorityMocks.populated, '"v2"');
+        state.refresh();
+        if (phase === 'refresh-tab') reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+      }
+      state.suspendActiveTabRead();
+      state.suspendActiveTabRead();
+      expect(authorityResults.at(-1)?.observed).toBe(false);
+      state.resumeActiveTabRead();
+      if (phase !== 'initial') reply(headerResults.at(-1)!, RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+      reply(authorityResults.at(-1)!, authorityMocks.partial, '"v3"');
+      expect(state.authority().phase).toBe('ready');
+      expect(state.authority().data?.body).toEqual(authorityMocks.partial);
+      expect(state.freshness().confirmed).toBe(phase !== 'initial');
+    },
+  );
+
+  it('restarts an interrupted Header Refresh for the newly selected Authority panel', () => {
+    openParty();
+    state.refresh();
+    state.suspendActiveTabRead();
+    state.selectTab('authority');
+    state.resumeActiveTabRead();
+    expect(headerResults[0].observed).toBe(false);
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    reply(authorityResults[0], authorityMocks.populated, '"v3"');
+    expect(state.freshness().confirmed).toBe(true);
+    expect(partyResults).toHaveLength(1);
+  });
+
+  it('cancels the old account at navigation start and never accepts its late terminal failure', () => {
+    state.suspendActiveTabRead();
+    state.resumeActiveTabRead();
+    openAuthority();
+    state.suspendActiveTabRead();
+    expect(authorityResults[0].observed).toBe(false);
+    openAccount(11749);
+    state.resumeActiveTabRead();
+    authorityResults[0].error(new HttpErrorResponse({ status: 403, error: { retriable: false } }));
+    expect(state.unavailable()).toBe(false);
+    expect(state.authority().data).toBeNull();
+    expect(state.header().data?.body.respondentAccountId).toBe(11749);
+  });
+
+  it('clears Authority after a terminal refusal and prevents further reads', () => {
+    openAuthority();
+    authorityResults[0].error(new HttpErrorResponse({ status: 403, error: { retriable: false } }));
+    expect(state.authority()).toEqual({ phase: 'unavailable', data: null, error: null });
+    state.selectTab('respondent');
+    expect(state.refresh()).toBe(false);
+    expect(partyResults).toHaveLength(0);
+  });
+  it.each(['at-a-glance', 'respondent', 'authority'] as const)(
+    'retains failed action setup as the %s read error instead of erasing it with a resumed request',
+    (tab) => {
+      openAccount();
+      state.selectTab(tab);
+      state.suspendActiveTabRead();
+      const failure = {
+        ...GLOBAL_ERROR_STATE,
+        error: true,
+        title: 'Change unavailable',
+        message: 'Try the action again.',
+        operationId: 'CHANGE-SETUP',
+      };
+      globalStore.setBannerError(failure);
+      state.resumeActiveTabRead();
+      const slots = { 'at-a-glance': state.summary(), respondent: state.party(), authority: state.authority() };
+      expect(slots[tab].phase).toBe('error');
+      expect(slots[tab].error?.operationId).toBe('CHANGE-SETUP');
+      expect(globalStore.bannerError()).toEqual(GLOBAL_ERROR_STATE);
+      state.suspendActiveTabRead();
+      globalStore.setBannerError({ ...failure, operationId: 'CHANGE-SETUP-AGAIN' });
+      state.resumeActiveTabRead();
+      const repeated = { 'at-a-glance': state.summary(), respondent: state.party(), authority: state.authority() };
+      expect(repeated[tab].error?.operationId).toBe('CHANGE-SETUP-AGAIN');
+      expect(globalStore.bannerError()).toEqual(GLOBAL_ERROR_STATE);
+      state.resumeActiveTabRead();
+      expect(
+        { 'at-a-glance': state.summary(), respondent: state.party(), authority: state.authority() }[tab].error
+          ?.operationId,
+      ).toBe('CHANGE-SETUP-AGAIN');
+
+      expect(headerResults).toHaveLength(0);
+      state.selectTab(tab === 'authority' ? 'respondent' : 'authority');
+      state.selectTab(tab);
+      expect(
+        { 'at-a-glance': state.summary(), respondent: state.party(), authority: state.authority() }[tab].phase,
+      ).toBe('loading');
+    },
+  );
+
+  it('restores the retained Header and permits Refresh after failed Change setup interrupts a pending Header', () => {
+    openAuthority();
+    reply(authorityResults[0], authorityMocks.populated, '"v2"');
+    state.refresh();
+    state.suspendActiveTabRead();
+    globalStore.setBannerError({
+      ...GLOBAL_ERROR_STATE,
+      error: true,
+      title: 'Change unavailable',
+      message: 'Try again.',
+    });
+    state.resumeActiveTabRead();
+    expect(state.header().phase).toBe('ready');
+    expect(state.authority().data?.body).toEqual(authorityMocks.populated);
+    expect(state.authority().phase).toBe('error');
+    expect(state.refresh()).toBe(true);
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    reply(authorityResults[1], authorityMocks.partial, '"v3"');
+    expect(state.freshness().confirmed).toBe(true);
+    expect(state.authority().error).toBeNull();
   });
 });

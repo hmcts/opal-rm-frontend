@@ -1,0 +1,30 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import type { RespondentAccountAuthority } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
+import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
+import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../../constants/account-details-tab-content-styles.constant';
+import { RESPONDENT_ACCOUNT_ROUTE } from '../../routing/cases-account-respondent-navigation';
+import { respondentAuthorityRows } from '../../utils/respondent-authority-display';
+
+@Component({
+  selector: 'app-cases-account-authority-tab',
+  imports: [AccountDetailsSummaryCardComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './cases-account-authority-tab.component.html',
+})
+export class CasesAccountAuthorityTabComponent {
+  protected readonly style = ACCOUNT_DETAILS_TAB_CONTENT_STYLES;
+  protected readonly rows = computed(() => respondentAuthorityRows(this.authority()));
+  protected readonly changeRoute = computed(() => {
+    if (this.changeAccess() === 'hidden') return null;
+    return [
+      RESPONDENT_ACCOUNT_ROUTE,
+      this.authority().respondentAccountId,
+      'authority',
+      'change',
+      ...(this.changeAccess() === 'denied' ? ['permission-denied'] : []),
+    ];
+  });
+
+  readonly authority = input.required<RespondentAccountAuthority>();
+  readonly changeAccess = input.required<'hidden' | 'allowed' | 'denied'>();
+}

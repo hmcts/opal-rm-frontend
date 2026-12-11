@@ -1,3 +1,8 @@
+import type { RespondentAccountAuthority } from './interfaces/opal-maintenance-respondent-authority.interface';
+import {
+  isRespondentAccountAuthority,
+  normaliseRespondentAuthorityIds,
+} from './utils/opal-maintenance-respondent-authority-response';
 import { OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS } from './constants/opal-maintenance-creditor-account-labels.constant';
 import type { ApplicantAccountDetails } from './interfaces/opal-maintenance-applicant-details.interface';
 import type { ApplicantAccountIdentity } from './interfaces/opal-maintenance-applicant-identity.interface';
@@ -161,7 +166,7 @@ export class OpalMaintenanceService {
 
   private readRespondentAccount<T>(
     accountId: number,
-    resource: 'header-summary' | 'at-a-glance' | 'respondent-account-party',
+    resource: 'header-summary' | 'at-a-glance' | 'respondent-account-party' | 'authority',
     isValidBody: (body: unknown, accountId: number) => body is T,
   ): Observable<RespondentAccountRead<T>> {
     if (!Number.isSafeInteger(accountId) || accountId < 1) throw new Error('Invalid respondent account identifier');
@@ -176,6 +181,7 @@ export class OpalMaintenanceService {
       .pipe(
         map(({ body, headers }) => {
           if (resource === 'respondent-account-party') body = normaliseRespondentPartyIds(body);
+          if (resource === 'authority') body = normaliseRespondentAuthorityIds(body);
           if (!isValidBody(body, accountId)) throw new Error('Invalid respondent account response');
           return { body, etag: this.extractEtagVersion(headers) };
         }),
@@ -273,6 +279,12 @@ export class OpalMaintenanceService {
     respondentAccountId: number,
   ): Observable<RespondentAccountRead<RespondentAccountAtAGlance>> {
     return this.readRespondentAccount(respondentAccountId, 'at-a-glance', isRespondentAccountAtAGlance);
+  }
+
+  public getAuthorityDetails(
+    respondentAccountId: number,
+  ): Observable<RespondentAccountRead<RespondentAccountAuthority>> {
+    return this.readRespondentAccount(respondentAccountId, 'authority', isRespondentAccountAuthority);
   }
 
   /** Reads by account ID and verifies the returned association against the retained Header. */

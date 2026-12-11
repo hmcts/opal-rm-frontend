@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { firstValueFrom, of } from 'rxjs';
 import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
@@ -330,5 +331,27 @@ describe('Applicant full-details tab reads', () => {
     parent.selectTab(false);
     expect(cancel).toHaveBeenCalledOnce();
     expect(resume).toHaveBeenCalledOnce();
+  });
+  it('preserves a failed Change setup on a cancelled read and recovers without losing its operation code', async () => {
+    tab.open(header);
+    const pending = http.expectOne(root);
+    tab.cancel();
+    expect(pending.cancelled).toBe(true);
+    TestBed.inject(GlobalStore).setBannerError({
+      error: true,
+      title: 'Setup unavailable',
+      message: 'Try Change again.',
+      operationId: 'APPLICANT-SETUP-PENDING',
+    });
+    tab.resume();
+    expect(tab.error()?.operationId).toBe('APPLICANT-SETUP-PENDING');
+    expect(tab.data()).toBeNull();
+    expect(tab.loading()).toBe(false);
+    http.expectNone(root);
+    const completed = firstValueFrom(tab.reload(header.applicantAccountId));
+    http.expectOne(root).flush(details, { headers: { ETag: '"v3"' } });
+    expect(await completed).toBe('"v3"');
+    expect(tab.error()).toBeNull();
+    expect(tab.data()?.body).toEqual(details);
   });
 });

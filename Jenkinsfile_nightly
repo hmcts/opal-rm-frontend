@@ -1,5 +1,6 @@
 #!groovy
 /* groovylint-disable CompileStatic */
+import groovy.json.JsonOutput
 import groovy.transform.Field
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
@@ -677,10 +678,56 @@ void setupTestSpecifications() {
   }
 }
 
+// Report the completed RM nightly independently of regular master commit statuses.
+void dispatchNightlyResult(String result) {
+  if (env.JOB_NAME != 'HMCTS_Nightly/opal-rm-frontend/master') {
+    return
+  }
+  if (!env.GIT_CREDENTIALS_ID) {
+    echo 'Nightly notification skipped because GitHub credentials are unavailable.'
+    return
+  }
+
+  try {
+    httpRequest(
+      url: 'https://api.github.com/repos/hmcts/opal-rm-frontend/dispatches',
+      httpMode: 'POST',
+      authentication: env.GIT_CREDENTIALS_ID,
+      contentType: 'APPLICATION_JSON',
+      requestBody: JsonOutput.toJson([
+        event_type: 'opal-nightly-build',
+        client_payload: [result: result, build_url: env.BUILD_URL, sha: env.GIT_COMMIT ?: '']
+      ]),
+      quiet: true,
+      timeout: 15,
+      validResponseCodes: '204'
+    )
+  } catch (InterruptedException interrupted) {
+    throw interrupted
+  } catch (Exception ignored) {
+    echo 'Nightly notification could not be dispatched to GitHub.'
+  }
+}
+
+void withReportedNightlyPipeline(String type, String productName, String component, Closure configure) {
+  try {
+    withNightlyPipeline(type, productName, component, configure)
+  } catch (Exception failure) {
+    // Jenkins may still report SUCCESS while a pipeline exception is unwinding.
+    String result = failure instanceof InterruptedException ? 'ABORTED' : 'FAILURE'
+    try {
+      dispatchNightlyResult(result)
+    } finally {
+      throw failure
+    }
+  }
+  dispatchNightlyResult(currentBuild.currentResult)
+}
+
 // Include extended tests in the selected nightly suites.
 env.EXCLUDE_EXTENDED_TESTS = 'false'
 
-withNightlyPipeline(type, product, component) {
+withReportedNightlyPipeline(type, product, component) {
   loadVaultSecrets(nightlySecrets())
   env.TEST_URL = 'https://opal-rm-frontend.staging.apps.hmcts.net/'
   configureStagingLegacyGatewayUrl()

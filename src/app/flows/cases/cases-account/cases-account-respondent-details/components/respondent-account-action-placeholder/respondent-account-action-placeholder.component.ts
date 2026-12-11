@@ -1,15 +1,8 @@
-import {
-  afterNextRender,
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  ElementRef,
-  inject,
-  viewChild,
-} from '@angular/core';
+import { AccountDetailsActionPlaceholderComponent } from '../../../components/account-details-action-placeholder/account-details-action-placeholder.component';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import {
   RESPONDENT_ACCOUNT_ROUTE,
@@ -26,27 +19,23 @@ const commentHeadings = {
 
 @Component({
   selector: 'app-respondent-account-action-placeholder',
-  imports: [RouterLink],
+  imports: [AccountDetailsActionPlaceholderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="govuk-grid-column-two-thirds">
-      <h1 class="govuk-heading-xl" #headingElement tabindex="-1">{{ heading }}</h1>
-      <a
-        class="govuk-link"
-        id="respondent-account-placeholder-cancel"
-        [routerLink]="details()"
-        [fragment]="returnFragment"
-        [info]="cancelInfo"
-        >{{ cancelText }}</a
-      >
-    </div>
+    <app-account-details-action-placeholder
+      [heading]="heading"
+      linkId="respondent-account-placeholder-cancel"
+      [returnRoute]="details()"
+      [returnFragment]="returnFragment"
+      [returnInfo]="cancelInfo"
+      [linkText]="cancelText"
+    />
   `,
 })
 export class RespondentAccountActionPlaceholderComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly navigation = inject(Router).currentNavigation();
   private readonly title = inject(Title);
-  private readonly headingElement = viewChild.required<ElementRef<HTMLHeadingElement>>('headingElement');
   // Initial navigation can also receive history state after a reload.
   private readonly info = (this.navigation?.trigger === 'popstate'
     ? this.navigation.extras.state
@@ -69,7 +58,6 @@ export class RespondentAccountActionPlaceholderComponent {
 
   constructor() {
     afterNextRender(() => {
-      this.headingElement().nativeElement.focus();
       if (this.commentHeading) this.title.setTitle(`OPAL - ${this.commentHeading}`);
     });
   }

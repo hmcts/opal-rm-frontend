@@ -1,3 +1,4 @@
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -23,7 +24,6 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { BehaviorSubject, filter, firstValueFrom, of, Subject } from 'rxjs';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { CasesAccountApplicantDetailsComponent } from '../cases-account-applicant-details.component';
-import { ApplicantAccountDetailsStore } from '../stores/applicant-account-details.store';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
@@ -219,8 +219,10 @@ describe('Applicant account navigation and display', () => {
       },
     });
     const page = harness.routeNativeElement!;
+    const pendingDetails = http.expectOne(root);
     const navigation = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
     page.querySelector<HTMLAnchorElement>('#applicant-account-add-note')!.click();
+    expect(pendingDetails.cancelled).toBe(true);
     await navigation;
     http.expectOne(root + '/header-summary').flush(header);
     harness.detectChanges();
@@ -295,18 +297,98 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
+  it('announces the full tab load below navigation and resumes it after a rejected navigation', async () => {
+    const { harness, http, router } = await navigate(details + '#applicant', {
+      preload: async (http) => (await pendingHeader(http)).flush(header, { headers: { ETag: '"v1"' } }),
+    });
+    const pending = http.expectOne(root);
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).toContain('Loading account details');
+    const tabs = page.querySelector('#applicant-account-tabs')!;
+    const announcement = page.querySelector('#applicant-account-loading')!;
+    expect(tabs.compareDocumentPosition(announcement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await router.navigateByUrl('/blocked');
+    harness.detectChanges();
+    expect(pending.cancelled).toBe(true);
+    http.expectOne(root).flush(fullDetails);
+    harness.detectChanges();
+    expect(router.url).toBe(details + '#applicant');
+    expect(page.querySelector('#applicant-tab-party-details-heading')).not.toBeNull();
+    expect(page.textContent).not.toContain('Loading account details');
+    http.verify();
+  });
+
+  it('shows denied Change destinations while keeping the account readable with maintenance elsewhere', async () => {
+    const { harness, http } = await navigate(details + '#applicant', {
+      unit: 99,
+      preload: async (http) => (await pendingHeader(http)).flush(header),
+    });
+    http.expectOne(root).flush(fullDetails);
+    harness.detectChanges();
+    const change = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('#applicant-tab-party-details-change');
+    expect(change?.getAttribute('href')).toBe(account + '/applicant/change/permission-denied');
+    expect(harness.routeNativeElement!.textContent).toContain('Synthetic');
+    http.verify();
+  });
+
+  it('opens the real Applicant Change placeholder and keeps its Cancel destination on the originating tab', async () => {
+    const { harness, http, router } = await navigate(account + '/applicant/change#bank-details', {
+      preload: async (http) => (await pendingHeader(http)).flush(header),
+    });
+    expect(router.url).toBe(account + '/applicant/change#bank-details');
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain('Change Applicant details');
+    const cancel = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('#applicant-account-change-return');
+    expect(cancel?.getAttribute('href')).toBe(details + '#applicant');
+    http.expectNone(root);
+    http.verify();
+  });
+
   it('cancels the re-entry Summary when leaving the tab and reads it again on return', async () => {
     const { harness, http, router } = await navigate(details, { preload: enterOverview });
     await router.navigateByUrl(details + '#applicant');
+    harness.detectChanges();
+    const firstDetails = http.expectOne(root);
     await router.navigateByUrl(details);
+    expect(firstDetails.cancelled).toBe(true);
     const pendingSummary = http.expectOne(root + '/at-a-glance');
     await router.navigateByUrl(details + '#applicant');
+    harness.detectChanges();
     expect(pendingSummary.cancelled).toBe(true);
+    const secondDetails = http.expectOne(root);
     await router.navigateByUrl(details);
+    expect(secondDetails.cancelled).toBe(true);
     http.expectOne(root + '/at-a-glance').flush(summary);
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('#applicant-card-heading')).not.toBeNull();
     http.expectNone(root + '/header-summary');
+    http.verify();
+  });
+
+  it('cancels full-details reads before another account opens and reloads on returning to the first account', async () => {
+    const { harness, http, router } = await navigate(details + '#applicant', {
+      preload: async (http) => (await pendingHeader(http)).flush(header, { headers: { ETag: '"v1"' } }),
+    });
+    http.expectOne(root).flush(fullDetails, { headers: { ETag: '"v2"' } });
+    harness.detectChanges();
+    const nextRoot = root.replace('11749', '11750');
+    const second = router.navigateByUrl(details.replace('11749', '11750') + '#applicant');
+    (await pendingHeader(http, nextRoot)).flush({ ...header, applicantAccountId: 11750, accountNumber: 'SECOND' });
+    await second;
+    harness.detectChanges();
+    const secondDetails = http.expectOne(nextRoot);
+    const returning = router.navigateByUrl(details + '#applicant');
+    const firstHeader = await pendingHeader(http);
+    expect(secondDetails.cancelled).toBe(true);
+    firstHeader.flush(header, { headers: { ETag: '"v3"' } });
+    await returning;
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.textContent).toContain('Loading account details');
+    http
+      .expectOne(root)
+      .flush({ ...fullDetails, mainEmail: 'returned@example.invalid' }, { headers: { ETag: '"v3"' } });
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.textContent).toContain('returned@example.invalid');
+    expect(harness.routeNativeElement!.querySelector('#applicant-account-freshness-warning')).toBeNull();
     http.verify();
   });
 
@@ -448,11 +530,11 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
-  it('refreshes only Header on a placeholder and checks both versions when a tab reader registers', async () => {
-    const { harness, http, router } = await navigate(details, {
-      preload: (http) => enterOverview(http, '"v2"'),
-    });
+  it('refreshes Header and full Applicant details through the real tab reader', async () => {
+    const { harness, http, router } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     await router.navigateByUrl(details + '#applicant');
+    harness.detectChanges();
+    http.expectOne(root).flush(fullDetails, { headers: { ETag: '"v1"' } });
     harness.detectChanges();
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLButtonElement>('#applicant-account-refresh')!;
@@ -460,20 +542,18 @@ describe('Applicant account navigation and display', () => {
     refresh.click();
     http.expectNone(root + '/at-a-glance');
     http.expectOne(root + '/header-summary').flush(header, { headers: { ETag: '"v2"' } });
+    http.expectOne(root).flush(fullDetails, { headers: { ETag: '"v3"' } });
     harness.detectChanges();
     expect(page.querySelector('#applicant-account-freshness-confirmation')).toBeNull();
-
-    const reload = vi.fn(() => of('"v3"'));
-    harness
-      .routeDebugElement!.injector.get(ApplicantAccountDetailsStore)
-      .registerTab({ canRefresh: () => of(true), reload });
-    harness.detectChanges();
     refresh.click();
     refresh.click();
+    http
+      .expectOne(root)
+      .flush({ ...fullDetails, mainEmail: 'refreshed@example.invalid' }, { headers: { ETag: '"v3"' } });
     http.expectOne(root + '/header-summary').flush(header, { headers: { ETag: '"v3"' } });
     harness.detectChanges();
-    expect(reload).toHaveBeenCalledOnce();
     expect(page.querySelector('#applicant-account-freshness-confirmation')).not.toBeNull();
+    expect(page.textContent).toContain('refreshed@example.invalid');
     http.verify();
   });
 

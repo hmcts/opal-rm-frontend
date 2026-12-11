@@ -1,4 +1,7 @@
-import { DateTime } from 'luxon';
+import {
+  isOptionalAccountAliases as isOptionalAliases,
+  isOptionalAccountDate as isOptionalDate,
+} from './opal-maintenance-account-response-fields';
 import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
@@ -25,14 +28,6 @@ function isOptionalBoolean(value: unknown): boolean {
 
 function isNonBlankString(value: unknown): boolean {
   return typeof value === 'string' && value.trim().length > 0;
-}
-
-function isOptionalDate(value: unknown): boolean {
-  return (
-    value === undefined ||
-    value === null ||
-    (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && DateTime.fromISO(value, { zone: 'utc' }).isValid)
-  );
 }
 
 function isName(value: unknown): boolean {
@@ -141,26 +136,6 @@ function isOptionalPartyGroup(value: unknown, optionalFields: readonly string[])
       optionalFields.every((field) => isOptionalString(value[field])) &&
       isOptionalAddress(value['address']))
   );
-}
-
-function isOptionalAliases(value: unknown): boolean {
-  if (value == null) return true;
-  if (!Array.isArray(value) || value.length > 5) return false;
-  const ids = new Set<unknown>();
-  const sequences = new Set<unknown>();
-  for (const alias of value) {
-    if (
-      !isRecord(alias) ||
-      !isPositiveId(alias['aliasId']) ||
-      !isPositiveId(alias['sequence']) ||
-      alias['sequence'] > 5 ||
-      !isName(alias)
-    )
-      return false;
-    ids.add(alias['aliasId']);
-    sequences.add(alias['sequence']);
-  }
-  return ids.size === value.length && sequences.size === value.length;
 }
 
 /** Retains the numeric model while accepting decimal-string identifiers from the party endpoint. */

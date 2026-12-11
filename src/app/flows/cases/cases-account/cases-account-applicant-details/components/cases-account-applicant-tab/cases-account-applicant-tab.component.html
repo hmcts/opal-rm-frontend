@@ -1,0 +1,35 @@
+<h2 [class]="style.heading" id="applicant-details-heading">Applicant details</h2>
+<hr id="applicant-details-divider" [class]="style.hr" aria-hidden="true" />
+<app-account-details-read-error
+  [failure]="state.error()"
+  label="Applicant details"
+  alertId="applicant-details-read-error"
+/>
+@if (view(); as tab) {
+  @let account = tab.account;
+  @if (account.kind === 'individual' && account.restricted) {
+    <opal-lib-moj-alert
+      type="warning"
+      id="applicant-details-restriction-warning"
+      ariaLabel="Applicant personal information restriction"
+    >
+      <opal-lib-moj-alert-icon icon type="warning" />
+      <opal-lib-moj-alert-content content>
+        <opal-lib-moj-alert-content-text
+          >Applicant’s personal information should not be shared.</opal-lib-moj-alert-content-text
+        >
+      </opal-lib-moj-alert-content>
+    </opal-lib-moj-alert>
+  }
+  @for (card of tab.cards; track card.section) {
+    <app-account-details-summary-card
+      [idPrefix]="'applicant-tab-' + card.section"
+      [title]="card.title"
+      [rows]="card.rows"
+      [headingLevel]="3"
+      [message]="card.message ?? null"
+      [changeRoute]="card.canChange && changeAccess() !== 'hidden' ? changeRoute() : null"
+      [changeFragment]="changeAccess() === 'allowed' ? card.section : undefined"
+    />
+  }
+}

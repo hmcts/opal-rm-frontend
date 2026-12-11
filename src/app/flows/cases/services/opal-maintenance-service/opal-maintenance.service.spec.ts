@@ -28,40 +28,6 @@ import {
 describe('OpalMaintenanceService', () => {
   let service: OpalMaintenanceService;
   let http: HttpTestingController;
-  describe('Major Creditor published account reads', () => {
-    const root = '/opal-maintenance-service/major-creditor-accounts/11753';
-    it('preserves a quoted ETag and keeps a missing one absent', async () => {
-      const header = firstValueFrom(service.getMajorCreditorAccountHeaderSummary(11753));
-      const summary = firstValueFrom(service.getMajorCreditorAccountAtAGlance(11753));
-      http.expectOne(root + '/header-summary').flush(majorHeader, { headers: { ETag: '"account-version"' } });
-      http.expectOne(root + '/at-a-glance').flush(majorSummary);
-      expect(await header).toEqual({ body: majorHeader, etag: '"account-version"' });
-      expect(await summary).toEqual({ body: majorSummary, etag: null });
-    });
-    it('rejects invalid account identifiers before sending a GET', () => {
-      expect(() => service.getMajorCreditorAccountHeaderSummary(0)).toThrow('Invalid major creditor account ID');
-    });
-    it.each([
-      { creditorAccountId: 907 },
-      { majorCreditorId: 0 },
-      { businessUnitId: null },
-      { accountNumber: '' },
-      { awaitingPayout: null },
-      { organisationName: '' },
-    ])('rejects malformed Header field %j', async (override) => {
-      const result = firstValueFrom(service.getMajorCreditorAccountHeaderSummary(11753));
-      http.expectOne(root + '/header-summary').flush({ ...majorHeader, ...override });
-      await expect(result).rejects.toThrow('Invalid major creditor account response');
-    });
-    it.each([null, { creditorAccountId: 907 }, { address: { lines: [3] } }, { paymentMethod: false }])(
-      'rejects malformed At a glance %j',
-      async (override) => {
-        const result = firstValueFrom(service.getMajorCreditorAccountAtAGlance(11753));
-        http.expectOne(root + '/at-a-glance').flush(override === null ? null : { ...majorSummary, ...override });
-        await expect(result).rejects.toThrow('Invalid major creditor account response');
-      },
-    );
-  });
   const countries: IOpalMaintenanceCountryReferenceDataResponse = {
     count: 1,
     refData: [
@@ -113,6 +79,41 @@ describe('OpalMaintenanceService', () => {
   });
 
   afterEach(() => http.verify());
+
+  describe('Major Creditor published account reads', () => {
+    const root = '/opal-maintenance-service/major-creditor-accounts/11753';
+    it('preserves a quoted ETag and keeps a missing one absent', async () => {
+      const header = firstValueFrom(service.getMajorCreditorAccountHeaderSummary(11753));
+      const summary = firstValueFrom(service.getMajorCreditorAccountAtAGlance(11753));
+      http.expectOne(root + '/header-summary').flush(majorHeader, { headers: { ETag: '"account-version"' } });
+      http.expectOne(root + '/at-a-glance').flush(majorSummary);
+      expect(await header).toEqual({ body: majorHeader, etag: '"account-version"' });
+      expect(await summary).toEqual({ body: majorSummary, etag: null });
+    });
+    it('rejects invalid account identifiers before sending a GET', () => {
+      expect(() => service.getMajorCreditorAccountHeaderSummary(0)).toThrow('Invalid major creditor account ID');
+    });
+    it.each([
+      { creditorAccountId: 907 },
+      { majorCreditorId: 0 },
+      { businessUnitId: null },
+      { accountNumber: '' },
+      { awaitingPayout: null },
+      { organisationName: '' },
+    ])('rejects malformed Header field %j', async (override) => {
+      const result = firstValueFrom(service.getMajorCreditorAccountHeaderSummary(11753));
+      http.expectOne(root + '/header-summary').flush({ ...majorHeader, ...override });
+      await expect(result).rejects.toThrow('Invalid major creditor account response');
+    });
+    it.each([null, { creditorAccountId: 907 }, { address: { lines: [3] } }, { paymentMethod: false }])(
+      'rejects malformed At a glance %j',
+      async (override) => {
+        const result = firstValueFrom(service.getMajorCreditorAccountAtAGlance(11753));
+        http.expectOne(root + '/at-a-glance').flush(override === null ? null : { ...majorSummary, ...override });
+        await expect(result).rejects.toThrow('Invalid major creditor account response');
+      },
+    );
+  });
 
   it.each([0, Number.MAX_SAFE_INTEGER + 1])(
     'rejects invalid Applicant ID %s before requesting either resource',

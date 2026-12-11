@@ -16,6 +16,7 @@ def extract = { node ->
     selected.join('\n')
 }
 Map hooks = [:]
+Map weightHooks = [:]
 source.AST.statementBlock.visit(new CodeVisitorSupport() {
     void visitMethodCallExpression(MethodCallExpression call) {
         String method = call.methodAsString
@@ -23,6 +24,10 @@ source.AST.statementBlock.visit(new CodeVisitorSupport() {
         if (method in ['before', 'afterAlways'] && arguments.size() == 2 &&
             arguments[0].text in ['stageTest', 'stageFunctionalDev', 'stageFunctionalStg']) {
             hooks["${method}:${arguments[0].text}".toString()] = extract(call)
+        }
+        if (method == 'afterSuccess' && arguments.size() == 2 &&
+            arguments[0].text in ['stageFunctionalDev', 'stageFunctionalStg']) {
+            weightHooks[arguments[0].text] = extract(call)
         }
         // Evaluate the real registration loop too: later before callbacks replace earlier ones in Infrastructure.
         if (method == 'each' && call.objectExpression.text == '[stageFunctionalStg, fullFunctionalTest:stg]') {
@@ -212,3 +217,72 @@ for (String stage : ['stageTest', 'stageFunctionalDev', 'stageFunctionalStg']) {
     }
 }
 println "${scenarios} actual-hook freshness scenarios passed"
+
+// Exercise the actual artifact restore and both success hooks against a disposable Jenkins workspace.
+assert weightHooks.size() == 2
+String weightMethods = source.AST.methods.findAll {
+    it.name in ['performArtifactOperations', 'archiveFunctionalStageWeights', 'archiveArtifact', 'shouldPublishSmokeReport']
+}.collect(extract).join('\n')
+String weightScript = 'import groovy.transform.Field\n' + lines.findAll { it.startsWith('@Field String ') }.join('\n') +
+    '\n' + weightMethods + '\n' + weightHooks.values().join('\n') + '\nreturn this'
+String root = 'cypress/parallel/weights'
+String active = 'functional-parallel-weights.json'
+String canonical = 'default-functional-parallel-weights.json'
+String smoke = 'smoke-parallel-weights.json'
+String allSpecs = 'cypress/e2e/functional/opal/**/*.feature'
+String defaultTags = 'not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff'
+def cases = [
+    [name: 'first broad run', output: 'full', expected: 'full'],
+    [name: 'tagged cold start', tags: '@focused', output: 'subset'],
+    [name: 'old unverified artifact', oldAlias: 'subset', extended: true, output: 'extended'],
+    [name: 'fresh stage workspace', freshStage: true, output: 'full', expected: 'full'],
+    [name: 'full refresh', saved: 'previous', output: 'full', expected: 'full', smokeOutput: 'fresh smoke'],
+    [name: 'tagged carry-forward', tags: '@focused', saved: 'previous', output: 'subset', expected: 'previous', oldSmoke: 'old smoke'],
+    [name: 'directory-filtered carry-forward', specs: 'cypress/e2e/functional/opal/{required,authorisation}/**/*.feature',
+     saved: 'previous', output: 'subset', expected: 'previous'],
+    [name: 'extended carry-forward', extended: true, saved: 'previous', output: 'extended', expected: 'previous'],
+    [name: 'no timing output on fresh checkout'],
+]
+for (String stage : ['dev', 'stg']) {
+    for (Map item in cases) {
+        File workspace = Files.createTempDirectory('rm-weight-hooks-').toFile()
+        try {
+            def local = { name -> new File(workspace, name as String) }
+            def write = { name, body -> local(name).parentFile.mkdirs(); local(name).text = body }
+            // Reused workspace files must never seed the new build without a verified artifact.
+            write("${root}/${active}", 'stale')
+            write("${root}/pipeline/${canonical}", 'stale')
+            Map archived = [:], registered = [:]
+            Map env = [TEST_SPECS: item.specs ?: allSpecs, CYPRESS_TAGS: item.tags ?: defaultTags,
+                SKIP_SMOKE: item.tags ? 'true' : 'false', EXCLUDE_EXTENDED_TESTS: item.extended ? 'false' : 'true']
+            def binding = new Binding([env: env, projectName: 'master', stageFunctionalDev: 'dev', stageFunctionalStg: 'stg',
+                functionalXmlReport: 'functional.xml', smokeXmlReport: 'smoke.xml', lastSuccessful: { 'success' },
+                script: { fn -> fn() }, echo: { message -> }, afterSuccess: { name, fn -> registered[name] = fn },
+                fileExists: { name -> local(name).isFile() },
+                copyArtifacts: { options ->
+                    if (item.saved) write("${root}/pipeline/${canonical}", item.saved)
+                    if (item.oldAlias) write("${root}/pipeline/${active}", item.oldAlias)
+                    if (item.oldSmoke) write("${root}/pipeline/${smoke}", item.oldSmoke)
+                },
+                archiveArtifacts: { options ->
+                    if (local(options.artifacts).isFile()) archived[local(options.artifacts).name] = local(options.artifacts).text
+                },
+                sh: { cmd ->
+                    def proc = new ProcessBuilder('sh', '-ec', cmd.toString()).directory(workspace).redirectErrorStream(true).start()
+                    String output = proc.inputStream.text
+                    assert proc.waitFor() == 0 : "${item.name}: ${output}"
+                }])
+            def pipeline = new GroovyShell(loader, binding).evaluate(weightScript)
+            pipeline.performArtifactOperations()
+            File restored = local("${root}/${active}")
+            assert (restored.exists() ? restored.text : null) == item.saved : item.name
+            if (item.freshStage) local("${root}/pipeline").deleteDir()
+            if (item.output) write("${root}/${active}", item.output)
+            if (item.smokeOutput) write("${root}/${smoke}", item.smokeOutput)
+            registered[stage]()
+            assert archived[canonical] == item.expected && archived[active] == item.expected : "${item.name}: ${archived}"
+            assert archived[smoke] == (item.smokeOutput ?: item.oldSmoke) : item.name
+        } finally { workspace.deleteDir() }
+    }
+}
+println "${cases.size() * 2} functional weight scenarios passed for dev and staging"

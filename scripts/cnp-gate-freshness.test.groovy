@@ -55,7 +55,7 @@ class Kubectl {
 def abort = { message -> loader.loadClass('hudson.AbortException').getConstructor(String).newInstance(message) }
 int scenarios = 0
 for (String stage : ['stageTest', 'stageFunctionalDev', 'stageFunctionalStg']) {
-    for (String failure : ['metadata', 'reporting', 'prepare', 'none', * (stage == 'stageTest' ? ['skip'] : [])]) {
+    for (String failure : ['metadata', 'reporting', 'prepare', 'none', * (stage == 'stageTest' ? ['skip', 'browser', 'interrupted'] : [])]) {
         File workspace = Files.createTempDirectory('cnp-freshness-').toFile()
         try {
             def write = { String name, String value ->
@@ -81,7 +81,10 @@ for (String stage : ['stageTest', 'stageFunctionalDev', 'stageFunctionalStg']) {
                 'functional-output/unknown/data.json', 'archives/previous-stage/report.html']
             stale.each { write(it, 'STALE') }; preserved.each { write(it, "KEEP:${it}") }
             List events = []; List published = []; List archived = []; Map registered = [:]
-            Map build = [result: 'SUCCESS']; def caught
+            Map build = [result: 'SUCCESS']
+            String stageResult = 'SUCCESS'
+            def interruption = new InterruptedException('component interrupted')
+            def caught
             def execute = { String command ->
                 if (command.contains('kubectl wait')) {
                     events << 'readiness'
@@ -110,6 +113,8 @@ for (String stage : ['stageTest', 'stageFunctionalDev', 'stageFunctionalStg']) {
                 write(stage == 'stageTest' ? 'functional-output/component/edge/html/component-report.html' :
                     'functional-output/prod/edge/cucumber/edge-report.html', 'FRESH')
                 if (stage != 'stageTest') write('smoke-output/prod/edge/cucumber/smoke-report.html', 'FRESH')
+                if (failure == 'browser') throw abort('Cypress exited 1')
+                if (failure == 'interrupted') throw interruption
             }
             def yarn = { String command ->
                 String gate = command == 'check:cypress:test-metadata' ? 'metadata' :
@@ -130,6 +135,13 @@ for (String stage : ['stageTest', 'stageFunctionalDev', 'stageFunctionalStg']) {
                 before: { name, closure -> registered["before:${name}".toString()] = closure },
                 afterAlways: { name, closure -> registered["afterAlways:${name}".toString()] = closure },
                 script: { closure -> closure() }, echo: { message -> },
+                catchError: { Map options, Closure body ->
+                    try { body() } catch (Exception error) {
+                        if (error instanceof InterruptedException && options.catchInterruptions == false) throw error
+                        build.result = options.buildResult
+                        stageResult = options.stageResult
+                    }
+                },
                 withAksClient: { subscription, environment, productName, closure -> closure() },
                 withEnv: { values, closure -> closure() },
                 sh: { command -> execute(command instanceof Map ? command.script.toString() : command.toString()) },
@@ -164,13 +176,26 @@ for (String stage : ['stageTest', 'stageFunctionalDev', 'stageFunctionalStg']) {
                     }
                 }
             }
-            registered["afterAlways:${name}"]()
+            try { registered["afterAlways:${name}"]() }
+            catch (InterruptedException error) {
+                caught = error
+                build.result = 'ABORTED'
+                stageResult = 'ABORTED'
+            }
             preserved.each { assert new File(workspace, it).text == "KEEP:${it}" }
+            if (stage == 'stageTest') {
+                String expectedResult = failure in ['none', 'skip'] ? 'SUCCESS' :
+                    failure == 'interrupted' ? 'ABORTED' : 'FAILURE'
+                assert stageResult == expectedResult : "component stage result on ${failure}: ${stageResult}"
+                assert build.result == expectedResult
+                if (failure == 'interrupted') assert caught.is(interruption)
+                else assert caught == null
+            }
             if (failure == 'skip') {
                 assert events.empty; stale.each { assert new File(workspace, it).text == 'STALE' }
             } else {
                 assert events[0] == 'prepare' : "${stage}/${failure}: ${events}"
-                if (failure == 'none') {
+                if (failure in ['none', 'browser', 'interrupted']) {
                     List expected = ['prepare', 'metadata', 'reporting'] +
                         (stage == 'stageFunctionalStg' ? ['readiness'] : []) + ['browser']
                     assert events.take(expected.size()) == expected
@@ -182,7 +207,7 @@ for (String stage : ['stageTest', 'stageFunctionalDev', 'stageFunctionalStg']) {
                             'functional-output/component/edge/zephyr/cypress-report-1.json')
                         assert snapshot.text == 'FRESH'
                     }
-                    assert build.result == 'SUCCESS'
+                    if (failure == 'none') assert build.result == 'SUCCESS'
                     if (stage == 'stageFunctionalStg') {
                         int previousEvents = events.size()
                         registered['before:fullFunctionalTest:stg']()

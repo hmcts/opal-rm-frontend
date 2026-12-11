@@ -575,25 +575,25 @@ withPipeline(type, product, component) {
             List<String> labels = projectLabels
             if (labels.contains(skipLabelComponent)) {
                 echo "Skipping opal component tests due to label: ${skipLabelComponent}"
-      } else {
+            } else {
                 echo 'Running opal component tests (no skip label present)'
                 try {
-                    prepareReportAttempt('component')
-                    yarnBuilder.yarn('check:cypress:test-metadata')
-                    yarnBuilder.yarn('test:reporting')
-                    yarnBuilder.yarn('test:component')
-        } catch (hudson.AbortException e) {
-                    echo "Opal component tests failed: ${e}"
-                    currentBuild.result = 'FAILURE'
-        } finally {
+                    catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', catchInterruptions: false,
+                        message: 'Opal component checks failed') {
+                        prepareReportAttempt('component')
+                        yarnBuilder.yarn('check:cypress:test-metadata')
+                        yarnBuilder.yarn('test:reporting')
+                        yarnBuilder.yarn('test:component')
+                    }
+                } finally {
                     if (reportAttemptsPrepared.component) {
                         snapshotZephyrReports('functional-output', "functional-output/component/${resolvedBrowserToRun()}")
                         archiveArtifact(functionalArtifactsGlob)
                         publishHtmlReport(
-                        "functional-output/component/${resolvedBrowserToRun()}/html/",
-                        'component-report.html',
-                        "Component Test Report (${resolvedBrowserToRun()})"
-                      )
+                            "functional-output/component/${resolvedBrowserToRun()}/html/",
+                            'component-report.html',
+                            "Component Test Report (${resolvedBrowserToRun()})"
+                        )
                     }
                 }
             }

@@ -49,8 +49,8 @@ const changeGuard = createAccountChangePermissionGuard({
   header: (maintenance, id) => maintenance.getApplicantAccountHeaderSummary(id),
 });
 const loadChange = () =>
-  import('../components/applicant-account-change-placeholder/applicant-account-change-placeholder.component').then(
-    (module) => module.ApplicantAccountChangePlaceholderComponent,
+  import('../../components/account-details-change-placeholder/account-details-change-placeholder.component').then(
+    (module) => module.AccountDetailsChangePlaceholderComponent,
   );
 
 const applicantAccountPages: Routes = [
@@ -63,7 +63,13 @@ const applicantAccountPages: Routes = [
   },
   {
     path: 'applicant/change',
-    data: PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+    data: {
+      ...PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+      accountRoute: APPLICANT_ACCOUNT_ROUTE,
+      idParam: 'applicantAccountId',
+      returnTab: 'applicant',
+      returnLinkId: 'applicant-account-change-return',
+    },
     children: [
       {
         path: '',

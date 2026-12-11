@@ -1,3 +1,4 @@
+import { APPLICANT_ACCOUNT_ROUTE } from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
 import {
   BUSINESS_UNIT_ID_RESOLVER,
   businessUnitRoutePermissionsGuard,
@@ -45,7 +46,13 @@ describe('page routes', () => {
     expect(applicant?.data?.['hidePrimaryNav']).toBeUndefined();
     expect(applicant?.children?.map(({ path }) => path)).toEqual(['details', 'applicant/change', 'note/add']);
     const change = applicant?.children?.find(({ path }) => path === 'applicant/change');
-    expect(change?.data).toEqual(PRIMARY_NAV_HIDDEN_ROUTE_DATA);
+    expect(change?.data).toEqual({
+      ...PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+      accountRoute: APPLICANT_ACCOUNT_ROUTE,
+      idParam: 'applicantAccountId',
+      returnTab: 'applicant',
+      returnLinkId: 'applicant-account-change-return',
+    });
     expect(change?.children?.map(({ path }) => path)).toEqual(['', 'permission-denied']);
     expect(change?.children?.every((child) => child.data?.['hidePrimaryNav'] === undefined)).toBe(true);
     expect(applicant?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();

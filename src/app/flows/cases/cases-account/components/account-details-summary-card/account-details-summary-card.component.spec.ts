@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AccountDetailsSummaryCardComponent } from './account-details-summary-card.component';
@@ -50,5 +51,34 @@ describe('AccountDetailsSummaryCardComponent', () => {
     expect(page.textContent).not.toContain('None provided');
     expect(page.querySelector('dl')).toBeNull();
     expect(page.querySelector('a')).toBeNull();
+  });
+});
+
+@Component({
+  imports: [AccountDetailsSummaryCardComponent],
+  template: `
+    <app-account-details-summary-card idPrefix="combined-card" title="Combined card" [rows]="rows">
+      <p id="leading-warning">Leading warning</p>
+      <p accountDetailsCardFooter id="permission-message">Banking withheld</p>
+    </app-account-details-summary-card>
+  `,
+})
+class ProjectedCard {
+  readonly rows = [{ label: 'Name', lines: ['Synthetic payee'] }];
+}
+
+describe('Account Details card projection', () => {
+  it('retains leading content and rows while placing named trailing content after the list', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ProjectedCard);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const list = page.querySelector('dl')!;
+    const leading = page.querySelector('#leading-warning')!;
+    const footer = page.querySelector('#permission-message')!;
+    expect(list.textContent).toContain('Synthetic payee');
+    expect(leading.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(page.querySelectorAll('#permission-message')).toHaveLength(1);
   });
 });

@@ -76,6 +76,33 @@ class MasterReportTest(unittest.TestCase):
         self.assertIn("RM frontend master", card["body"][0]["items"][0]["text"])
         self.assertEqual({a["url"] for a in card["actions"]}, {MASTER_JOB, MASTER_JOB + "2/", COMMIT})
 
+    def test_master_time_uses_first_trusted_running_status_for_this_build(self):
+        self.current["created_at"] = "2026-12-10T10:02:08Z"
+        running = {**self.current, "id": 1, "state": "pending", "description": "This commit is being built",
+                   "target_url": MASTER_JOB + "2/", "created_at": "2026-12-10T10:01:03Z"}
+        earlier = {**running, "created_at": "2026-12-10T09:00:00Z"}
+        self.history[SHA].extend([
+            {**earlier, "creator": {"login": "other-ci[bot]"}},
+            {**earlier, "target_url": MASTER_JOB + "20/"},
+            {**earlier, "description": "Queued"},
+            {**running, "created_at": "2026-12-10T10:02:00Z"}, running,
+        ])
+        self.report()
+        card = self.send.call_args.args[0]
+        self.assertEqual(card["body"][2]["text"], "Build time · 1m 05s")
+
+    def test_master_still_reports_when_timing_is_unavailable(self):
+        self.current["created_at"] = "2026-12-10T10:02:08Z"
+        for start in (None, "invalid", "2026-12-10T10:02:09Z"):
+            with self.subTest(start=start):
+                self.history[SHA] = [self.current, {**self.current, "id": 1, "state": "pending",
+                                                   "description": "This commit is being built", "created_at": start}]
+                self.send.reset_mock()
+                self.report()
+                self.assertEqual(self.channels(), ["builds"])
+                self.assertFalse(any(block.get("text", "").startswith("Build time")
+                                     for block in self.send.call_args.args[0]["body"]))
+
     def test_report_all_setting_also_sends_routine_green_to_alerts(self):
         self.env["REPORT_ALL_BUILDS"] = "true"
         self.report()
@@ -150,9 +177,52 @@ class MasterReportTest(unittest.TestCase):
         self.assertIn("a newer master build has completed", card["body"][1]["text"])
         self.assertNotIn("RECOVERED", card["body"][0]["items"][0]["text"])
 
+    def test_latest_lookup_failure_keeps_confirmed_results_and_uses_numbered_wording(self):
+        self.previous["state"] = "failure"
+        for state, expected_channels, label in [
+            ("failure", ["alerts", "builds"], "RED"),
+            ("success", ["builds"], "GREEN"),
+            ("error", ["alerts", "builds"], "ABORTED"),
+        ]:
+            with self.subTest(state=state):
+                self.send.reset_mock()
+                self.current.update(state=state, description="Jenkins build aborted" if state == "error" else "")
+                self.api.side_effect = self.fail_lookup_at("/commits/master")
+                self.report()
+                self.assertEqual(self.channels(), expected_channels)
+                for call in self.send.call_args_list:
+                    card = call.args[0]
+                    self.assertIn(f"Build #2 ended {label}", card["body"][1]["text"])
+                    self.assertIn("latest master result", card["body"][1]["text"])
+                    self.assertNotIn("a newer master build has completed", card["body"][1]["text"])
+                    self.assertNotIn("RECOVERED", card["body"][0]["items"][0]["text"])
+                    self.assertNotIn("NOT FIXED", card["body"][0]["items"][0]["text"])
+
+    def test_missing_prior_history_still_delivers_a_verified_failure(self):
+        self.current["state"] = "failure"
+        self.api.side_effect = self.fail_lookup_at("/commits/" + PREVIOUS_SHA)
+        self.report()
+        self.assertEqual(self.channels(), ["alerts", "builds"])
+        self.assertIn("FAILURE", self.send.call_args.args[0]["body"][0]["items"][0]["text"])
+        self.assertNotIn(COMMIT, [action["url"] for action in self.send.call_args.args[0]["actions"]])
+
+    def test_failure_to_verify_original_event_cannot_send_an_alert(self):
+        self.current["state"] = "failure"
+        self.api.side_effect = subprocess.CalledProcessError(1, ["gh", "api"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.report()
+        self.send.assert_not_called()
+
+    def fail_lookup_at(self, suffix):
+        def github(path):
+            if path.endswith(suffix):
+                raise subprocess.CalledProcessError(1, ["gh", "api"])
+            return self.github(path)
+        return github
+
     def test_failed_alert_delivery_still_attempts_builds_and_fails_reporting(self):
         self.current["state"] = "failure"
-        self.send.side_effect = [subprocess.CalledProcessError(22, "curl"), None]
+        self.send.side_effect = [teams_card.WebhookDeliveryError("HTTP 302"), None]
         with self.assertRaisesRegex(SystemExit, "Alerts"):
             self.report()
         self.assertEqual(self.channels(), ["alerts", "builds"])
@@ -178,6 +248,18 @@ class NightlyReportTest(unittest.TestCase):
                     links.add(NIGHTLY_JOB + "17/console")
                 self.assertEqual({a["url"] for a in card["actions"]}, links)
 
+    def test_nightly_time_is_optional_and_reported_in_whole_seconds(self):
+        for value, label in [("3723009", "1h 02m 03s"), ("2099", "2s"), ("0", "0s"),
+                             ("", None), ("-1", None), ("invalid", None)]:
+            with self.subTest(value=value), patch.dict(
+                os.environ, {**self.env, "BUILD_RESULT": "SUCCESS", "BUILD_DURATION_MS": value}, clear=True
+            ), patch.object(nightly, "send_card") as send:
+                nightly.main()
+                send.assert_called_once()
+                body = send.call_args.args[0]["body"]
+                timing = [block["text"] for block in body if block.get("text", "").startswith("Build time")]
+                self.assertEqual(timing, [f"Build time · {label}"] if label else [])
+
     def test_wrong_job_or_invalid_payload_or_missing_webhook_cannot_post(self):
         for overrides in ({"BUILD_URL": MASTER_JOB + "17/"},
                           {"BUILD_URL": self.env["BUILD_URL"].replace("opal-rm-frontend", "opal-frontend")},
@@ -188,6 +270,29 @@ class NightlyReportTest(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     nightly.main()
                 send.assert_not_called()
+
+    def test_webhook_accepts_only_http_2xx_responses(self):
+        destination = "https://nightly.example.invalid/hook"
+        env = {**self.env, "BUILD_RESULT": "SUCCESS", "NIGHTLY_WEBHOOK_URL": destination}
+        for code in ("200", "202", "204", "299", "301", "302", "307", "308", "", "invalid"):
+            process = subprocess.CompletedProcess([], 0, stdout=code)
+            with (self.subTest(code=code), patch.dict(os.environ, env, clear=True),
+                  patch.object(teams_card.subprocess, "run", return_value=process) as curl,
+                  redirect_stdout(io.StringIO()) as output):
+                if code.startswith("2"):
+                    nightly.main()
+                    self.assertIn("Webhook accepted the card", output.getvalue())
+                else:
+                    with self.assertRaises(SystemExit) as failure:
+                        nightly.main()
+                    self.assertNotIn("Webhook accepted", output.getvalue())
+                    self.assertNotIn(destination, str(failure.exception))
+                    if code.startswith("3"):
+                        self.assertIn(f"HTTP {code}", str(failure.exception))
+                args = curl.call_args.args[0]
+                self.assertEqual(args[args.index("--write-out") + 1], "%{http_code}")
+                self.assertNotIn("--location", args)
+                self.assertNotIn("-L", args)
 
     def test_webhook_failure_is_reported_without_printing_its_url(self):
         destination = "https://nightly.example.invalid/hook"

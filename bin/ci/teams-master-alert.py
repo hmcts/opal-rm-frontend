@@ -18,12 +18,14 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime
 
-from teams_card import commit_action, jenkins_actions, make_card, send_card
+from teams_card import WebhookDeliveryError, commit_action, jenkins_actions, make_card, send_card
 
 
 REPO = "opal-rm-frontend"
 BASE = f"repos/hmcts/{REPO}"
+GITHUB_LOOKUP_ERRORS = (subprocess.CalledProcessError, json.JSONDecodeError)
 MASTER_JOB = f"https://sds-build.hmcts.net/job/HMCTS/job/{REPO}/job/master/"
 MASTER_BUILD = re.compile(
     rf"^{re.escape(MASTER_JOB)}(\d+)(?:/|$)"
@@ -91,6 +93,28 @@ def completed_builds():
             if build["state"] in ("success", "failure", "error")][:2]
 
 
+def status_time(status):
+    """Read GitHub's UTC status timestamp when present."""
+    try:
+        return datetime.strptime(status.get("created_at", ""), "%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        return None
+
+
+def elapsed_seconds(final_status, statuses):
+    """Measure from the earliest Jenkins running status to the final result."""
+    finished = status_time(final_status)
+    if finished is None:
+        return None
+    starts = []
+    for status in statuses:
+        if status["state"] == "pending" and status.get("description") == "This commit is being built":
+            started = status_time(status)
+            if started is not None and started <= finished:
+                starts.append(started)
+    return int((finished - min(starts)).total_seconds()) if starts else None
+
+
 def status_for_event(sha, event_id, event_url):
     """Confirm this is the final status for that build.
 
@@ -98,12 +122,16 @@ def status_for_event(sha, event_id, event_url):
     ID must match the latest status for its build, so pending or superseded
     events do not produce duplicate cards.
     """
-    statuses = [status for status in api(f"{BASE}/commits/{sha}/statuses?per_page=100")
-                if status.get("target_url") == event_url
-                and is_jenkins_status(status)]
-    latest = max(statuses, key=lambda status: status["id"], default=None)
+    build_number = MASTER_BUILD.match(event_url).group(1)
+    statuses = []
+    for status in api(f"{BASE}/commits/{sha}/statuses?per_page=100"):
+        match = MASTER_BUILD.match(status.get("target_url") or "")
+        if match and match.group(1) == build_number and is_jenkins_status(status):
+            statuses.append(status)
+    event_statuses = (status for status in statuses if status.get("target_url") == event_url)
+    latest = max(event_statuses, key=lambda status: status["id"], default=None)
     if latest and latest["id"] == event_id and latest["state"] in ("success", "failure", "error"):
-        return latest
+        return {**latest, "duration_seconds": elapsed_seconds(latest, statuses)}
     return None
 
 
@@ -179,7 +207,7 @@ def merged_pr_for_commit(sha):
         if len(merged) != 1:
             return None
         return api(f'{BASE}/pulls/{merged[0]["number"]}')
-    except subprocess.CalledProcessError:
+    except GITHUB_LOOKUP_ERRORS:
         print("PR metadata unavailable; sending build result without attribution.", file=sys.stderr)
         return None
 
@@ -227,7 +255,8 @@ def card_for(message, build, merged_pr=None, new_code=False, recovered=False, no
                         "wrap": True, "size": "Small", "spacing": "Small"})
         actions.append(commit_action(REPO, build["sha"]))
     heading = f"{'🔴' if failed else '🟢'} RM frontend master · #{number} · {status}"
-    return make_card(heading, message, "attention" if failed else "good", actions, details)
+    return make_card(heading, message, "attention" if failed else "good", actions, details,
+                     duration_seconds=build.get("duration_seconds"))
 
 
 def main():
@@ -248,7 +277,11 @@ def main():
         return
     current = {**current, "sha": sha}
     number = int(MASTER_BUILD.match(event_url).group(1))
-    previous_numbered, previous_completed = previous_builds(sha, number)
+    try:
+        previous_numbered, previous_completed = previous_builds(sha, number)
+    except GITHUB_LOOKUP_ERRORS:
+        previous_numbered, previous_completed = None, None
+        print("Previous master build history is unavailable.", file=sys.stderr)
     message = message_for(current, previous_numbered, previous_completed, report_all=True)
     alerts_webhook = os.environ.get("ALERTS_WEBHOOK_URL")
     builds_webhook = os.environ.get("BUILDS_WEBHOOK_URL")
@@ -265,35 +298,36 @@ def main():
     not_fixed = (current["state"] in ("failure", "error") and not is_aborted(current)
                  and previous_completed and previous_completed["state"] in ("failure", "error")
                  and not is_aborted(previous_completed))
+    send_alert = report_all_alerts
+    if not send_alert and message_for(current, previous_numbered, previous_completed):
+        try:
+            builds = completed_builds()
+        except GITHUB_LOOKUP_ERRORS:
+            builds = []
+            print("Latest master build history is unavailable.", file=sys.stderr)
+        latest = builds[0] if builds else None
+        is_latest = latest and latest["id"] == event_id and latest["target_url"] == event_url
+        send_alert = current["state"] in ("failure", "error") or is_latest
+        if not is_latest:
+            if is_aborted(current):
+                result = "ABORTED"
+            elif current["state"] in ("failure", "error"):
+                result = "RED"
+            else:
+                result = "GREEN"
+            if latest and int(MASTER_BUILD.match(latest["target_url"]).group(1)) > number:
+                message = f"Build #{number} ended {result}; a newer master build has completed."
+            else:
+                message = f"Build #{number} ended {result}. The latest master result could not be verified."
+                not_fixed = False
+            message += " Check the latest master result before routine merges."
+            recovered = False
+
     card = card_for(message, current, merged_pr, new_code,
                     recovered=bool(recovered), not_fixed=bool(not_fixed))
-    alert_message = message_for(current, previous_numbered, previous_completed, report_all_alerts)
     destinations = [("Builds", builds_webhook)]
-    if alert_message:
-        if report_all_alerts:
-            destinations.insert(0, ("Alerts", alerts_webhook))
-        else:
-            builds = completed_builds()
-            is_latest = bool(builds and builds[0]["id"] == event_id
-                             and builds[0]["target_url"] == event_url)
-            if builds and not is_latest:
-                if is_aborted(current):
-                    result = "ABORTED"
-                elif current["state"] in ("failure", "error"):
-                    result = "RED"
-                else:
-                    result = "GREEN"
-                stale_message = (f"Build #{number} ended {result}; a newer master build has completed. "
-                                 "Check the latest master result before routine merges.")
-                message = stale_message
-                card = card_for(message, current, merged_pr, new_code,
-                                not_fixed=bool(not_fixed))
-            if current["state"] in ("failure", "error"):
-                destinations.insert(0, ("Alerts", alerts_webhook))
-            elif is_latest:
-                destinations.insert(0, ("Alerts", alerts_webhook))
-            else:
-                print("A newer completed master build superseded this event for Alerts.")
+    if send_alert:
+        destinations.insert(0, ("Alerts", alerts_webhook))
     print(message)
     failed = [name for name, webhook in webhooks.items() if not webhook]
     for name in failed:
@@ -304,8 +338,8 @@ def main():
         try:
             send_card(card, webhook)
             print(f"Sent to {name} channel.")
-        except subprocess.CalledProcessError:
-            print(f"Failed to send to {name} channel.", file=sys.stderr)
+        except WebhookDeliveryError as error:
+            print(f"Failed to send to {name} channel ({error}).", file=sys.stderr)
             failed.append(name)
     if failed:
         sys.exit(f"Teams delivery failed for: {', '.join(failed)}.")

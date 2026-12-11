@@ -1,6 +1,7 @@
 """Shared Teams card layout, Jenkins links and webhook delivery."""
 
 import json
+import re
 import subprocess
 
 
@@ -23,8 +24,20 @@ def commit_action(repo, sha):
             "url": f"https://github.com/hmcts/{repo}/commit/{sha}"}
 
 
-def make_card(heading, message, colour, actions, details=None):
+def make_card(heading, message, colour, actions, details=None, *, duration_seconds=None):
     """Use the same Adaptive Card structure for master and nightly results."""
+    timing = []
+    if duration_seconds is not None:
+        hours, remainder = divmod(duration_seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        if hours:
+            duration = f"{hours}h {minutes:02d}m {seconds:02d}s"
+        elif minutes:
+            duration = f"{minutes}m {seconds:02d}s"
+        else:
+            duration = f"{seconds}s"
+        timing.append({"type": "TextBlock", "text": f"Build time · {duration}", "wrap": True,
+                       "size": "Small", "spacing": "Small"})
     return {
         "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
         "type": "AdaptiveCard",
@@ -36,9 +49,13 @@ def make_card(heading, message, colour, actions, details=None):
             ]},
             {"type": "TextBlock", "text": message, "wrap": True, "separator": True,
              "spacing": "Medium"},
-        ] + (details or []),
+        ] + timing + (details or []),
         "actions": actions,
     }
+
+
+class WebhookDeliveryError(Exception):
+    """Report a delivery failure without revealing the webhook or card."""
 
 
 def send_card(card, webhook):
@@ -53,9 +70,13 @@ def send_card(card, webhook):
         "--connect-timeout", "5", "--max-time", "15", "--retry", "2",
         "--retry-delay", "2", "--retry-max-time", "45",
         "-H", "Content-Type: application/json", "--data", json.dumps(payload),
-        "--output", "/dev/null", "--config", "-",
-    ], input=f"url = {json.dumps(webhook, ensure_ascii=False)}\n", text=True)
+        "--output", "/dev/null", "--write-out", "%{http_code}", "--config", "-",
+    ], input=f"url = {json.dumps(webhook, ensure_ascii=False)}\n", capture_output=True, text=True)
     if result.returncode:
-        # Keep the webhook URL and card contents out of error messages.
-        raise subprocess.CalledProcessError(result.returncode, "curl")
+        raise WebhookDeliveryError(f"curl exit {result.returncode}")
+    status = result.stdout
+    if not re.fullmatch(r"[1-5][0-9]{2}", status):
+        raise WebhookDeliveryError("no valid HTTP response status")
+    if not status.startswith("2"):
+        raise WebhookDeliveryError(f"HTTP {status}")
     print("Webhook accepted the card; check the Teams workflow run for delivery.")

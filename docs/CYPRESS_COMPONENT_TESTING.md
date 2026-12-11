@@ -240,6 +240,8 @@ and staging functional hooks. `node scripts/test-report-artifacts.cjs prepare` r
 It also removes the generated compatibility aliases `cypress/reports/smokeXmlReport.html` and
 `cypress/reports/functionalXmlReport.html`. Account evidence, root creation/cleanup ledgers, unknown data,
 weights and compiler inputs are preserved. Earlier stage reports are archived before the next reset.
+A component preparation, gate or Cypress failure marks both the Jenkins stage and the build as failed.
+A completed preparation lets the finalizer publish available evidence. User aborts and timeouts propagate.
 Skipping component tests runs no gates and leaves output untouched. A failed preparation prevents its
 finalizer from snapshotting, archiving or publishing reports; a failed gate cannot publish an earlier attempt.
 The staging gates share the existing queue-readiness callback because Infrastructure registers only one

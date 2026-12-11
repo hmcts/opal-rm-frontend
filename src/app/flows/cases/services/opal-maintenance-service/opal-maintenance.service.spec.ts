@@ -73,6 +73,8 @@ describe('OpalMaintenanceService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
+  afterEach(() => http.verify());
+
   it.each([0, Number.MAX_SAFE_INTEGER + 1])(
     'rejects invalid Applicant ID %s before requesting either resource',
     (id) => {
@@ -80,8 +82,6 @@ describe('OpalMaintenanceService', () => {
       expect(() => service.getApplicantAccountAtAGlance(id)).toThrow('Invalid applicant account ID');
     },
   );
-
-  afterEach(() => http.verify());
 
   it('loads the selected resource and preserves quoted zero ETag', async () => {
     const body = createPersistedCasefileDetail();

@@ -8,6 +8,7 @@ loader.parseClass('package uk.gov.hmcts.contino; class YarnBuilder { YarnBuilder
 Class nightly = loader.parseClass(new File(repo, 'Jenkinsfile_nightly'))
 String job = 'HMCTS_Nightly/opal-rm-frontend/master'
 String url = 'https://sds-build.hmcts.net/job/HMCTS_Nightly/job/opal-rm-frontend/job/master/42/'
+long durationMs = 68123L
 def failed = new IOException('suite failed')
 def aborted = new InterruptedException('pipeline cancelled')
 def httpFailure = new IOException('request failed')
@@ -33,7 +34,7 @@ cases.each { item ->
     def env = [JOB_NAME: item.job ?: job, BUILD_URL: url, GIT_COMMIT: 'a' * 40,
                GIT_CREDENTIALS_ID: item.noCredentials ? null : 'fixture-id']
     def binding = new Binding([
-        env: env, currentBuild: [currentResult: item.state ?: 'SUCCESS'], echo: { message -> },
+        env: env, currentBuild: [currentResult: item.state ?: 'SUCCESS', duration: durationMs], echo: { message -> },
         withNightlyPipeline: { type, product, component, Closure configure ->
             assert [type, product, component] == ['angular', 'opal', 'rm-frontend']
             runs++
@@ -60,7 +61,8 @@ cases.each { item ->
         assert request.httpMode == 'POST' && request.contentType == 'APPLICATION_JSON'
         assert request.validResponseCodes == '204' && request.quiet && request.timeout == 15
         assert new JsonSlurper().parseText(request.requestBody) == [
-            event_type: 'opal-nightly-build', client_payload: [result: item.expected, build_url: url, sha: env.GIT_COMMIT],
+            event_type: 'opal-nightly-build',
+            client_payload: [result: item.expected, build_url: url, sha: env.GIT_COMMIT, duration_ms: durationMs],
         ]
     }
     println "PASS ${item.name}"

@@ -260,6 +260,10 @@ Keep the repository variable `OPAL_MASTER_ALERT_REPORT_ALL_BUILDS` set to `false
 
 The master reporter reads the Jenkins commit status on GitHub. The nightly job uses its existing `GIT_CREDENTIALS_ID` to send an `opal-nightly-build` repository dispatch to `hmcts/opal-rm-frontend`. Both reporters accept events from the HMCTS Jenkins GitHub App (`hmcts-jenkins-cnp[bot]`). Verify that the nightly credential can dispatch to this repository as that app. GitHub runs the reporting workflows from its default branch.
 
+Master cards show elapsed time from the first Jenkins running status for the numbered build to its final GitHub status. Nightly cards use the duration supplied by Jenkins. If timing is unavailable, the card still reports the result.
+
+If GitHub cannot confirm which master build is current, a verified failed build still goes to both master feeds. The card identifies the build number and directs readers to Jenkins for the latest result. A Teams webhook must return HTTP 2xx to count as accepted. A redirect fails the reporting step.
+
 After merging and configuring the secrets, check the reporting step for the next completed master and nightly builds, then confirm the RM card appeared in the expected Teams channel. If a webhook accepted the card but it did not appear, check the run history in Teams Workflows.
 
 ## OpenAPI reference models

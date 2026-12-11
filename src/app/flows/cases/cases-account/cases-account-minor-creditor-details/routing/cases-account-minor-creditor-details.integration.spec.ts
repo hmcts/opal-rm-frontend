@@ -1,3 +1,4 @@
+import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -23,7 +24,6 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { BehaviorSubject, filter, firstValueFrom, of, Subject } from 'rxjs';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { CasesAccountMinorCreditorDetailsComponent } from '../cases-account-minor-creditor-details.component';
-import { MinorCreditorAccountDetailsStore } from '../stores/minor-creditor-account-details.store';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
 import {
   MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,
@@ -43,7 +43,7 @@ describe('Minor Creditor account navigation and display', () => {
     options: {
       enabled?: boolean;
       search?: boolean;
-      unit?: number;
+      unit?: number | null;
       preload?: (http: HttpTestingController) => Promise<void> | void;
       loadPermissionDenied?: () => Promise<typeof ErrorPage>;
     } = {},
@@ -64,6 +64,7 @@ describe('Minor Creditor account navigation and display', () => {
         permissions: [{ permission_id: 7, permission_name: 'Account Maintenance' }],
       },
     ];
+    if (options.unit === null) user.business_unit_users.pop();
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -231,6 +232,8 @@ describe('Minor Creditor account navigation and display', () => {
         http.expectNone(root + '/at-a-glance');
       },
     });
+    http.expectOne(root).flush(fullDetails);
+    harness.detectChanges();
     const page = harness.routeNativeElement!;
     const navigation = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
     page.querySelector<HTMLAnchorElement>('#minor-creditor-account-add-note')!.click();
@@ -327,11 +330,17 @@ describe('Minor Creditor account navigation and display', () => {
   it('cancels the re-entry Summary when leaving the tab and reads it again on return', async () => {
     const { harness, http, router } = await navigate(details, { preload: enterOverview });
     await router.navigateByUrl(details + '#creditor');
+    harness.detectChanges();
+    const firstDetails = http.expectOne(root);
     await router.navigateByUrl(details);
+    expect(firstDetails.cancelled).toBe(true);
     const pendingSummary = http.expectOne(root + '/at-a-glance');
     await router.navigateByUrl(details + '#creditor');
+    harness.detectChanges();
     expect(pendingSummary.cancelled).toBe(true);
+    const secondDetails = http.expectOne(root);
     await router.navigateByUrl(details);
+    expect(secondDetails.cancelled).toBe(true);
     http.expectOne(root + '/at-a-glance').flush(summary);
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('#minor-creditor-card-heading')).not.toBeNull();
@@ -477,11 +486,11 @@ describe('Minor Creditor account navigation and display', () => {
     http.verify();
   });
 
-  it('refreshes only Header on a placeholder and checks both versions when a tab reader registers', async () => {
-    const { harness, http, router } = await navigate(details, {
-      preload: (http) => enterOverview(http, '"v2"'),
-    });
+  it('refreshes Header and the active Creditor read and confirms only comparable matching versions', async () => {
+    const { harness, http, router } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     await router.navigateByUrl(details + '#creditor');
+    harness.detectChanges();
+    http.expectOne(root).flush(fullDetails, { headers: { ETag: '"v2"' } });
     harness.detectChanges();
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLButtonElement>('#minor-creditor-account-refresh')!;
@@ -489,19 +498,19 @@ describe('Minor Creditor account navigation and display', () => {
     refresh.click();
     http.expectNone(root + '/at-a-glance');
     http.expectOne(root + '/header-summary').flush(header, { headers: { ETag: '"v2"' } });
+    http.expectOne(root).flush(fullDetails, { headers: { ETag: '"v3"' } });
     harness.detectChanges();
     expect(page.querySelector('#minor-creditor-account-freshness-confirmation')).toBeNull();
-
-    const reload = vi.fn(() => of('"v3"'));
-    harness
-      .routeDebugElement!.injector.get(MinorCreditorAccountDetailsStore)
-      .registerTab({ canRefresh: () => of(true), reload });
-    harness.detectChanges();
+    expect(page.querySelector('#minor-creditor-account-freshness-warning')).not.toBeNull();
     refresh.click();
     refresh.click();
-    http.expectOne(root + '/header-summary').flush(header, { headers: { ETag: '"v3"' } });
+    http.expectOne(root + '/header-summary').flush({ ...header, awaitingPayout: 125.5 }, { headers: { ETag: '"v3"' } });
+    http
+      .expectOne(root)
+      .flush({ ...fullDetails, bank: { type: 'None or not applicable' } }, { headers: { ETag: '"v3"' } });
     harness.detectChanges();
-    expect(reload).toHaveBeenCalledOnce();
+    expect(page.querySelector('#minor-creditor-account-payout')?.textContent).toContain('£125.50');
+    expect(page.querySelector('#minor-creditor-tab-heading')?.textContent).toContain('None or not applicable');
     expect(page.querySelector('#minor-creditor-account-freshness-confirmation')).not.toBeNull();
     http.verify();
   });
@@ -536,4 +545,161 @@ describe('Minor Creditor account navigation and display', () => {
     expect(page.querySelector('#minor-creditor-account-freshness-warning')).toBeNull();
     http.verify();
   });
+  it('opens Creditor Header first, announces the pending read below tabs and renders one combined card', async () => {
+    const { harness, http } = await navigate(details + '#creditor', {
+      preload: async (http) => {
+        const pending = await pendingHeader(http);
+        http.expectNone(root);
+        pending.flush(header);
+      },
+    });
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).toContain('Loading account details');
+    expect(
+      page
+        .querySelector('#minor-creditor-account-tabs')!
+        .compareDocumentPosition(page.querySelector('#minor-creditor-account-loading')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    http.expectNone(root + '/at-a-glance');
+    http.expectOne(root).flush(fullDetails);
+    harness.detectChanges();
+    expect(page.querySelector('h2#creditor-details-heading')?.textContent).toContain('Creditor details');
+    expect(page.querySelectorAll('h3.govuk-summary-card__title')).toHaveLength(1);
+    expect(page.querySelector('#minor-creditor-tab-heading')?.textContent).toContain('Poland');
+    expect(page.querySelector('#minor-creditor-tab-change')?.getAttribute('href')).toBe(account + '/creditor/change');
+    http.verify();
+  });
+
+  it.each([null, undefined])(
+    'preserves the legacy Header and overview without party %s, refusing only the Creditor card',
+    async (partyId) => {
+      const { harness, http, router } = await navigate(details + '#creditor', {
+        preload: async (http) => (await pendingHeader(http)).flush({ ...header, partyId }),
+      });
+      http.expectNone(root);
+      const page = harness.routeNativeElement!;
+      expect(page.querySelector('h1')?.textContent).toContain('Synthetic EXAMPLE');
+      expect(page.querySelector('#creditor-details-read-error')?.textContent).toContain('There was a problem');
+      expect(page.querySelector('#minor-creditor-tab-heading')).toBeNull();
+      await router.navigateByUrl(details);
+      http.expectOne(root + '/at-a-glance').flush(summary);
+      harness.detectChanges();
+      expect(page.querySelector('#minor-creditor-card-heading')).not.toBeNull();
+      http.expectNone(root + '/header-summary');
+      await router.navigateByUrl(account + '/note/add');
+      http.expectOne(root + '/header-summary').flush({ ...header, partyId });
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain('Add account note');
+      http.expectNone(root);
+      http.verify();
+    },
+  );
+
+  it('opens the real guarded Change placeholder with a fixed same-tab Cancel destination', async () => {
+    const { harness, http, router } = await navigate(account + '/creditor/change', {
+      preload: async (http) => (await pendingHeader(http)).flush(header),
+    });
+    expect(router.url).toBe(account + '/creditor/change');
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain('Change Minor creditor details');
+    expect(
+      harness.routeNativeElement!.querySelector('#minor-creditor-account-change-return')?.getAttribute('href'),
+    ).toBe(details + '#creditor');
+    http.expectNone(root);
+    http.verify();
+  });
+
+  it('renders the real action-denial page and returns to Creditor after direct entry', async () => {
+    const { harness, http, router } = await navigate(account + '/creditor/change/permission-denied', { unit: 45 });
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain(
+      'You do not have permission for this',
+    );
+    const back = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('#minor-creditor-account-change-return')!;
+    expect(back.textContent).toContain('Go back');
+    const returning = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    back.click();
+    (await pendingHeader(http)).flush(header);
+    await returning;
+    harness.detectChanges();
+    http.expectOne(root).flush(fullDetails);
+    harness.detectChanges();
+    expect(router.url).toBe(details + '#creditor');
+    expect(harness.routeNativeElement!.querySelector('#minor-creditor-tab-change')?.getAttribute('href')).toBe(
+      account + '/creditor/change/permission-denied',
+    );
+    http.verify();
+  });
+
+  it('keeps name, address and bank type with the permission message and hides Change without maintenance', async () => {
+    const { harness, http } = await navigate(details + '#creditor', {
+      unit: null,
+      preload: async (http) => (await pendingHeader(http)).flush(header),
+    });
+    http.expectOne(root).flush({ ...fullDetails, bank: { type: 'Non-UK bank account' } });
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const card = page.querySelector('#minor-creditor-tab-heading')!;
+    expect(card.textContent).toContain('Synthetic EXAMPLE');
+    expect(card.textContent).toContain('Poland');
+    expect(card.textContent).toContain('Non-UK bank account');
+    expect(card.textContent).toContain('You do not have permission to view bank details on this account');
+    expect(
+      card.querySelector('dl')!.compareDocumentPosition(card.querySelector('#creditor-bank-permission-message')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(card.querySelectorAll('dt')).toHaveLength(3);
+    expect(page.querySelector('#minor-creditor-tab-change')).toBeNull();
+    expect(page.querySelector('#minor-creditor-account-add-note')).toBeNull();
+    http.verify();
+  });
+  it.each(['initial read', 'Refresh'])(
+    'preserves the Creditor tab when Change setup fails during %s',
+    async (phase) => {
+      const { harness, http, router } = await navigate(details + '#creditor', {
+        preload: async (http) => (await pendingHeader(http)).flush(header, { headers: { ETag: '"v1"' } }),
+      });
+      const page = harness.routeNativeElement!;
+      if (phase === 'Refresh') {
+        http.expectOne(root).flush(fullDetails, { headers: { ETag: '"v2"' } });
+        harness.detectChanges();
+        page.querySelector<HTMLAnchorElement>('#minor-creditor-account-refresh')!.click();
+        http.expectOne(root + '/header-summary').flush(header, { headers: { ETag: '"v3"' } });
+      }
+      const abandoned = http.expectOne(root);
+      const attempt = router.navigateByUrl(account + '/creditor/change');
+      (await pendingHeader(http)).flush(
+        { retriable: true, operation_id: 'CREDITOR-SETUP-PENDING' },
+        { status: 503, statusText: 'Unavailable' },
+      );
+      (await pendingHeader(http)).flush(
+        { retriable: true, operation_id: 'CREDITOR-SETUP-PENDING' },
+        { status: 503, statusText: 'Unavailable' },
+      );
+      expect(await attempt).toBe(false);
+      expect(abandoned.cancelled).toBe(true);
+      harness.detectChanges();
+      expect(router.url).toBe(details + '#creditor');
+      if (phase === 'initial read') {
+        expect(page.querySelector('#creditor-details-read-error')?.textContent).toContain('CREDITOR-SETUP-PENDING');
+        http.expectNone(root);
+        await router.navigateByUrl(details);
+        http.expectOne(root + '/at-a-glance').flush(summary);
+        await router.navigateByUrl(details + '#creditor');
+        harness.detectChanges();
+        http.expectOne(root).flush(fullDetails, { headers: { ETag: '"v2"' } });
+        harness.detectChanges();
+      } else {
+        expect(TestBed.inject(GlobalStore).bannerError().operationId).toBe('CREDITOR-SETUP-PENDING');
+        expect(page.querySelector('#minor-creditor-account-refresh')?.getAttribute('aria-disabled')).toBeNull();
+      }
+      expect(page.querySelector('#minor-creditor-tab-heading')?.textContent).toContain('Synthetic EXAMPLE');
+      expect(page.querySelector('#minor-creditor-tab-change')).not.toBeNull();
+      const recovered = router.navigateByUrl(account + '/creditor/change');
+      (await pendingHeader(http)).flush(header);
+      expect(await recovered).toBe(true);
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain('Change Minor creditor details');
+      http.verify();
+    },
+  );
 });

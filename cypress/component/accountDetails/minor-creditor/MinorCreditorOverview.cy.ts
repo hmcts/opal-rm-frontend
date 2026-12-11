@@ -1,3 +1,4 @@
+import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as fullDetails } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import { MinorCreditorAccountDetailsSelectors as S } from '../../../shared/selectors/minor-creditor-account-details.selectors';
 import {
@@ -21,6 +22,19 @@ function interceptReads(
   versions = { header: '"v1"', summary: '"v1"' },
 ) {
   const path = root + '/' + accountHeader.creditorAccountId;
+  cy.intercept(
+    { method: 'GET', pathname: path },
+    {
+      body: {
+        ...fullDetails,
+        creditorAccountId: accountHeader.creditorAccountId,
+        partyId: accountHeader.partyId,
+        kind: accountHeader.kind,
+        name: accountHeader.name,
+      },
+      headers: { ETag: versions.header },
+    },
+  );
   cy.intercept(
     { method: 'GET', pathname: path + '/header-summary' },
     {

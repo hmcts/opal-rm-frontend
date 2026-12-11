@@ -38,7 +38,7 @@ describe('page routes', () => {
     const minorCreditor = route?.children?.find(({ path }) => path === 'minor-creditor/:creditorAccountId');
     const majorCreditor = route?.children?.find(({ path }) => path === 'major-creditor/:creditorAccountId');
     expect(majorCreditor?.children?.map(({ path }) => path)).toEqual(['details']);
-    expect(minorCreditor?.children?.map(({ path }) => path)).toEqual(['details', 'note/add']);
+    expect(minorCreditor?.children?.map(({ path }) => path)).toEqual(['details', 'creditor/change', 'note/add']);
     expect(minorCreditor?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();
     expect(minorCreditor?.children?.find(({ path }) => path === 'note/add')?.data).toMatchObject(
       PRIMARY_NAV_HIDDEN_ROUTE_DATA,

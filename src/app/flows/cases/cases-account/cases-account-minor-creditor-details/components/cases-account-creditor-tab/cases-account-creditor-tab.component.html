@@ -1,0 +1,24 @@
+<div class="govuk-grid-column-two-thirds govuk-!-padding-0">
+  <h2 [class]="style.heading" id="creditor-details-heading">Creditor details</h2>
+  <hr id="creditor-details-divider" [class]="style.hr" aria-hidden="true" />
+  <app-account-details-read-error
+    [failure]="state.error()"
+    label="Creditor details"
+    alertId="creditor-details-read-error"
+  />
+  @if (view(); as tab) {
+    <app-account-details-summary-card
+      idPrefix="minor-creditor-tab"
+      title="Minor creditor details"
+      [headingLevel]="3"
+      [rows]="tab.rows"
+      [changeRoute]="changeAccess() === 'hidden' ? null : changeRoute()"
+    >
+      @if (tab.withheld) {
+        <p accountDetailsCardFooter class="govuk-body" id="creditor-bank-permission-message">
+          You do not have permission to view bank details on this account
+        </p>
+      }
+    </app-account-details-summary-card>
+  }
+</div>

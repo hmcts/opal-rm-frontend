@@ -266,7 +266,7 @@ export const RespondentAccountDetailsStore = signalStore(
           return;
         }
         const header = store.header().data;
-        if (header && (tab === 'at-a-glance' || store.header().phase === 'ready'))
+        if (header && (tab !== 'respondent' || store.header().phase === 'ready'))
           readActiveTab(header.body, true).subscribe();
       },
 

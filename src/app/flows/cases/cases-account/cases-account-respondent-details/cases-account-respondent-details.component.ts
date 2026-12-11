@@ -52,10 +52,11 @@ import {
 import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
 import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
 
-const terminalReadPaths = [
-  PAGES_ROUTING_PATHS.children.permissionDenied,
-  PAGES_ROUTING_PATHS.children.internalServerError,
-].map((path) => '/' + path);
+const terminalReadPaths = new Set(
+  [PAGES_ROUTING_PATHS.children.permissionDenied, PAGES_ROUTING_PATHS.children.internalServerError].map(
+    (path) => '/' + path,
+  ),
+);
 
 const headingId = 'respondent-account-heading';
 
@@ -183,7 +184,7 @@ export class CasesAccountRespondentDetailsComponent {
     });
 
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
-      if (event instanceof NavigationStart && !terminalReadPaths.includes(event.url)) this.state.suspendActiveTabRead();
+      if (event instanceof NavigationStart && !terminalReadPaths.has(event.url)) this.state.suspendActiveTabRead();
       if (
         (event instanceof NavigationCancel &&
           event.code !== NavigationCancellationCode.Redirect &&

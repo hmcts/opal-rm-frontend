@@ -13,6 +13,7 @@ This is an [Angular SSR](https://angular.dev/guide/ssr) application. There are t
 - [Local Development Strategy](#local-development-strategy)
 - [Production Server](#5-production-server)
 - [Dynatrace runtime configuration](#dynatrace-runtime-configuration)
+- [Jenkins build notifications in Teams](#jenkins-build-notifications-in-teams)
 - [Running Unit Tests](#running-unit-tests)
 - [Running End-to-End Tests](#running-end-to-end-tests)
 - [Accessibility Tests](#running-accessibility-tests)
@@ -244,6 +245,26 @@ Confirm the script URL, ingestion endpoints and automatic-start setting with the
 ## Build
 
 Run `yarn build:ssr` to build the project. The build artifacts will be stored in the `dist/opal-rm-frontend` directory. This compiles both the node.js server-side code and angular code.
+
+## Jenkins build notifications in Teams
+
+RM and OPAL use the same Teams channels. RM cards identify the service and link to its Jenkins build. Configure these repository Actions secrets with the corresponding Teams workflow URLs.
+
+| Actions secret                      | What the channel receives                                          |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `OPAL_MASTER_ALERT_TEAMS_WEBHOOK`   | Master failures (including failed reruns), recoveries and aborts.  |
+| `OPAL_MASTER_BUILDS_TEAMS_WEBHOOK`  | Every completed RM master build, including routine successes.      |
+| `OPAL_NIGHTLY_BUILDS_TEAMS_WEBHOOK` | Completed RM nightly results, including unstable and aborted runs. |
+
+Keep the repository variable `OPAL_MASTER_ALERT_REPORT_ALL_BUILDS` set to `false` to match OPAL. This is also the default when the variable is unset.
+
+The master reporter reads the Jenkins commit status on GitHub. The nightly job uses its existing `GIT_CREDENTIALS_ID` to send an `opal-nightly-build` repository dispatch to `hmcts/opal-rm-frontend`. Both reporters accept events from the HMCTS Jenkins GitHub App (`hmcts-jenkins-cnp[bot]`). Verify that the nightly credential can dispatch to this repository as that app. GitHub runs the reporting workflows from its default branch.
+
+Master cards show elapsed time from the first Jenkins running status for the numbered build to its final GitHub status. Nightly cards use the duration supplied by Jenkins. If timing is unavailable, the card still reports the result.
+
+If GitHub cannot confirm which master build is current, a verified failed build still goes to both master feeds. The card identifies the build number and directs readers to Jenkins for the latest result. A Teams webhook must return HTTP 2xx to count as accepted. A redirect fails the reporting step.
+
+After merging and configuring the secrets, check the reporting step for the next completed master and nightly builds, then confirm the RM card appeared in the expected Teams channel. If a webhook accepted the card but it did not appear, check the run history in Teams Workflows.
 
 ## OpenAPI reference models
 

@@ -21,12 +21,12 @@ describe('sortCasesDraftRows', () => {
     ['submittedByName', 'submittedByName', 'Synthetic 10', 'Synthetic 2'],
     ['applicant', 'applicant', 'Zed', 'Amy'],
     ['caseType', 'caseType', 'REMO Out', 'REMO In'],
-    ['created', 'created', '2026-10-02T00:00:00Z', '2026-10-01T00:00:00Z'],
-    ['statusDate', 'statusDate', '2026-10-02T00:00:00Z', '2026-10-01T00:00:00Z'],
+    ['created', 'created', '2026-10-01T23:30:00Z', '2026-10-02T00:00:00+01:00'],
+    ['statusDate', 'statusDate', '2026-10-01T23:30:00Z', '2026-10-02T00:00:00+01:00'],
     ['respondentAccount', 'respondentAccount', 'A10', 'A2'],
     ['applicantAccount', 'applicantAccount', 'A10', 'A2'],
     ['minorCreditorAccounts', 'minorCreditorAccounts', creditors('A2', 'B2'), creditors('A2', 'B1')],
-    ['approved', 'approved', '2026-10-02T00:00:00Z', '2026-10-01T00:00:00Z'],
+    ['approved', 'approved', '2026-10-01T23:30:00Z', '2026-10-02T00:00:00+01:00'],
   ] as const)('sorts %s ascending', (_name, column, high, low) => {
     const sorted = sortCasesDraftRows(
       [row(2, { [column]: high } as never), row(1, { [column]: low } as never)],

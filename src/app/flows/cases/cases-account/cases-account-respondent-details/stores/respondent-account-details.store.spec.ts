@@ -460,6 +460,24 @@ describe('RespondentAccountDetailsStore', () => {
     expect(state.freshness().confirmed).toBe(true);
   });
 
+  it('reloads Authority with the retained account ID on tab re-entry after a failed Header Refresh', () => {
+    openAuthority();
+    reply(authorityResults[0], authorityMocks.populated, '"v2"');
+    state.refresh();
+    headerResults[0].error(new Error('Header unavailable'));
+    state.selectTab('at-a-glance');
+    state.selectTab('authority');
+    expect(state.header().phase).toBe('error');
+    expect(headerResults).toHaveLength(1);
+    expect(authorityResults).toHaveLength(2);
+    reply(authorityResults[1], authorityMocks.partial, '"v2"');
+    expect(state.authority().data?.body).toEqual(authorityMocks.partial);
+    expect(state.freshness()).toEqual({ baseline: '"v1"', warning: true, confirmed: false });
+    state.selectTab('respondent');
+    expect(readParty).not.toHaveBeenCalled();
+    expect(state.refresh()).toBe(true);
+  });
+
   it.each(['initial', 'refresh-header', 'refresh-tab'] as const)(
     'resumes %s Authority work after rejected navigation',
     (phase) => {

@@ -295,6 +295,38 @@ describe('PO-11760 Authority tab', () => {
   }
 
   it(
+    'AC4, AC7. reloads Authority on tab re-entry after a failed Header Refresh and keeps the warning',
+    { tags: buildTags() },
+    () => {
+      interceptAccountRead('authority', { body: mocks.populated, headers: { ETag: '"v2"' } });
+      setupRespondentOverview(tabUrl, true, { view: true });
+      cy.wait('@accountAuthority');
+      cy.get(S.authorityCard).should('contain.text', 'Synthetic Central Authority');
+      cy.get(S.warning).should('be.visible');
+      cy.intercept(
+        { method: 'GET', pathname: accountReadPath(header.respondentAccountId, 'header-summary'), times: 2 },
+        headerRefreshProblemResponse,
+      ).as('failedHeader');
+      cy.get(S.refresh).click();
+      cy.wait(['@failedHeader', '@failedHeader']);
+      cy.get(S.error('header')).should('contain.text', headerRefreshProblemResponse.body.operation_id);
+      cy.get('@accountAuthority.all').should('have.length', 1);
+
+      interceptAccountRead('authority', { body: mocks.partial, headers: { ETag: '"v2"' } });
+      cy.get(S.tab('at-a-glance')).click();
+      cy.wait('@accountSummary');
+      cy.get(S.tab('authority')).click();
+      cy.wait('@accountAuthority');
+      cy.get('@accountAuthority.all').should('have.length', 2);
+      cy.get(S.authorityCard).find('dd .govuk-visually-hidden').should('have.length', 2);
+      cy.get(S.warning).should('be.visible');
+      cy.get(S.confirmation).should('not.exist');
+      cy.get(S.error('header')).should('contain.text', headerRefreshProblemResponse.body.operation_id);
+      cy.get('@failedHeader.all').should('have.length', 2);
+    },
+  );
+
+  it(
     'AC5. switches tabs using native Tab/Enter and continues from the selected Authority link to Change',
     { tags: buildTags() },
     () => {

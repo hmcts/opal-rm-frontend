@@ -7,6 +7,7 @@ import {
   RESPONDENT_ACCOUNT_ETAG as initialVersion,
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
 } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK as party } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as applicantSummary,
   APPLICANT_ACCOUNT_HEADER_MOCK as applicantHeader,
@@ -19,6 +20,7 @@ import {
   interceptApprovedDashboard,
   interceptAccountRead,
   setupRespondentOverview,
+  tabToFirstAccountControl,
 } from './setup/respondent-overview.setup';
 import {
   deniedProblemResponse,
@@ -59,18 +61,6 @@ const expectKeyboardFocus = (selector: string) =>
     .and(($element) => {
       expect($element[0].matches(':focus-visible'), 'native keyboard focus').to.equal(true);
     });
-
-function tabToFirstAccountControl(remainingTabs = 8): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.press(Cypress.Keyboard.Keys.TAB).then(() =>
-    cy.document().then((document) => {
-      const headerElement = document.querySelector(S.header);
-      if (headerElement?.contains(document.activeElement) || remainingTabs === 1) {
-        return expectKeyboardFocus(S.refresh);
-      }
-      return tabToFirstAccountControl(remainingTabs - 1);
-    }),
-  );
-}
 
 const expectRoute = (path: string) => cy.get('@respondentRouter').its('url').should('equal', path);
 
@@ -226,7 +216,7 @@ describe('Respondent account details', () => {
           return heldSummary.then(() => request.reply(ok({ ...summary, comment: refreshedComment }, refreshedVersion)));
         });
 
-        setupRespondentOverview();
+        setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning' });
         waitForAccountPair();
         let readStatus!: HTMLElement;
         cy.get(S.readStatus).then(($status) => {
@@ -384,12 +374,6 @@ describe('Respondent account details', () => {
       cy.get(S.confirmation).should('not.exist');
       expectReadCounts(3, 1);
 
-      cy.get(S.tab('respondent')).click();
-      expectRoute(detailsPath + '#respondent');
-      cy.get(S.warning).should('contain.text', staleMessage);
-      cy.get(S.refresh).should('be.visible');
-      expectReadCounts(3, 1);
-
       cy.get(S.tab('at-a-glance')).click();
       cy.get('@returnedSummaryStarted').should('have.been.calledOnce');
       expectReadStatus(loadingMessage);
@@ -457,7 +441,14 @@ describe('Respondent account details', () => {
       () => {
         cy.viewport(1280, 900);
         interceptMatchingPair();
-        setupRespondentOverview();
+        cy.intercept(
+          {
+            method: 'GET',
+            pathname: `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-party`,
+          },
+          { body: party, headers: { ETag: initialVersion } },
+        ).as('accountParty');
+        setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning' });
         waitForAccountPair();
         expectRoute(detailsPath);
         cy.get(S.accountNumber).should('be.visible').and(hasText(header.accountNumber));
@@ -530,14 +521,18 @@ describe('Respondent account details', () => {
             .and('contain.text', 'United Kingdom');
           cy.contains('dt', 'Main email address').next('dd').should(hasText('respondent@example.test'));
           cy.contains('dd', 'Mr Sam EXAMPLE').find('a').should('not.exist');
-          cy.contains('dt', 'Applicant account').next('dd').should(hasText('RA0011748')).find('a').should('not.exist');
+          cy.contains('dt', 'Applicant account')
+            .next('dd')
+            .should(hasText('RA0011748'))
+            .find('a')
+            .should('have.attr', 'href', `/cases/account/applicant/${summary.applicant!.accountId}/details`);
           cy.get(S.respondentRestriction).should(hasText('Restricted'));
           cy.get(S.applicantRestriction).should(hasText('Restricted'));
           cy.contains(summary.comment!).should('be.visible');
         });
         cy.get('#respondent-account-applicant-heading')
           .closest('section')
-          .screenshot('respondent-applicant-account-plain-text');
+          .screenshot('respondent-applicant-account-linked');
         cy.get(S.warning).should('not.exist');
         injectAxe();
         cy.checkA11y();
@@ -554,8 +549,13 @@ describe('Respondent account details', () => {
             expect(panel.hasAttribute('hidden'), 'hidden attribute').to.equal(false);
             // Check the layout box because an empty panel can have zero height.
             expect(panel.checkVisibility({ visibilityProperty: true }), 'rendered panel').to.equal(true);
-            expect($panel.text().trim()).to.equal('');
           });
+          if (tab === 'respondent') {
+            cy.wait('@accountParty');
+            cy.get(S.panel(tab)).contains('h2', 'Respondent details').should('be.visible');
+          } else {
+            cy.get(S.panel(tab)).should('be.empty');
+          }
           cy.get(S.panel('at-a-glance')).should('not.exist');
           cy.get(S.heading).should(hasText(accountHeading));
           cy.get(S.accountNumber).should(hasText(header.accountNumber));
@@ -730,7 +730,7 @@ describe('Respondent account details', () => {
           body: { ...applicantSummary, applicantAccountId: linkedId },
         },
       ).as('applicantSummary');
-      setupRespondentOverview(detailsPath, true, true);
+      setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning' });
 
       cy.get('#respondent-account-applicant-heading')
         .closest('section')
@@ -826,8 +826,8 @@ describe('Respondent account details', () => {
         injectAxe();
         cy.checkA11y();
 
-        cy.get(S.tab('respondent')).click();
-        cy.get(S.tab('respondent')).should('have.attr', 'aria-current', 'page');
+        cy.get(S.tab('authority')).click();
+        cy.get(S.tab('authority')).should('have.attr', 'aria-current', 'page');
         cy.get(S.tab('at-a-glance')).click();
         cy.wait('@accountSummary').its('response.statusCode').should('equal', 200);
         cy.get(S.panel('at-a-glance')).should('contain.text', summary.comment);

@@ -51,6 +51,8 @@ describe('page routes', () => {
     expect(respondent?.data).toEqual(PRIMARY_NAV_HIDDEN_ROUTE_DATA);
     expect(respondent?.children?.map(({ path }) => path)).toEqual([
       'details',
+      'respondent/change',
+      'respondent/change/permission-denied',
       'note/add',
       'case-type/change',
       'comment/change',

@@ -8,7 +8,7 @@ import { map } from 'rxjs';
 import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
 import type { ResolvedAccountDetails } from '../../../services/account-details-read.service';
 import type { AccountDetailsStore } from '../../../stores/with-account-details-reads';
-import { getAccountNoteAccess } from '../../../utils/account-details-access';
+import { getAccountMaintenanceAccess } from '../../../utils/account-details-access';
 import { AccountDetailsFocus } from '../../../utils/account-details-focus';
 
 export abstract class AccountDetailsBaseComponent<Header extends { businessUnitId: number }, Summary> {
@@ -35,7 +35,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
   protected readonly header = computed(() => this.state.header().data?.body);
   protected readonly summary = computed(() => this.state.summary().data?.body);
   protected readonly actions = computed(() =>
-    getAccountNoteAccess(this.permissions, this.global.userState(), this.header()?.businessUnitId),
+    getAccountMaintenanceAccess(this.permissions, this.global.userState(), this.header()?.businessUnitId),
   );
 
   protected readonly noteDenialMessage = 'You do not have permission for this';

@@ -1,3 +1,4 @@
+import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -11,8 +12,10 @@ import { httpRetryInterceptor } from '@hmcts/opal-frontend-common/interceptors/h
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
+import { PERMISSIONS } from '@app/constants/permissions.constant';
+import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { filter, firstValueFrom, of } from 'rxjs';
+import { filter, firstValueFrom, of, Subject } from 'rxjs';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from '../../../cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { CASES_DRAFT_ROUTING_PATHS } from '../../../cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import {
@@ -38,7 +41,11 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
   );
   const permissionDeniedUrl = '/error/permission-denied';
 
-  async function startDetails(loadError = async () => PermissionDeniedPage, from?: string) {
+  async function startDetails(
+    loadError = async () => PermissionDeniedPage,
+    from?: string,
+    destinationGuard = () => of(true),
+  ) {
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -48,6 +55,8 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
             ...casesAccountDetailsRoutes,
             ...approvedPaths.map((path) => ({ path, component: ApprovedCasesPage })),
             { path: 'error/permission-denied', loadComponent: loadError },
+            { path: 'destination', component: PermissionDeniedPage, canActivate: [destinationGuard] },
+            { path: 'error/internal-server', component: PermissionDeniedPage },
           ],
           withRouterConfig({ canceledNavigationResolution: 'computed' }),
         ),
@@ -59,6 +68,11 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       ],
     });
     const global = TestBed.inject(GlobalStore);
+    const user = structuredClone(OPAL_USER_STATE_MOCK);
+    user.business_unit_users[0].permissions = [
+      { permission_id: PERMISSIONS['search-and-view-accounts'], permission_name: 'Search and View Accounts' },
+    ];
+    global.setUserState(user);
     global.setFeatureFlags({ 'release-1c-rm-account-details': true });
     const harness = await RouterTestingHarness.create();
     if (from) await harness.navigateByUrl(from);
@@ -72,9 +86,15 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
   async function openDetails({
     loadError,
     from,
+    destinationGuard,
     summaryVersion = '"v1"',
-  }: { loadError?: () => Promise<typeof PermissionDeniedPage>; from?: string; summaryVersion?: string } = {}) {
-    const setup = await startDetails(loadError, from);
+  }: {
+    loadError?: () => Promise<typeof PermissionDeniedPage>;
+    from?: string;
+    summaryVersion?: string;
+    destinationGuard?: () => import('rxjs').Observable<boolean>;
+  } = {}) {
+    const setup = await startDetails(loadError, from, destinationGuard);
     setup.http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v1"' } });
     setup.http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, {
       headers: { ETag: summaryVersion },
@@ -282,7 +302,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     expect(alert.compareDocumentPosition(page.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     http.expectNone((request) => request.url.startsWith(reads));
 
-    await router.navigateByUrl(details + '#respondent');
+    await router.navigateByUrl(details + '#authority');
     await router.navigateByUrl(details);
     TestBed.tick();
     http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK);
@@ -294,6 +314,221 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     http.expectNone(headerUrl);
     http.verify();
   });
+
+  it.each(['allowed', 'elsewhere', 'view-only', 'no-view', 'terminal'] as const)(
+    'checks the Change destination with %s access or header data',
+    async (scenario) => {
+      const { global, http } = await openDetails();
+      const user = structuredClone(global.userState());
+      const role = user.business_unit_users[0];
+      if (scenario === 'no-view') role.permissions = [];
+      if (scenario === 'allowed' || scenario === 'elsewhere') {
+        role.business_unit_id = RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId + (scenario === 'elsewhere' ? 1 : 0);
+        role.permissions.push({
+          permission_id: PERMISSIONS['account-maintenance'],
+          permission_name: 'Account Maintenance',
+        });
+      }
+      global.setUserState(user);
+      const router = TestBed.inject(Router);
+      const path = details.replace('/details', '/respondent/change');
+      const url = path + '#contact-details';
+      const settled = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+      const navigation = router.navigateByUrl(url);
+      if (scenario !== 'no-view') {
+        const read = await vi.waitFor(() => http.expectOne(headerUrl));
+        if (scenario === 'terminal') read.flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+        else read.flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+      }
+      await navigation;
+      await settled;
+      const destinations = {
+        allowed: url,
+        elsewhere: path + '/permission-denied',
+        'no-view': '/error/permission-denied',
+        'view-only': '/error/permission-denied',
+        terminal: '/error/permission-denied',
+      };
+      expect(router.url).toBe(destinations[scenario]);
+      http.verify();
+    },
+  );
+
+  it.each([
+    { status: 503, statusText: 'Service unavailable', attempts: 2 },
+    { status: 409, statusText: 'Conflict', attempts: 1 },
+    { status: 204, statusText: 'No content', attempts: 1 },
+    { status: 200, statusText: 'OK', attempts: 1 },
+  ])(
+    'keeps the Respondent tab and failure details when Change Header returns $status',
+    async ({ status, statusText, attempts }) => {
+      const { harness, global, http, router } = await openDetails();
+      const user = structuredClone(global.userState());
+      user.business_unit_users[0].business_unit_id = RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId;
+      user.business_unit_users[0].permissions.push({
+        permission_id: PERMISSIONS['account-maintenance'],
+        permission_name: 'Account Maintenance',
+      });
+      global.setUserState(user);
+      const tabUrl = details + '#respondent';
+      await harness.navigateByUrl(tabUrl);
+      http.expectOne(reads + '/respondent-account-party').flush(RESPONDENT_ACCOUNT_PARTY_MOCK);
+      TestBed.tick();
+      const page = harness.routeNativeElement;
+      const changeUrl = details.replace('/details', '/respondent/change') + '#contact-details';
+      const failedNavigation = router.navigateByUrl(changeUrl);
+      const operationId = status >= 400 ? 'synthetic-change-header' : null;
+      const problem = operationId ? { retriable: true, operation_id: operationId } : null;
+      const firstRead = await vi.waitFor(() => http.expectOne(headerUrl));
+      firstRead.flush(problem, { status, statusText });
+      for (let attempt = 1; attempt < attempts; attempt++) {
+        http.expectOne(headerUrl).flush(problem, { status, statusText });
+      }
+      expect(await failedNavigation).toBe(false);
+      harness.detectChanges();
+      expect(router.url).toBe(tabUrl);
+      expect(harness.routeNativeElement).toBe(page);
+      expect(page?.querySelector('app-cases-account-respondent-tab')?.textContent).toContain('Synthetic information');
+      expect(global.bannerError()).toEqual({
+        error: true,
+        title: 'There was a problem',
+        message: 'You can try again. If the problem persists, contact the service desk.',
+        operationId,
+      });
+      http.expectNone((request) => request.url.startsWith(reads));
+
+      const recovery = router.navigateByUrl(changeUrl);
+      (await vi.waitFor(() => http.expectOne(headerUrl))).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+      expect(await recovery).toBe(true);
+      expect(router.url).toBe(changeUrl);
+      harness.detectChanges();
+      expect(global.bannerError().error).toBeNull();
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Change Respondent details');
+      http.verify();
+    },
+  );
+
+  it.each([false, undefined])(
+    'hides Change actions when the release flag becomes %s on an open tab',
+    async (enabled) => {
+      const { harness, http, global } = await openDetails();
+      const user = structuredClone(global.userState());
+      user.business_unit_users[0].business_unit_id = RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId;
+      user.business_unit_users[0].permissions.push({
+        permission_id: PERMISSIONS['account-maintenance'],
+        permission_name: 'Account Maintenance',
+      });
+      global.setUserState(user);
+      await harness.navigateByUrl(details + '#respondent');
+      http.expectOne(reads + '/respondent-account-party').flush(RESPONDENT_ACCOUNT_PARTY_MOCK);
+      TestBed.tick();
+      const changes = () => harness.routeNativeElement!.querySelectorAll('app-cases-account-respondent-tab a');
+      expect(changes()).toHaveLength(5);
+
+      global.setFeatureFlags(enabled === undefined ? {} : { 'release-1c-rm-account-details': enabled });
+      TestBed.tick();
+      expect(changes()).toHaveLength(0);
+      expect(harness.routeNativeElement!.querySelector('#respondent-account-add-note')).toBeNull();
+
+      global.setFeatureFlags({ 'release-1c-rm-account-details': true });
+      TestBed.tick();
+      expect(changes()).toHaveLength(5);
+      http.verify();
+    },
+  );
+
+  it('denies the Respondent fragment without Search and View Accounts before any party read', async () => {
+    const { global, router, http } = await openDetails();
+    const user = structuredClone(global.userState());
+    user.business_unit_users[0].permissions = [];
+    global.setUserState(user);
+    await router.navigateByUrl(details + '#respondent');
+    expect(router.url).toBe(permissionDeniedUrl);
+    http.verify();
+  });
+
+  it('recovers party failures through tab re-entry and Header failures through inline Refresh', async () => {
+    const { harness, http } = await openDetails({ summaryVersion: '"v2"' });
+    await harness.navigateByUrl(details + '#respondent');
+    const partyUrl = reads + '/respondent-account-party';
+    const page = harness.routeNativeElement!;
+    http.expectOne(partyUrl).flush({});
+    TestBed.tick();
+    expect(page.querySelector('#respondent-account-read-error-party')?.textContent).toContain('There was a problem');
+    expect(page.querySelector('button')).toBeNull();
+    await harness.navigateByUrl(details + '#authority');
+    await harness.navigateByUrl(details + '#respondent');
+    http.expectOne(partyUrl).flush(RESPONDENT_ACCOUNT_PARTY_MOCK);
+    TestBed.tick();
+    expect(page.textContent).toContain('Synthetic information');
+    page.querySelector<HTMLElement>('#respondent-account-refresh')!.click();
+    http.expectOne(headerUrl).flush({});
+    TestBed.tick();
+    expect(page.querySelector('#respondent-account-read-error-header')).not.toBeNull();
+    page.querySelector<HTMLElement>('#respondent-account-refresh')!.click();
+    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+    http.expectOne(partyUrl).flush(RESPONDENT_ACCOUNT_PARTY_MOCK);
+    TestBed.tick();
+    expect(page.querySelector('#respondent-account-read-error-header')).toBeNull();
+    expect(page.textContent).toContain('Synthetic information');
+    http.verify();
+  });
+
+  it.each(['leave', 'reject-reentry', 'reject-refresh'] as const)(
+    'cancels the pending party read before the destination guard settles: %s',
+    async (scenario) => {
+      const decision = new Subject<boolean>();
+      let guardEntered!: () => void;
+      const entered = new Promise<void>((resolve) => {
+        guardEntered = resolve;
+      });
+      const { harness, http } = await openDetails({
+        summaryVersion: '"v2"',
+        destinationGuard: () => {
+          guardEntered();
+          return decision.asObservable();
+        },
+      });
+      const router = TestBed.inject(Router);
+      await harness.navigateByUrl(details + '#respondent');
+      const partyUrl = reads + '/respondent-account-party';
+      if (scenario === 'reject-reentry') {
+        http.expectOne(partyUrl).flush({});
+        TestBed.tick();
+        await harness.navigateByUrl(details + '#authority');
+        await harness.navigateByUrl(details + '#respondent');
+      } else if (scenario === 'reject-refresh') {
+        http.expectOne(partyUrl).flush(RESPONDENT_ACCOUNT_PARTY_MOCK, { headers: { ETag: '"v2"' } });
+        TestBed.tick();
+        harness.routeNativeElement!.querySelector<HTMLButtonElement>('#respondent-account-refresh')!.click();
+        http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v3"' } });
+      }
+      const authorityTab = '#respondent-account-tab-authority';
+      harness.routeNativeElement!.querySelector<HTMLElement>(authorityTab)!.focus();
+      const oldParty = http.expectOne(partyUrl);
+      const navigation = router.navigateByUrl('/destination');
+      await entered;
+      TestBed.tick();
+      expect(oldParty.cancelled).toBe(true);
+      decision.next(scenario === 'leave');
+      expect(await navigation).toBe(scenario === 'leave');
+      if (scenario === 'leave') {
+        expect(router.url).toBe('/destination');
+      } else {
+        expect(router.url).toBe(details + '#respondent');
+        TestBed.tick();
+        expect(document.activeElement).toBe(harness.routeNativeElement!.querySelector(authorityTab));
+        if (scenario === 'reject-refresh')
+          http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v3"' } });
+        http.expectOne(partyUrl).flush(RESPONDENT_ACCOUNT_PARTY_MOCK, { headers: { ETag: '"v3"' } });
+        TestBed.tick();
+        expect(harness.routeNativeElement!.textContent).toContain('Synthetic information');
+        if (scenario === 'reject-refresh')
+          expect(harness.routeNativeElement!.textContent).toContain('Information is up to date');
+      }
+      http.verify();
+    },
+  );
 
   it('lets the shared permission-denied redirect finish when a tab is clicked as the read fails', async () => {
     let finishErrorLoad!: (page: typeof PermissionDeniedPage) => void;

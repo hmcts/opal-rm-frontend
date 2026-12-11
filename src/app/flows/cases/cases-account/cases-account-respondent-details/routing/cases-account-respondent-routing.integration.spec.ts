@@ -1,3 +1,4 @@
+import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
@@ -27,7 +28,8 @@ import {
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
-import { respondentAccountDetailsGuard } from './respondent-account-details.guard';
+import { AccountDetailsReadService } from '../../services/account-details-read.service';
+import { respondentChangePermissionGuard, respondentAccountDetailsGuard } from './respondent-account-details.guard';
 
 @Component({ selector: 'app-test-respondent-access-denied', template: 'Access denied' })
 class AccessDeniedPage {}
@@ -49,17 +51,42 @@ describe('Respondent account routes', () => {
   const authenticated = vi.fn(() => of(true));
   const userState = vi.fn(() => of({ status: 'active' }));
   const getHeader = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_HEADER_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
+  const viewUserState = {
+    business_unit_users: [
+      {
+        business_unit_id: RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId,
+        permissions: [
+          { permission_id: PERMISSIONS['search-and-view-accounts'] },
+          { permission_id: PERMISSIONS['account-maintenance'] },
+        ],
+      },
+    ],
+  };
+  const getParty = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_PARTY_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
   const getSummary = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
 
   beforeEach(() => {
     flags.set({});
-    currentUser.set({ ...OPAL_USER_STATE_MOCK, business_unit_users: [] });
+    currentUser.set({
+      ...OPAL_USER_STATE_MOCK,
+      business_unit_users: [
+        {
+          ...OPAL_USER_STATE_MOCK.business_unit_users[0],
+          ...viewUserState.business_unit_users[0],
+          permissions: viewUserState.business_unit_users[0].permissions.map((permission) => ({
+            ...permission,
+            permission_name: 'Synthetic permission',
+          })),
+        },
+      ],
+    });
     initializeFlags.mockReset().mockResolvedValue(undefined);
     initializeClient.mockClear();
     authenticated.mockReset().mockReturnValue(of(true));
     userState.mockReset().mockReturnValue(of({ status: 'active' }));
     getHeader.mockReset();
     getSummary.mockReset();
+    getParty.mockReset();
 
     const account = routing.find((route) => route.path === 'cases/account');
     const error = commonRouting.find((route) => route.path === 'error/internal-server')!;
@@ -85,6 +112,7 @@ describe('Respondent account routes', () => {
           useValue: {
             getRespondentAccountHeaderSummary: getHeader,
             getRespondentAccountAtAGlance: getSummary,
+            getRespondentDetails: getParty,
           },
         },
         provideRouter([
@@ -165,6 +193,49 @@ describe('Respondent account routes', () => {
     expect(result?.toString()).toBe('/error/internal-server');
   });
 
+  it('cancels Change activation when the account read reports a terminal redirect', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: AccountDetailsReadService, useValue: { read: () => of({ status: 'unavailable' }) } }],
+    });
+    const route = {
+      parent: { paramMap: convertToParamMap({ respondentAccountId: '11748' }) },
+    } as ActivatedRouteSnapshot;
+    const outcome = TestBed.runInInjectionContext(() =>
+      respondentChangePermissionGuard(route, TestBed.inject(Router).routerState.snapshot),
+    );
+    expect(await firstValueFrom(outcome as import('rxjs').Observable<boolean>)).toBe(false);
+    expectNoAccountReads();
+  });
+
+  it('checks the owning unit for header actions when entering the Respondent tab with a retained Header', async () => {
+    flags.set({ [key]: true });
+    TestBed.overrideProvider(GlobalStore, {
+      useValue: {
+        featureFlags: flags,
+        ssoEnabled: () => false,
+        userState: () => ({
+          business_unit_users: [
+            { permissions: [{ permission_id: PERMISSIONS['search-and-view-accounts'] }] },
+            {
+              business_unit_id: RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId + 1,
+              permissions: [{ permission_id: PERMISSIONS['account-maintenance'] }],
+            },
+          ],
+        }),
+      },
+    });
+    const harness = await RouterTestingHarness.create(root + '/details');
+    await harness.navigateByUrl(root + '/details#respondent');
+    const page = harness.routeNativeElement!;
+    for (const action of ['add-note', 'change-case-type']) {
+      expect(page.querySelector('#respondent-account-' + action)?.getAttribute('href')).toBe(
+        root + '/respondent/change/permission-denied',
+      );
+    }
+    expect(getHeader).toHaveBeenCalledTimes(1);
+    expect(getParty).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['', 'at-a-glance'],
     ['#respondent', 'respondent'],
@@ -182,6 +253,11 @@ describe('Respondent account routes', () => {
       expect(getSummary).toHaveBeenCalledExactlyOnceWith(11748);
     } else {
       expect(getSummary).not.toHaveBeenCalled();
+      if (tab === 'respondent')
+        expect(getParty).toHaveBeenCalledExactlyOnceWith(
+          11748,
+          RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId,
+        );
     }
   });
 
@@ -569,6 +645,7 @@ describe('Respondent account routes', () => {
     expect(TestBed.inject(Router).url).toBe(root + '/details');
     getHeader.mockClear();
     getSummary.mockClear();
+    getParty.mockClear();
 
     flags.set({ [key]: false });
     await harness.navigateByUrl(root + '/note/add');

@@ -3,7 +3,12 @@ import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constan
 import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
-import { respondentAccountDetailsGuard } from './respondent-account-details.guard';
+import {
+  respondentChangePermissionGuard,
+  respondentAccountDetailsGuard,
+  respondentTabPermissionGuard,
+} from './respondent-account-details.guard';
+
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { respondentAccountDetailsResolver } from './respondent-account-details.resolver';
 
@@ -21,13 +26,45 @@ export const casesAccountRespondentRoutes: Routes = [
     children: [
       {
         path: 'details',
-        loadComponent: () =>
-          import('../cases-account-respondent-details.component').then(
-            (module) => module.CasesAccountRespondentDetailsComponent,
-          ),
         data: { title: 'Respondent account details' },
         providers: [AccountDetailsReadService],
         resolve: { title: TitleResolver, respondentDetails: respondentAccountDetailsResolver },
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('../cases-account-respondent-details.component').then(
+                (module) => module.CasesAccountRespondentDetailsComponent,
+              ),
+            canActivate: [respondentTabPermissionGuard],
+            runGuardsAndResolvers: (from, to) =>
+              (from.fragment === 'respondent') !== (to.fragment === 'respondent') ||
+              from.parent?.paramMap.get('respondentAccountId') !== to.parent?.paramMap.get('respondentAccountId'),
+          },
+        ],
+      },
+      {
+        path: 'respondent/change',
+        loadComponent: loadPlaceholder,
+        providers: [AccountDetailsReadService],
+        canActivate: [respondentChangePermissionGuard],
+        data: {
+          title: 'Change Respondent details',
+          actionHeading: 'Change Respondent details',
+          returnTab: 'respondent',
+        },
+        resolve: { title: TitleResolver },
+      },
+      {
+        path: 'respondent/change/permission-denied',
+        loadComponent: loadPlaceholder,
+        data: {
+          title: 'Permission denied',
+          actionHeading: 'You do not have permission for this',
+          returnTab: 'respondent',
+          cancelText: 'Go back',
+        },
+        resolve: { title: TitleResolver },
       },
       {
         path: 'note/add',

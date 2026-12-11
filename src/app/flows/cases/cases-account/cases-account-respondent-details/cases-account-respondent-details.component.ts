@@ -14,7 +14,17 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationStart,
+  NavigationEnd,
+  NavigationCancel,
+  NavigationCancellationCode,
+  NavigationError,
+  NavigationSkipped,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import {
   MojAlertComponent,
   MojAlertContentComponent,
@@ -23,9 +33,10 @@ import {
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
-import { canViewAccountDetails } from '../utils/account-details-access';
-import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
+import { CasesAccountRespondentTabComponent } from './components/cases-account-respondent-tab/cases-account-respondent-tab.component';
+import { canViewAccountDetails, getAccountMaintenanceAccess } from '../utils/account-details-access';
 import { merge } from 'rxjs';
 import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
 import { RespondentAccountHeaderComponent } from './components/respondent-account-header/respondent-account-header.component';
@@ -52,6 +63,7 @@ const headingId = 'respondent-account-heading';
     MojAlertHeadingComponent,
     MojAlertIconComponent,
     MojAlertTextComponent,
+    CasesAccountRespondentTabComponent,
     RespondentAccountHeaderComponent,
     RespondentAccountAtAGlanceComponent,
   ],
@@ -65,6 +77,7 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly globalStore = inject(GlobalStore);
   private readonly permissions = inject(PermissionsService);
+  private readonly router = inject(Router);
   private readonly refreshing = signal(false);
   private readonly restoreCancelFocus = signal(
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
@@ -83,19 +96,36 @@ export class CasesAccountRespondentDetailsComponent {
   protected readonly fragmentFor = respondentAccountReturnFragment;
   protected readonly actionInfo = computed<RespondentAccountActionInfo>(() => ({ returnTab: this.tab() }));
   protected readonly loadedHeader = computed(() => this.state.header().data?.body ?? null);
+  protected readonly canViewRespondentTab = computed(() =>
+    canViewAccountDetails(this.permissions, this.globalStore.userState()),
+  );
+  protected readonly loadedParty = computed(() => this.state.party().data?.body ?? null);
   protected readonly loadedSummary = computed(() => this.state.summary().data?.body ?? null);
   protected readonly showActions = computed(() => {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
     return this.loadedHeader() !== null && flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
   });
+  protected readonly changeAccess = computed(() => {
+    if (!this.showActions()) return 'hidden';
+    return getAccountMaintenanceAccess(
+      this.permissions,
+      this.globalStore.userState(),
+      this.loadedHeader()?.businessUnitId,
+    );
+  });
   protected readonly canOpenApplicant = computed(
     () => this.showActions() && canViewAccountDetails(this.permissions, this.globalStore.userState()),
   );
   protected readonly loading = computed(
-    () => this.state.header().phase === 'loading' || this.state.summary().phase === 'loading',
+    () =>
+      this.state.header().phase === 'loading' ||
+      this.state.summary().phase === 'loading' ||
+      this.state.party().phase === 'loading',
   );
   protected readonly readStatus = computed(() =>
-    !this.refreshing() && this.state.summary().phase === 'loading' ? 'Loading account details' : '',
+    !this.refreshing() && (this.state.summary().phase === 'loading' || this.state.party().phase === 'loading')
+      ? 'Loading account details'
+      : '',
   );
   protected readonly headerError = computed(() => ({
     $implicit: this.state.header().error,
@@ -106,6 +136,12 @@ export class CasesAccountRespondentDetailsComponent {
     $implicit: this.state.summary().error,
     read: 'summary' as const,
     label: 'at a glance',
+  }));
+
+  protected readonly partyError = computed(() => ({
+    $implicit: this.state.party().error,
+    read: 'party' as const,
+    label: 'respondent details',
   }));
 
   constructor() {
@@ -127,6 +163,18 @@ export class CasesAccountRespondentDetailsComponent {
       );
     });
 
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event instanceof NavigationStart) this.state.suspendPartyRead();
+      if (
+        (event instanceof NavigationCancel &&
+          event.code !== NavigationCancellationCode.Redirect &&
+          event.code !== NavigationCancellationCode.SupersededByNewNavigation) ||
+        event instanceof NavigationError ||
+        event instanceof NavigationSkipped ||
+        event instanceof NavigationEnd
+      )
+        this.state.resumePartyRead();
+    });
     merge(this.route.data, this.route.fragment)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {

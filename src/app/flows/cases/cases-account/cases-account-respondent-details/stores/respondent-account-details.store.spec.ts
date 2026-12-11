@@ -1,3 +1,4 @@
+import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -7,6 +8,7 @@ import { Subject } from 'rxjs';
 import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
+  RespondentAccountParty,
   RespondentAccountRead,
 } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
@@ -24,6 +26,9 @@ describe('RespondentAccountDetailsStore', () => {
   let headerResults: Subject<RespondentAccountRead<RespondentAccountHeaderSummary>>[];
   let summaryResults: Subject<RespondentAccountRead<RespondentAccountAtAGlance>>[];
 
+  let partyResults: Subject<RespondentAccountRead<RespondentAccountParty>>[];
+  const readParty = vi.fn();
+
   function recordRead<T>(results: Subject<RespondentAccountRead<T>>[]): Subject<RespondentAccountRead<T>> {
     const request = new Subject<RespondentAccountRead<T>>();
     results.push(request);
@@ -33,6 +38,8 @@ describe('RespondentAccountDetailsStore', () => {
   beforeEach(() => {
     headerResults = [];
     summaryResults = [];
+    partyResults = [];
+    readParty.mockReset().mockImplementation(() => recordRead(partyResults));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -44,6 +51,7 @@ describe('RespondentAccountDetailsStore', () => {
           useValue: {
             getRespondentAccountHeaderSummary: () => recordRead(headerResults),
             getRespondentAccountAtAGlance: () => recordRead(summaryResults),
+            getRespondentDetails: readParty,
           },
         },
       ],
@@ -68,6 +76,68 @@ describe('RespondentAccountDetailsStore', () => {
     );
     state.selectTab('at-a-glance');
   }
+
+  function openParty() {
+    openAccount();
+    state.selectTab('respondent');
+    reply(partyResults[0], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v2"');
+  }
+
+  it('uses the refreshed relationship and drops the previous party before the new details arrive', () => {
+    openParty();
+    expect(state.refresh()).toBe(true);
+    const nextHeader = { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountPartyId: 204 };
+    reply(headerResults[0], nextHeader, '"v3"');
+    expect(state.party().data).toBeNull();
+    expect(readParty).toHaveBeenLastCalledWith(nextHeader.respondentAccountId, 204);
+    reply(partyResults[1], { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountPartyId: 204 }, '"v3"');
+    expect(state.freshness().confirmed).toBe(true);
+    expect(state.party().data?.body.respondentAccountPartyId).toBe(204);
+    state.selectTab('at-a-glance');
+    expect(state.summary().data).toBeNull();
+    expect(summaryResults[1].observed).toBe(true);
+  });
+
+  it('restarts the interrupted Header refresh when switching from Respondent to At a glance', () => {
+    openParty();
+    state.refresh();
+    state.suspendPartyRead();
+    expect(headerResults[0].observed).toBe(false);
+    state.selectTab('at-a-glance');
+    state.resumePartyRead();
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    reply(summaryResults[1], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v3"');
+    expect(state.freshness().confirmed).toBe(true);
+    expect(partyResults).toHaveLength(1);
+  });
+
+  it('recovers a failed Header through Refresh before reloading party details', () => {
+    openParty();
+    state.selectTab('authority');
+    state.selectTab('respondent');
+    partyResults[1].error(new Error('Invalid party'));
+    state.refresh();
+    headerResults[0].error(new Error('Invalid Header'));
+    expect(partyResults).toHaveLength(2);
+    expect(state.refresh()).toBe(true);
+    reply(headerResults[1], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    reply(partyResults[2], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v3"');
+    expect(state.refresh()).toBe(false);
+    expect(state.freshness().confirmed).toBe(true);
+    expect(partyResults).toHaveLength(3);
+  });
+
+  it('cancels a party read on account change and rejects late data after a terminal denial', () => {
+    openAccount();
+    state.selectTab('respondent');
+    openAccount(11749);
+    expect(partyResults[0].observed).toBe(false);
+    state.selectTab('respondent');
+    partyResults[1].error(new HttpErrorResponse({ status: 403, error: { retriable: false } }));
+    reply(partyResults[0], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v1"');
+    expect(state.unavailable()).toBe(true);
+    expect(state.party().data).toBeNull();
+  });
 
   it('reads Header first and waits for matching At a glance before confirming Refresh', () => {
     openAccount();

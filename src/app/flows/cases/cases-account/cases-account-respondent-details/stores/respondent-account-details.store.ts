@@ -1,10 +1,11 @@
 import { computed, DestroyRef, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { defer, EMPTY, type Observable, Subject, switchMap, takeUntil, tap } from 'rxjs';
+import { defer, EMPTY, finalize, type Observable, Subject, switchMap, takeUntil, tap } from 'rxjs';
 import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
   RespondentAccountRead,
+  RespondentAccountParty,
 } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { RespondentAccountTab } from '../routing/cases-account-respondent-navigation';
@@ -27,6 +28,7 @@ import {
   comparableAccountTag,
   observeAccountTag,
 } from '../../utils/account-details-freshness';
+
 interface ReadSlot<T> {
   phase: 'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
   data: RespondentAccountRead<T> | null;
@@ -37,6 +39,7 @@ interface AccountDetailsState {
   _scope: { accountId: number; selectedApplicantAccountId: number | null } | null;
   _activeTab: RespondentAccountTab | null;
   header: ReadSlot<RespondentAccountHeaderSummary>;
+  party: ReadSlot<RespondentAccountParty>;
   summary: ReadSlot<RespondentAccountAtAGlance>;
   freshness: AccountDetailsFreshness;
 }
@@ -46,6 +49,7 @@ const initialState: AccountDetailsState = {
   _scope: null,
   _activeTab: null,
   header: { phase: 'loading', data: null, error: null },
+  party: { phase: 'idle', data: null, error: null },
   summary: { phase: 'idle', data: null, error: null },
   freshness: { baseline: null, warning: false, confirmed: false },
 };
@@ -63,17 +67,24 @@ export const RespondentAccountDetailsStore = signalStore(
     const recovery = inject(RespondentAccountDenialRecoveryService);
     const maintenance = inject(OpalMaintenanceService);
     const cancelRequests = new Subject<void>();
-    const cancelSummaryRequests = new Subject<void>();
+    const cancelTabRequests = new Subject<void>();
+    let partyRefresh = false;
+    let interrupted: 'party' | 'refresh' | null = null;
     let approvedOrigin: ApprovedOrigin | null = null;
 
     inject(DestroyRef).onDestroy(() => {
       cancelRequests.next();
       cancelRequests.complete();
-      cancelSummaryRequests.complete();
+      cancelTabRequests.complete();
     });
 
     function markUnavailable(): void {
-      patchState(store, { header: unavailableRead, summary: unavailableRead, freshness: initialState.freshness });
+      patchState(store, {
+        header: unavailableRead,
+        summary: unavailableRead,
+        party: unavailableRead,
+        freshness: initialState.freshness,
+      });
       cancelRequests.next();
     }
 
@@ -115,7 +126,21 @@ export const RespondentAccountDetailsStore = signalStore(
         () => maintenance.getRespondentAccountAtAGlance(id),
         (changes) => patchState(store, ({ summary }) => ({ summary: { ...summary, ...changes } })),
       ).pipe(
-        takeUntil(cancelSummaryRequests),
+        takeUntil(cancelTabRequests),
+        tap((result) => {
+          if (observeFreshness && result.status === 'success') {
+            patchState(store, ({ freshness }) => ({ freshness: observeAccountTag(freshness, result.value.etag) }));
+          }
+        }),
+      );
+    }
+
+    function readParty(header: RespondentAccountHeaderSummary, observeFreshness: boolean) {
+      return load(
+        () => maintenance.getRespondentDetails(header.respondentAccountId, header.respondentAccountPartyId),
+        (changes) => patchState(store, ({ party }) => ({ party: { ...party, ...changes } })),
+      ).pipe(
+        takeUntil(cancelTabRequests),
         tap((result) => {
           if (observeFreshness && result.status === 'success') {
             patchState(store, ({ freshness }) => ({ freshness: observeAccountTag(freshness, result.value.etag) }));
@@ -125,15 +150,22 @@ export const RespondentAccountDetailsStore = signalStore(
     }
 
     function refreshAccount(id: number): void {
+      partyRefresh = store._activeTab() === 'respondent';
       readHeader(id)
         .pipe(
           switchMap((header) => {
-            if (header.status !== 'success' || store._activeTab() !== 'at-a-glance') return EMPTY;
+            if (header.status !== 'success' || store._activeTab() === 'authority') return EMPTY;
+            const party = store.party().data?.body;
+            if (party && party.respondentAccountPartyId !== header.value.body.respondentAccountPartyId) {
+              patchState(store, { party: initialState.party });
+            }
 
             // A tab re-entry can start its own read while the refreshed Header is pending.
-            cancelSummaryRequests.next();
+            cancelTabRequests.next();
             const tag = comparableAccountTag(header.value.etag);
-            return readSummary(id, false).pipe(
+            const read: Observable<AccountDetailsReadResult<RespondentAccountAtAGlance | RespondentAccountParty>> =
+              store._activeTab() === 'respondent' ? readParty(header.value.body, false) : readSummary(id, false);
+            return read.pipe(
               tap((summary) => {
                 if (summary.status === 'success' && tag !== null && tag === comparableAccountTag(summary.value.etag)) {
                   patchState(store, { freshness: { baseline: tag, warning: false, confirmed: true } });
@@ -142,6 +174,9 @@ export const RespondentAccountDetailsStore = signalStore(
             );
           }),
           takeUntil(cancelRequests),
+          finalize(() => {
+            partyRefresh = false;
+          }),
         )
         .subscribe();
     }
@@ -156,6 +191,7 @@ export const RespondentAccountDetailsStore = signalStore(
           return false;
 
         cancelRequests.next();
+        interrupted = null;
         approvedOrigin = origin;
         const freshness = {
           ...initialState.freshness,
@@ -176,8 +212,18 @@ export const RespondentAccountDetailsStore = signalStore(
         const scope = store._scope();
         if (!scope || store.unavailable() || tab === store._activeTab()) return;
 
-        cancelSummaryRequests.next();
-        patchState(store, { _activeTab: tab, summary: initialState.summary });
+        cancelTabRequests.next();
+        // Resume a cancelled Header refresh on the newly selected tab.
+        const resumeHeader = interrupted === 'refresh' && store.header().phase === 'loading';
+        interrupted = null;
+        patchState(store, { _activeTab: tab, summary: initialState.summary, party: initialState.party });
+        if (resumeHeader) {
+          refreshAccount(scope.accountId);
+          return;
+        }
+        const header = store.header().data;
+        if (tab === 'respondent' && header && store.header().phase === 'ready')
+          readParty(header.body, true).subscribe();
         if (tab === 'at-a-glance') readSummary(scope.accountId, true).subscribe();
       },
 
@@ -187,12 +233,27 @@ export const RespondentAccountDetailsStore = signalStore(
           !scope ||
           !store.freshness().warning ||
           store.header().phase === 'loading' ||
+          store.party().phase === 'loading' ||
           store.summary().phase === 'loading'
         ) {
           return false;
         }
         refreshAccount(scope.accountId);
         return true;
+      },
+
+      suspendPartyRead(): void {
+        if (store._activeTab() === 'respondent' && (partyRefresh || store.party().phase === 'loading')) {
+          interrupted = partyRefresh ? 'refresh' : 'party';
+          cancelRequests.next();
+        }
+      },
+
+      resumePartyRead(): void {
+        const pending = interrupted;
+        interrupted = null;
+        if (pending === 'refresh') refreshAccount(store._scope()!.accountId);
+        if (pending === 'party') readParty(store.header().data!.body, true).subscribe();
       },
 
       dismissConfirmation(): void {

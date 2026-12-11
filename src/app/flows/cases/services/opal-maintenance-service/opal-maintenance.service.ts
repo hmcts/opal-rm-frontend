@@ -43,11 +43,14 @@ import { defer, map, of, Observable, shareReplay, tap } from 'rxjs';
 import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
+  RespondentAccountParty,
   RespondentAccountRead,
 } from './interfaces/opal-maintenance-respondent-account.interface';
 import {
   isRespondentAccountAtAGlance,
   isRespondentAccountHeaderSummary,
+  isRespondentAccountParty,
+  normaliseRespondentPartyIds,
 } from './utils/opal-maintenance-respondent-account-response';
 import type { IOpalMaintenanceApplicationReferenceDataResponse } from './interfaces/opal-maintenance-application-reference-data-response.interface';
 import type { IOpalMaintenanceCountryReferenceDataResponse } from './interfaces/opal-maintenance-country-reference-data-response.interface';
@@ -149,7 +152,7 @@ export class OpalMaintenanceService {
 
   private readRespondentAccount<T>(
     accountId: number,
-    resource: 'header-summary' | 'at-a-glance',
+    resource: 'header-summary' | 'at-a-glance' | 'respondent-account-party',
     isValidBody: (body: unknown, accountId: number) => body is T,
   ): Observable<RespondentAccountRead<T>> {
     if (!Number.isSafeInteger(accountId) || accountId < 1) throw new Error('Invalid respondent account identifier');
@@ -163,6 +166,7 @@ export class OpalMaintenanceService {
       })
       .pipe(
         map(({ body, headers }) => {
+          if (resource === 'respondent-account-party') body = normaliseRespondentPartyIds(body);
           if (!isValidBody(body, accountId)) throw new Error('Invalid respondent account response');
           return { body, etag: this.extractEtagVersion(headers) };
         }),
@@ -251,6 +255,22 @@ export class OpalMaintenanceService {
     respondentAccountId: number,
   ): Observable<RespondentAccountRead<RespondentAccountAtAGlance>> {
     return this.readRespondentAccount(respondentAccountId, 'at-a-glance', isRespondentAccountAtAGlance);
+  }
+
+  /** Reads by account ID and verifies the returned association against the retained Header. */
+  public getRespondentDetails(
+    respondentAccountId: number,
+    respondentAccountPartyId: number,
+  ): Observable<RespondentAccountRead<RespondentAccountParty>> {
+    if (!Number.isSafeInteger(respondentAccountPartyId) || respondentAccountPartyId < 1) {
+      throw new Error('Invalid respondent account party identifier');
+    }
+    return this.readRespondentAccount(
+      respondentAccountId,
+      'respondent-account-party',
+      (body, accountId): body is RespondentAccountParty =>
+        isRespondentAccountParty(body, accountId, respondentAccountPartyId),
+    );
   }
 
   public createDraftCasefile(

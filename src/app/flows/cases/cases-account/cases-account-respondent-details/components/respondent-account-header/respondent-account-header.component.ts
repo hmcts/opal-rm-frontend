@@ -50,6 +50,10 @@ export class RespondentAccountHeaderComponent {
   });
   protected readonly actionLinks = computed(() => {
     const id = this.header()?.respondentAccountId;
+    if (this.actionsDenied()) {
+      const denied = [RESPONDENT_ACCOUNT_ROUTE, id, 'respondent', 'change', 'permission-denied'];
+      return { note: denied, caseType: denied };
+    }
     return {
       note: [RESPONDENT_ACCOUNT_ROUTE, id, 'note', 'add'],
       caseType: [RESPONDENT_ACCOUNT_ROUTE, id, 'case-type', 'change'],
@@ -58,6 +62,7 @@ export class RespondentAccountHeaderComponent {
 
   public readonly header = input.required<RespondentAccountHeaderSummary | null>();
   public readonly showActions = input.required<boolean>();
+  public readonly actionsDenied = input(false);
   public readonly actionInfo = input.required<RespondentAccountActionInfo>();
   public readonly freshness = input.required<{ warning: boolean; confirmed: boolean }>();
   public readonly refreshUnavailable = input.required<boolean>();

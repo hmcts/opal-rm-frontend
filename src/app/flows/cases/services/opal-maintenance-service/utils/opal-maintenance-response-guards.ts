@@ -13,3 +13,8 @@ export function isNonBlankString(value: unknown): value is string {
 export function isOptionalString(value: unknown): boolean {
   return value == null || typeof value === 'string';
 }
+
+/** Converts decimal-string wire IDs before validation checks positive, safe integer values. */
+export function normaliseNumericId(value: unknown): unknown {
+  return typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : value;
+}

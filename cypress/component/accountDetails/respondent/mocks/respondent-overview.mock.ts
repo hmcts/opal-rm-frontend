@@ -11,6 +11,17 @@ export const retryableProblemResponse = {
   body: { status: 503, retriable: true, title: 'Summary unavailable', detail: 'Try the account summary again.' },
 } satisfies StaticResponse;
 
+export const headerRefreshProblemResponse = {
+  statusCode: 503,
+  body: {
+    status: 503,
+    retriable: true,
+    title: 'Header temporarily unavailable',
+    detail: 'Try refreshing the account again.',
+    operation_id: 'HEADER-REFRESH',
+  },
+} satisfies StaticResponse;
+
 export const deniedProblemResponse = {
   statusCode: 403,
   body: { status: 403, retriable: false, title: 'Permission denied' },

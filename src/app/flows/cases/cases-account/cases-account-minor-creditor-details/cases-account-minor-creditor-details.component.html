@@ -1,0 +1,81 @@
+@if (!state.unavailable()) {
+  <div class="govuk-grid-column-full">
+    @let account = header();
+    @let accountId = state.accountId();
+    @if (note) {
+      <h1 class="govuk-heading-l" id="minor-creditor-account-heading" tabindex="-1">
+        {{ noteDenied() ? noteDenialMessage : 'Add account note' }}
+      </h1>
+      <opal-lib-custom-deferred-live-region-announcement
+        id="minor-creditor-note-permission-status"
+        [message]="noteDenied() ? noteDenialMessage : ''"
+      />
+      @if (accountId) {
+        <a class="govuk-link" [routerLink]="[accountRoute, accountId, 'details']" [fragment]="returnTab">
+          {{ actions() === 'allowed' ? 'Cancel' : 'Go back' }}
+        </a>
+      }
+    } @else {
+      @if (!routeReads.leaving() && !routeReads.opening()) {
+        <app-account-details-freshness
+          idPrefix="minor-creditor-account"
+          [warning]="state.warning()"
+          [confirmed]="state.confirmed()"
+          [refreshDisabled]="state.busy()"
+          (refresh)="refresh()"
+          (dismissConfirmation)="dismiss()"
+        />
+      }
+      <app-minor-creditor-account-header
+        [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
+        [showActions]="actions() !== 'hidden'"
+        [returnTab]="detailsTab() ? 'creditor' : undefined"
+      />
+    }
+
+    @if (!routeReads.leaving() && !routeReads.opening()) {
+      <app-account-details-read-error
+        [failure]="state.header().error"
+        label="Minor creditor account header"
+        alertId="minor-creditor-account-read-error-header"
+      />
+      @if (!note && !detailsTab()) {
+        <app-account-details-read-error
+          [failure]="state.summary().error"
+          label="At a glance"
+          alertId="minor-creditor-account-read-error-summary"
+        />
+      }
+      @if (!note) {
+        <opal-lib-moj-sub-navigation subNavId="minor-creditor-account-tabs">
+          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!detailsTab()">
+            <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="detailsTab() ? null : 'page'"
+              >At a glance</a
+            >
+          </li>
+          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="detailsTab()">
+            <a
+              class="moj-sub-navigation__link"
+              [routerLink]="[]"
+              fragment="creditor"
+              [attr.aria-current]="detailsTab() ? 'page' : null"
+              >Creditor</a
+            >
+          </li>
+        </opal-lib-moj-sub-navigation>
+      }
+    }
+    <opal-lib-custom-deferred-live-region-announcement
+      id="minor-creditor-account-loading"
+      [message]="loading() ? 'Loading account details' : ''"
+    />
+    @if (loading()) {
+      <p class="govuk-body" aria-hidden="true">Loading account details</p>
+    }
+    @if (!routeReads.leaving() && !routeReads.opening() && !note && !detailsTab()) {
+      @if (summary(); as overview) {
+        <app-minor-creditor-account-at-a-glance [summary]="overview" />
+      }
+    }
+  </div>
+}

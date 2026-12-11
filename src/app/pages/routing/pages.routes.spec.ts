@@ -34,6 +34,14 @@ describe('page routes', () => {
     expect(route?.data).toEqual({ sectionKey: 'cases' });
     const respondent = route?.children?.find(({ path }) => path === 'respondent/:respondentAccountId');
     const applicant = route?.children?.find(({ path }) => path === 'applicant/:applicantAccountId');
+    const minorCreditor = route?.children?.find(({ path }) => path === 'minor-creditor/:creditorAccountId');
+    const majorCreditor = route?.children?.find(({ path }) => path === 'major-creditor/:creditorAccountId');
+    expect(majorCreditor?.children?.map(({ path }) => path)).toEqual(['details']);
+    expect(minorCreditor?.children?.map(({ path }) => path)).toEqual(['details', 'note/add']);
+    expect(minorCreditor?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();
+    expect(minorCreditor?.children?.find(({ path }) => path === 'note/add')?.data).toMatchObject(
+      PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+    );
     expect(applicant?.data?.['hidePrimaryNav']).toBeUndefined();
     expect(applicant?.children?.map(({ path }) => path)).toEqual(['details', 'note/add']);
     expect(applicant?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();

@@ -7,12 +7,12 @@ export type RespondentAccountDisplay = 'link' | 'plain text';
 /** Checks generated wire accounts and their exact Approved dashboard projection.
  * @param snapshot Independent authenticated persisted GET, never a manufactured publication result.
  * @param expected Expected Respondent presentation or exclusion of pending publication.
- * @param applicantCanView Whether the actor has Search and View Accounts.
+ * @param canViewCreditorAccounts Whether the actor has Search and View Accounts.
  */
 export function assertMonitoringAccounts(
   snapshot: IDraftCasefileSnapshot,
   expected: RespondentAccountDisplay | 'pending',
-  applicantCanView = false,
+  canViewCreditorAccounts = false,
 ): void {
   const pending = expected === 'pending';
   const { draft } = decodeDraftCasefileDetail(snapshot.draft, snapshot.etag, snapshot.draft.draft_casefile_id);
@@ -60,7 +60,7 @@ export function assertMonitoringAccounts(
     });
   for (const [column, type, account, link] of [
     ['respondentAccount', 'respondent', saved.respondent_account, expected === 'link'],
-    ['applicantAccount', 'applicant', saved.applicant_account, expected === 'link' && applicantCanView],
+    ['applicantAccount', 'applicant', saved.applicant_account, expected === 'link' && canViewCreditorAccounts],
   ] as const) {
     const links = cy.get(row).find(S.column(column)).find('a');
     if (link) {
@@ -72,5 +72,19 @@ export function assertMonitoringAccounts(
     }
     cy.get(row).find(S.column(column)).find('button, input').should('not.exist');
   }
-  cy.get(row).find(S.column('minorCreditorAccounts')).find('a, button, input').should('not.exist');
+  const minorCell = () => cy.get(row).find(S.column('minorCreditorAccounts'));
+  minorCell().find('button, input').should('not.exist');
+  if (expected === 'link' && canViewCreditorAccounts) {
+    minorCell().find('a').should('have.length', creditors.length);
+    creditors.forEach((creditor, index) => {
+      minorCell()
+        .find('li')
+        .eq(index)
+        .find('a')
+        .should('have.length', 1)
+        .and('have.attr', 'href', '/cases/account/minor-creditor/' + creditor.account_id + '/details');
+    });
+  } else {
+    minorCell().find('a').should('not.exist');
+  }
 }

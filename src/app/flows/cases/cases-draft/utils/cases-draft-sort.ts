@@ -4,9 +4,12 @@ import type { ICasesDraftNavigation } from '../interfaces/cases-draft-navigation
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-function compareSequence(left: readonly string[], right: readonly string[]): number {
+function compareSequence(
+  left: ICasesDraftRow['minorCreditorAccounts'],
+  right: ICasesDraftRow['minorCreditorAccounts'],
+): number {
   for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const compared = collator.compare(left[index], right[index]);
+    const compared = collator.compare(left[index].accountNumber, right[index].accountNumber);
     if (compared) return compared;
   }
   return left.length - right.length;
@@ -16,7 +19,7 @@ function compareDates(left: string, right: string): number {
   return Date.parse(left) - Date.parse(right);
 }
 
-function compareValues<T extends string | readonly string[]>(
+function compareValues<T extends string | ICasesDraftRow['minorCreditorAccounts']>(
   left: T | null,
   right: T | null,
   compare: (left: T, right: T) => number,

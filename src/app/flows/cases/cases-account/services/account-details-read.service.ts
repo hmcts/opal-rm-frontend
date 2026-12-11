@@ -22,6 +22,14 @@ export type AccountDetailsReadResult<T> =
   | { status: 'failed'; error: AccountDetailsReadError }
   | { status: 'unavailable' };
 
+type ResolvedRead<T> = Exclude<AccountDetailsReadResult<T>, { status: 'unavailable' }>;
+
+export interface ResolvedAccountDetails<Header, Summary> {
+  accountId: number;
+  header: AccountDetailsRead<Header>;
+  summary?: ResolvedRead<Summary>;
+}
+
 const genericReadError: AccountDetailsReadError = {
   title: GENERIC_HTTP_ERROR_TITLE,
   message: GENERIC_HTTP_ERROR_MESSAGE,

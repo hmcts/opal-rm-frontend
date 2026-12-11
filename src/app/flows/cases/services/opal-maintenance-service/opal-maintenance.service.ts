@@ -1,4 +1,21 @@
 import type {
+  MajorCreditorAccountAtAGlance,
+  MajorCreditorAccountHeaderSummary,
+} from './interfaces/opal-maintenance-major-creditor-account.interface';
+import {
+  isMajorCreditorAccountAtAGlance,
+  isMajorCreditorAccountHeader,
+} from './utils/opal-maintenance-major-creditor-account-response';
+import type {
+  MinorCreditorAccountHeaderSummary,
+  MinorCreditorAccountAtAGlance,
+} from './interfaces/opal-maintenance-minor-creditor-account.interface';
+import {
+  isMinorCreditorAccountHeader,
+  isMinorCreditorAccountAtAGlance,
+} from './utils/opal-maintenance-minor-creditor-account-response';
+import type { AccountDetailsRead } from '../../cases-account/services/account-details-read.service';
+import type {
   ApplicantAccountHeaderSummary,
   ApplicantAccountAtAGlance,
   ApplicantAccountRead,
@@ -51,16 +68,22 @@ export class OpalMaintenanceService {
     Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>
   >();
 
-  private readApplicantAccount<T>(
+  private readCreditorAccount<T>(
+    collection: 'applicant-accounts' | 'minor-creditor-accounts' | 'major-creditor-accounts',
     id: number,
     resource: 'header-summary' | 'at-a-glance',
     isValid: (body: unknown, id: number) => body is T,
-  ): Observable<ApplicantAccountRead<T>> {
+  ): Observable<AccountDetailsRead<T>> {
+    const label = {
+      'applicant-accounts': 'applicant',
+      'minor-creditor-accounts': 'minor creditor',
+      'major-creditor-accounts': 'major creditor',
+    }[collection];
     if (!Number.isSafeInteger(id) || id <= 0) {
-      throw new Error('Invalid applicant account ID');
+      throw new Error(`Invalid ${label} account ID`);
     }
     return this.http
-      .get<unknown>(`/opal-maintenance-service/applicant-accounts/${id}/${resource}`, {
+      .get<unknown>(`/opal-maintenance-service/${collection}/${id}/${resource}`, {
         observe: 'response',
         cache: 'no-store',
         context: withHttpRetry({ retryCount: 1 }),
@@ -68,9 +91,9 @@ export class OpalMaintenanceService {
       })
       .pipe(
         map(({ body, headers }) => {
-          const account = normaliseApplicantAccountIds(body);
-          if (!isValid(account, id)) throw new Error('Invalid applicant account response');
-          return { body: account, etag: this.extractEtagVersion(headers) };
+          if (label === 'applicant') body = normaliseApplicantAccountIds(body);
+          if (!isValid(body, id)) throw new Error(`Invalid ${label} account response`);
+          return { body, etag: this.extractEtagVersion(headers) };
         }),
       );
   }
@@ -190,11 +213,31 @@ export class OpalMaintenanceService {
 
   /** Loads the account header and its unmodified HTTP version, with one eligible transport retry. */
   public getApplicantAccountHeaderSummary(id: number): Observable<ApplicantAccountRead<ApplicantAccountHeaderSummary>> {
-    return this.readApplicantAccount(id, 'header-summary', isApplicantAccountHeader);
+    return this.readCreditorAccount('applicant-accounts', id, 'header-summary', isApplicantAccountHeader);
   }
 
   public getApplicantAccountAtAGlance(id: number): Observable<ApplicantAccountRead<ApplicantAccountAtAGlance>> {
-    return this.readApplicantAccount(id, 'at-a-glance', isApplicantAccountAtAGlance);
+    return this.readCreditorAccount('applicant-accounts', id, 'at-a-glance', isApplicantAccountAtAGlance);
+  }
+
+  public getMinorCreditorAccountHeaderSummary(
+    id: number,
+  ): Observable<AccountDetailsRead<MinorCreditorAccountHeaderSummary>> {
+    return this.readCreditorAccount('minor-creditor-accounts', id, 'header-summary', isMinorCreditorAccountHeader);
+  }
+
+  public getMinorCreditorAccountAtAGlance(id: number): Observable<AccountDetailsRead<MinorCreditorAccountAtAGlance>> {
+    return this.readCreditorAccount('minor-creditor-accounts', id, 'at-a-glance', isMinorCreditorAccountAtAGlance);
+  }
+
+  public getMajorCreditorAccountHeaderSummary(
+    id: number,
+  ): Observable<AccountDetailsRead<MajorCreditorAccountHeaderSummary>> {
+    return this.readCreditorAccount('major-creditor-accounts', id, 'header-summary', isMajorCreditorAccountHeader);
+  }
+
+  public getMajorCreditorAccountAtAGlance(id: number): Observable<AccountDetailsRead<MajorCreditorAccountAtAGlance>> {
+    return this.readCreditorAccount('major-creditor-accounts', id, 'at-a-glance', isMajorCreditorAccountAtAGlance);
   }
 
   public getRespondentAccountHeaderSummary(

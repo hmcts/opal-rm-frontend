@@ -1,5 +1,6 @@
 import {
   APPLICANT_ACCOUNT_ROUTE,
+  MINOR_CREDITOR_ACCOUNT_ROUTE,
   CASES_ACCOUNT_DETAILS_ROOT,
 } from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from './flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
@@ -322,13 +323,15 @@ export class AppComponent implements OnInit, OnDestroy {
     const journeyRoot = `/${CASES_CREATE_CASEFILE_ROUTING_PATHS.root}`;
     const accountJourneyRoot = `/${CASES_ACCOUNT_DETAILS_ROOT}`;
     const respondentRoot = `${accountJourneyRoot}/respondent`;
-    const applicantNote =
-      path.startsWith(`${APPLICANT_ACCOUNT_ROUTE}/`) &&
-      path
-        .slice(APPLICANT_ACCOUNT_ROUTE.length + 1)
-        .split('/')
-        .slice(1)
-        .join('/') === 'note/add';
+    const accountNote = [APPLICANT_ACCOUNT_ROUTE, MINOR_CREDITOR_ACCOUNT_ROUTE].some(
+      (route) =>
+        path.startsWith(`${route}/`) &&
+        path
+          .slice(route.length + 1)
+          .split('/')
+          .slice(1)
+          .join('/') === 'note/add',
+    );
 
     const checkerRoot = `/${CASES_DRAFT_CHECKER_ROUTING_PATHS.root}`;
     const checkerShells = [
@@ -342,7 +345,7 @@ export class AppComponent implements OnInit, OnDestroy {
       path === accountJourneyRoot ||
       path === respondentRoot ||
       path.startsWith(`${respondentRoot}/`) ||
-      applicantNote ||
+      accountNote ||
       checkerShells.some((shell) => path.startsWith(`${checkerRoot}/${shell}/`))
     );
   }

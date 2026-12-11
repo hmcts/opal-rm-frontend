@@ -7,6 +7,7 @@ const name = { title: 'Ms', forenames: 'Synthetic', surname: 'Example' };
 
 export const MINOR_CREDITOR_ACCOUNT_HEADER_MOCK: MinorCreditorAccountHeaderSummary = {
   creditorAccountId: 11751,
+  partyId: 117510,
   businessUnitId: 44,
   accountNumber: 'MC0011751',
   kind: 'individual',

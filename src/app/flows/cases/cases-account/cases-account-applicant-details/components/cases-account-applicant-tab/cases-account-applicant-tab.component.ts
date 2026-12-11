@@ -1,14 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  inject,
-  input,
-  untracked,
-} from '@angular/core';
-import { of } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import {
   MojAlertComponent,
   MojAlertContentComponent,
@@ -19,7 +9,6 @@ import type { ApplicantAccountHeaderSummary } from '../../../../services/opal-ma
 import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
 import { AccountDetailsReadErrorComponent } from '../../../components/account-details-read-error/account-details-read-error.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';
-import { ApplicantAccountDetailsStore } from '../../stores/applicant-account-details.store';
 import { ApplicantAccountTabStore } from '../../stores/applicant-account-tab.store';
 import { applicantAccountCards } from '../../utils/applicant-account-cards';
 import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../../constants/account-details-tab-content-styles.constant';
@@ -39,7 +28,6 @@ import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../../constants/account-d
   templateUrl: './cases-account-applicant-tab.component.html',
 })
 export class CasesAccountApplicantTabComponent {
-  private readonly parent = inject(ApplicantAccountDetailsStore);
   protected readonly state = inject(ApplicantAccountTabStore);
   protected readonly style = ACCOUNT_DETAILS_TAB_CONTENT_STYLES;
   protected readonly view = computed(() => {
@@ -58,18 +46,6 @@ export class CasesAccountApplicantTabComponent {
   readonly changeAccess = input.required<'hidden' | 'allowed' | 'denied'>();
 
   constructor() {
-    const unregister = this.parent.registerTab({
-      loading: this.state.loading,
-      canRefresh: () => of(true),
-      reload: (id) => this.state.reload(id),
-      accept: (header) => this.state.accept(header),
-      cancel: () => this.state.cancel(),
-      resume: () => this.state.resume(),
-    });
-    inject(DestroyRef).onDestroy(unregister);
-    effect(() => {
-      const header = this.header();
-      untracked(() => this.state.open(header));
-    });
+    this.state.connect(this.header);
   }
 }

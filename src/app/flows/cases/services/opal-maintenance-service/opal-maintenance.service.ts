@@ -1,3 +1,6 @@
+import type { MinorCreditorAccountDetails } from './interfaces/opal-maintenance-minor-creditor-details.interface';
+import type { MinorCreditorAccountIdentity } from './interfaces/opal-maintenance-minor-creditor-identity.interface';
+import { decodeMinorCreditorAccountDetails } from './utils/opal-maintenance-minor-creditor-details-response';
 import type { RespondentAccountAuthority } from './interfaces/opal-maintenance-respondent-authority.interface';
 import {
   isRespondentAccountAuthority,
@@ -20,7 +23,7 @@ import type {
   MinorCreditorAccountAtAGlance,
 } from './interfaces/opal-maintenance-minor-creditor-account.interface';
 import {
-  isMinorCreditorAccountHeader,
+  decodeMinorCreditorAccountHeader,
   isMinorCreditorAccountAtAGlance,
 } from './utils/opal-maintenance-minor-creditor-account-response';
 import type { AccountDetailsRead } from '../../cases-account/services/account-details-read.service';
@@ -251,7 +254,16 @@ export class OpalMaintenanceService {
   public getMinorCreditorAccountHeaderSummary(
     id: number,
   ): Observable<AccountDetailsRead<MinorCreditorAccountHeaderSummary>> {
-    return this.readCreditorAccount('minor-creditor-accounts', id, 'header-summary', isMinorCreditorAccountHeader);
+    return this.readAccountResource('minor-creditor-accounts', id, 'header-summary', decodeMinorCreditorAccountHeader);
+  }
+
+  public getMinorCreditorAccountDetails(
+    id: number,
+    expected: MinorCreditorAccountIdentity,
+  ): Observable<AccountDetailsRead<MinorCreditorAccountDetails>> {
+    return this.readAccountResource('minor-creditor-accounts', id, null, (body, accountId) =>
+      decodeMinorCreditorAccountDetails(body, accountId, expected),
+    );
   }
 
   public getMinorCreditorAccountAtAGlance(id: number): Observable<AccountDetailsRead<MinorCreditorAccountAtAGlance>> {

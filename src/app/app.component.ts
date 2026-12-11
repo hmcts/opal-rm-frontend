@@ -334,7 +334,7 @@ export class AppComponent implements OnInit, OnDestroy {
       );
     const hiddenAccountAction =
       accountAction(APPLICANT_ACCOUNT_ROUTE, ['note/add', 'applicant/change', 'applicant/change/permission-denied']) ||
-      accountAction(MINOR_CREDITOR_ACCOUNT_ROUTE, ['note/add']);
+      accountAction(MINOR_CREDITOR_ACCOUNT_ROUTE, ['note/add', 'creditor/change', 'creditor/change/permission-denied']);
 
     const checkerRoot = `/${CASES_DRAFT_CHECKER_ROUTING_PATHS.root}`;
     const checkerShells = [

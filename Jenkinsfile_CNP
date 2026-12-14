@@ -34,12 +34,14 @@ String skipLabelComponent = 'skip_opal_component'
 @Field String pipelineWeightsDir = "${weightsRoot}/pipeline"
 @Field String smokeWeights = 'smoke-parallel-weights.json'
 @Field String functionalWeights = 'functional-parallel-weights.json'
+@Field String defaultFunctionalWeights = 'default-functional-parallel-weights.json'
+@Field String allFunctionalSpecs = 'cypress/e2e/functional/opal/**/*.feature'
+@Field String skipTagExpression = 'not @skip'
+@Field String defaultFunctionalTags = "${skipTagExpression} and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff"
 @Field String componentWeights = 'component-parallel-weights.json'
 @Field String functionalArtifactsGlob = 'functional-output/**'
 @Field String weightsPipelineArtifactsFilter = '**/cypress/parallel/weights/pipeline/*'
 @Field String mkdirPipelineCmd = "mkdir -p ${pipelineWeightsDir}"
-@Field String copySmokeToPipelineCmd = "cp -r ${weightsRoot}/${smokeWeights} ${pipelineWeightsDir}/"
-@Field String copyFunctionalToPipelineCmd = "cp -r ${weightsRoot}/${functionalWeights} ${pipelineWeightsDir}/"
 String smokeXmlReport = 'cypress/reports/smokeXmlReport.html'
 String functionalXmlReport = 'cypress/reports/functionalXmlReport.html'
 
@@ -252,7 +254,12 @@ List<String> getProjectLabels() {
 }
 // Restore weight files from last successful build
 void performArtifactOperations() {
-    sh "${mkdirPipelineCmd}"
+    // RM has no checked-in functional weights. Only files restored for this build may seed it.
+    sh """
+    ${mkdirPipelineCmd}
+    rm -f ${weightsRoot}/${functionalWeights} ${pipelineWeightsDir}/${defaultFunctionalWeights} \
+          ${weightsRoot}/${smokeWeights} ${pipelineWeightsDir}/${smokeWeights}
+    """
 
     sh """
     echo "Listing all artifacts before copy artifacts:"
@@ -300,16 +307,16 @@ void performArtifactOperations() {
     try {
         sh """
         if [ -f ${pipelineWeightsDir}/${smokeWeights} ]; then
-            mv ${pipelineWeightsDir}/${smokeWeights} ${weightsRoot}/${smokeWeights}
-            echo "Moved smoke-parallel-weights.json"
+            cp ${pipelineWeightsDir}/${smokeWeights} ${weightsRoot}/${smokeWeights}
+            echo "Restored smoke-parallel-weights.json"
         else
             echo "smoke-parallel-weights.json not found, skipping move"
         fi
-        if [ -f ${pipelineWeightsDir}/${functionalWeights} ]; then
-            mv ${pipelineWeightsDir}/${functionalWeights} ${weightsRoot}/${functionalWeights}
-            echo "Moved functional-parallel-weights.json"
+        if [ -f ${pipelineWeightsDir}/${defaultFunctionalWeights} ]; then
+            cp ${pipelineWeightsDir}/${defaultFunctionalWeights} ${weightsRoot}/${functionalWeights}
+            echo "Restored the last default functional selection's weights"
         else
-            echo "functional-parallel-weights.json not found, skipping move"
+            echo "No default functional weights to restore; using the scheduler's initial weights"
         fi
         if [ -f ${pipelineWeightsDir}/${componentWeights} ]; then
             mv ${pipelineWeightsDir}/${componentWeights} ${weightsRoot}/${componentWeights}
@@ -327,6 +334,27 @@ void performArtifactOperations() {
     ls -l1a ${weightsRoot}/
     ls -l1a ${pipelineWeightsDir}/
     """
+}
+
+// Keep the default selection's timings across tagged, directory-filtered and extended builds.
+void archiveFunctionalStageWeights() {
+    sh mkdirPipelineCmd
+    String canonical = "${pipelineWeightsDir}/${defaultFunctionalWeights}"
+    String active = "${weightsRoot}/${functionalWeights}"
+    if (env.TEST_SPECS == allFunctionalSpecs && env.CYPRESS_TAGS == defaultFunctionalTags &&
+        env.EXCLUDE_EXTENDED_TESTS == stringTrue && fileExists(active)) {
+        sh "cp ${active} ${canonical}"
+    }
+    if (fileExists(canonical)) {
+        // Older branches consume the original filename.
+        sh "cp ${canonical} ${pipelineWeightsDir}/${functionalWeights}"
+        archiveArtifact(canonical)
+        archiveArtifact("${pipelineWeightsDir}/${functionalWeights}")
+    }
+    if (shouldPublishSmokeReport() && fileExists("${weightsRoot}/${smokeWeights}")) {
+        sh "cp ${weightsRoot}/${smokeWeights} ${pipelineWeightsDir}/${smokeWeights}"
+    }
+    archiveArtifact("${pipelineWeightsDir}/${smokeWeights}")
 }
 
 // Set TEST_SPECS based on labels or default to all
@@ -355,7 +383,7 @@ void setupTestSpecifications() {
 
         if (directories.empty || projectNameValue == masterProjectName) {
             // No specific test labels, include all directories
-            env.TEST_SPECS = 'cypress/e2e/functional/opal/**/*.feature'
+            env.TEST_SPECS = allFunctionalSpecs
         } else {
             // Build the glob pattern using curly braces
             String dirList = directories.join(',')
@@ -465,7 +493,6 @@ echo "OPAL_LOG_LEVEL=${env.OPAL_LOG_LEVEL}"
 
 // Find the first label like: run_tag:<expression>
 String tagLabel = cachedPrLabels.find { String label -> label.startsWith(runTagPrefix) }
-String skipTagExpression = 'not @skip'
 String baseTags = tagLabel ? tagLabel.substring(runTagPrefix.length()).trim() : ''
 
 // Guard: legacy mode must explicitly scope tests via run_tag:<expression>
@@ -481,7 +508,7 @@ if (tagLabel) {
     echo "Running scenarios matching TAGS=${env.TAGS}"
     echo "Skipping smoke tests for tagged run: ${tagLabel}"
 } else {
-    env.TAGS = "${skipTagExpression} and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff"
+    env.TAGS = defaultFunctionalTags
     env.CYPRESS_TAGS = env.TAGS
     env.SKIP_SMOKE = stringFalse
     echo "Running default release-enabled selection (TAGS=${env.TAGS})"
@@ -609,14 +636,7 @@ withPipeline(type, product, component) {
     // Archive smoke/functional weights and reports after dev functional run
     afterSuccess(stageFunctionalDev) {
         script {
-            String sourceJobName = env.JOB_NAME
-            sh "${mkdirPipelineCmd}"
-            sh "${copySmokeToPipelineCmd}"
-            sh "${copyFunctionalToPipelineCmd}"
-
-            sh"echo 'Archiving weight files in ${sourceJobName}'"
-            archiveArtifact("${pipelineWeightsDir}/${smokeWeights}")
-            archiveArtifact("${pipelineWeightsDir}/${functionalWeights}")
+            archiveFunctionalStageWeights()
             archiveArtifact(smokeXmlReport)
             archiveArtifact(functionalXmlReport)
         }
@@ -650,14 +670,7 @@ withPipeline(type, product, component) {
     // Archive smoke/functional weights and reports after staging functional run
     afterSuccess(stageFunctionalStg) {
         script {
-            String sourceJobName = env.JOB_NAME
-            sh "${mkdirPipelineCmd}"
-            sh "${copySmokeToPipelineCmd}"
-            sh "${copyFunctionalToPipelineCmd}"
-
-            sh"echo 'Archiving weight files in ${sourceJobName}'"
-            archiveArtifact("${pipelineWeightsDir}/${smokeWeights}")
-            archiveArtifact("${pipelineWeightsDir}/${functionalWeights}")
+            archiveFunctionalStageWeights()
             archiveArtifact(smokeXmlReport)
             archiveArtifact(functionalXmlReport)
         }

@@ -137,7 +137,7 @@
     "@cypress/grep": "^6.0.0",
     "@cypress/webpack-preprocessor": "^7.0.0",
     "@hmcts/opal-frontend-common-cypress": "^0.0.6",
-    "@hmcts/zephyr-automation-nodejs": "0.0.8",
+    "@hmcts/zephyr-automation-nodejs": "2.0.0",
     "@openapitools/openapi-generator-cli": "^2.25.0",
     "@types/cookie-parser": "^1.4.6",
     "@types/express": "^5.0.0",

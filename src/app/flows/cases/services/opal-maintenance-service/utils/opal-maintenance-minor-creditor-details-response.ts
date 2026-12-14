@@ -21,11 +21,11 @@ function validBank(value: unknown): boolean {
   );
 }
 
-/** Rejects account/party disagreement before any personal or bank fields reach the tab. */
+/** Validates the account and shape; Refresh candidates await association matching with their new Header. */
 export function decodeMinorCreditorAccountDetails(
   value: unknown,
   accountId: number,
-  expected: MinorCreditorAccountIdentity,
+  expected: MinorCreditorAccountIdentity | null,
 ): MinorCreditorAccountDetails {
   if (!isRecord(value)) throw new Error('Invalid Minor creditor details response');
   const body = {
@@ -40,11 +40,12 @@ export function decodeMinorCreditorAccountDetails(
 function validDetails(
   value: Record<string, unknown>,
   accountId: number,
-  expected: MinorCreditorAccountIdentity,
+  expected: MinorCreditorAccountIdentity | null,
 ): value is Record<string, unknown> & MinorCreditorAccountDetails {
   if (value['creditorAccountId'] !== accountId || !isPositiveId(value['partyId'])) return false;
   return (
-    matchesMinorCreditorAccountIdentity({ creditorAccountId: accountId, partyId: value['partyId'] }, expected) &&
+    (expected === null ||
+      matchesMinorCreditorAccountIdentity({ creditorAccountId: accountId, partyId: value['partyId'] }, expected)) &&
     isCreditorAccountName(value['name'], value['kind']) &&
     isOptionalCreditorAccountAddress(value['address']) &&
     validBank(value['bank'])

@@ -35,6 +35,7 @@ interface ReadSlot<T> {
 
 export interface AccountDetailsTabRead<Header> {
   loading?: Signal<boolean>;
+  enter?(header: Header): void;
   accept?(header: Header): boolean;
   cancel?(): void;
   resume?(): void;
@@ -106,6 +107,7 @@ export function withAccountDetailsReads<Header, Summary>(
         updateSlot: (changes: Partial<ReadSlot<T>>) => void,
       ): Observable<string | null> {
         return defer(() => {
+          patchState(store, ({ _freshness }) => ({ _freshness: { ..._freshness, confirmed: false } }));
           updateSlot({ loading: true });
           return accountReads.read(request).pipe(
             map((result) => {
@@ -172,6 +174,7 @@ export function withAccountDetailsReads<Header, Summary>(
 
         initialise({ accountId, header, summary }: ResolvedAccountDetails<Header, Summary>): void {
           cancelRequests.next();
+          store._tabRead()?.enter?.(header.body);
           const summaryData = summary?.status === 'success' ? summary.value : null;
           const baseline = comparableAccountTag(header.etag);
           patchState(store, {

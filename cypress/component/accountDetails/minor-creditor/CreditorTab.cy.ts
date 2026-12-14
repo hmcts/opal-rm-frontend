@@ -336,33 +336,8 @@ describe('PO-11762 Minor Creditor tab', () => {
         ok({ ...header, awaitingPayout: 125.5 }, '"v3"'),
       );
       cy.intercept({ method: 'GET', pathname: root }, ok({ ...details, bank: banks.nonUk }, '"v3"'));
-      cy.get(S.accountHeading).should('be.focused');
-      cy.then(() =>
-        Cypress.automation('remote:debugger:protocol', {
-          command: 'Input.dispatchKeyEvent',
-          params: {
-            type: 'keyDown',
-            key: 'Tab',
-            code: 'Tab',
-            windowsVirtualKeyCode: 9,
-            nativeVirtualKeyCode: 9,
-            modifiers: 8,
-          },
-        }),
-      );
-      cy.then(() =>
-        Cypress.automation('remote:debugger:protocol', {
-          command: 'Input.dispatchKeyEvent',
-          params: {
-            type: 'keyUp',
-            key: 'Tab',
-            code: 'Tab',
-            windowsVirtualKeyCode: 9,
-            nativeVirtualKeyCode: 9,
-            modifiers: 8,
-          },
-        }),
-      );
+      cy.get(S.freshnessWarning).should('be.focused');
+      cy.press(Cypress.Keyboard.Keys.TAB);
       cy.get(S.refresh).should('be.focused');
       cy.press(Cypress.Keyboard.Keys.ENTER);
       cy.get(S.payout).should('contain.text', '£125.50');
@@ -447,7 +422,7 @@ describe('PO-11762 Minor Creditor tab', () => {
       cy.intercept({ method: 'GET', pathname: root }, (request) => {
         fullReads++;
         if (fullReads > 1) {
-          request.reply(ok(details));
+          request.reply(ok(details, '"v2"'));
           return;
         }
         return new Cypress.Promise<void>((resolve) => {
@@ -464,12 +439,16 @@ describe('PO-11762 Minor Creditor tab', () => {
         expect($loading[0].getBoundingClientRect().top).to.be.at.least(tabs.getBoundingClientRect().bottom);
       });
       cy.get(S.creditorCard).should('not.exist');
+      cy.get(S.accountHeading).should('be.focused');
       cy.get<Router>('@minorCreditorRouter').then((router) => {
         router.resetConfig([...router.config, { path: 'blocked', canActivate: [() => false], children: [] }]);
         return router.navigateByUrl('/blocked');
       });
       route().should('eq', path);
       cy.get(S.creditorCard).should('be.visible');
+      cy.get(S.freshnessWarning).should('be.focused');
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.get(S.refresh).should('be.focused');
       cy.contains('p', 'Loading account details').should('not.exist');
       cy.then(() => {
         expect(fullReads).to.equal(2);
@@ -490,6 +469,283 @@ describe('PO-11762 Minor Creditor tab', () => {
       cy.get(S.creditorError).should('be.visible');
       cy.get(S.creditorCard).should('not.exist');
       cy.get(S.bankPermission).should('not.exist');
+    },
+  );
+
+  it(
+    'AC2, AC4. replaces reused-account personal and banking details before showing the new party',
+    { tags: buildTags() },
+    () => {
+      interceptDetails();
+      setupMinorCreditorOverview(path);
+      field('Account number').should('contain.text', '00001234');
+      const nextParty = header.partyId! + 1;
+      cy.intercept(
+        { method: 'GET', pathname: root + '/header-summary' },
+        ok({ ...header, name: { surname: 'Second' }, partyId: nextParty }, '"v2"'),
+      ).as('nextHeader');
+      let finishDetails: (() => void) | undefined;
+      cy.intercept(
+        { method: 'GET', pathname: root },
+        (request) =>
+          new Cypress.Promise<void>((resolve) => {
+            finishDetails = () => {
+              request.reply(
+                ok({ ...details, name: { surname: 'Second' }, partyId: nextParty, bank: banks.withheldUk }, '"v2"'),
+              );
+              resolve();
+            };
+          }),
+      ).as('nextDetails');
+      cy.get<Router>('@minorCreditorRouter').then((router) => router.navigateByUrl(overview + ';view=next#creditor'));
+      cy.wait('@nextHeader');
+      cy.get(S.accountHeading).should('contain.text', 'SECOND');
+      cy.get(S.creditorCard).should('not.exist');
+      cy.get('body').should('not.contain.text', '00001234');
+      cy.contains('p', 'Loading account details').should('be.visible');
+      cy.wrap(null).should(() => expect(finishDetails).to.be.a('function'));
+      cy.then(() => finishDetails!());
+      cy.wait('@nextDetails');
+      field('Name').should('contain.text', 'SECOND').and('not.contain.text', 'EXAMPLE');
+      cy.get(S.bankPermission).should('be.visible');
+      cy.get(S.creditorCard).should('not.contain.text', '00001234');
+      cy.get('@nextDetails.all').should('have.length', 1);
+    },
+  );
+
+  for (const denied of [false, true]) {
+    it(
+      'AC3, AC6. returns to the current account after reusing ' + (denied ? 'Go back' : 'Cancel'),
+      { tags: buildTags() },
+      () => {
+        interceptDetails();
+        const suffix = '/creditor/change' + (denied ? '/permission-denied' : '');
+        setupMinorCreditorOverview(base + suffix, true, denied ? 45 : 44);
+        cy.get(S.changeReturn).should('have.attr', 'href', path);
+        const nextBase = base.replace('11751', '11752');
+        cy.intercept(
+          { method: 'GET', pathname: root.replace('11751', '11752') + '/header-summary' },
+          ok({ ...header, creditorAccountId: 11752 }),
+        ).as('nextAccountHeader');
+        cy.intercept(
+          { method: 'GET', pathname: root.replace('11751', '11752') },
+          ok({ ...details, creditorAccountId: 11752 }),
+        );
+        cy.get<Router>('@minorCreditorRouter').then((router) => router.navigateByUrl(nextBase + suffix));
+        route().should('eq', nextBase + suffix);
+        cy.get(S.changeReturn)
+          .should('have.attr', 'href', nextBase + '/details#creditor')
+          .click();
+        route().should('eq', nextBase + '/details#creditor');
+        cy.get(S.creditorCard).should('be.visible');
+      },
+    );
+  }
+
+  it('AC5. keeps user focus when a slow Creditor read later raises the Refresh warning', { tags: buildTags() }, () => {
+    interceptDetails();
+    let finishDetails: (() => void) | undefined;
+    cy.intercept(
+      { method: 'GET', pathname: root },
+      (request) =>
+        new Cypress.Promise<void>((resolve) => {
+          finishDetails = () => {
+            request.reply(ok(details, '"v2"'));
+            resolve();
+          };
+        }),
+    );
+    setupMinorCreditorOverview(path);
+    cy.get(S.accountHeading).should('be.focused');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.get(S.addNote).should('be.focused');
+    cy.wrap(null).should(() => expect(finishDetails).to.be.a('function'));
+    cy.then(() => finishDetails!());
+    cy.get(S.freshnessWarning).should('be.visible');
+    cy.get(S.addNote).should('be.focused');
+  });
+
+  for (const outcome of ['failed', 'unversioned']) {
+    it(
+      'AC4, AC7. removes the previous confirmation when a new Creditor read is ' + outcome,
+      { tags: buildTags() },
+      () => {
+        interceptDetails();
+        cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, ok(summary, '"v2"'));
+        setupMinorCreditorOverview(overview);
+        cy.get(S.freshnessWarning).should('be.visible');
+        cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, ok(header, '"v3"'));
+        cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, ok(summary, '"v3"'));
+        cy.get(S.refresh).click();
+        cy.get(S.freshnessConfirmation).should('be.visible');
+        cy.intercept(
+          { method: 'GET', pathname: root },
+          outcome === 'failed'
+            ? ok({ ...details, partyId: details.partyId + 1 }, '"v3"')
+            : { body: { ...details, bank: banks.nonUk } },
+        ).as('newRead');
+        cy.contains(S.tabs + ' a', /^Creditor$/).click();
+        cy.wait('@newRead');
+        if (outcome === 'failed') cy.get(S.creditorError).should('be.visible');
+        else field('IBAN').should('contain.text', 'SYNTHETIC-IBAN');
+        cy.get(S.freshnessConfirmation).should('not.exist');
+      },
+    );
+  }
+
+  it(
+    'AC4, AC7. retains the failure after a cancelled recovery Refresh and allows another Refresh',
+    { tags: buildTags() },
+    () => {
+      interceptDetails();
+      cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, ok(summary, '"v2"'));
+      setupMinorCreditorOverview(overview);
+      cy.get(S.freshnessWarning).should('be.visible');
+      cy.intercept({ method: 'GET', pathname: root }, ok({}));
+      cy.contains(S.tabs + ' a', /^Creditor$/).click();
+      cy.get(S.creditorError).should('be.visible');
+      let finishAbandoned: (() => void) | undefined;
+      cy.intercept(
+        { method: 'GET', pathname: root },
+        (request) =>
+          new Cypress.Promise<void>((resolve) => {
+            finishAbandoned = () => {
+              request.reply({ statusCode: 403, body: { retriable: false } });
+              resolve();
+            };
+          }),
+      );
+      cy.get(S.refresh).click();
+      cy.wrap(null).should(() => expect(finishAbandoned).to.be.a('function'));
+      cy.get<Router>('@minorCreditorRouter').then((router) => {
+        router.resetConfig([...router.config, { path: 'blocked', canActivate: [() => false], children: [] }]);
+        return router.navigateByUrl('/blocked');
+      });
+      route().should('eq', path);
+      cy.get(S.creditorError).should('be.visible');
+      cy.get(S.refresh).should('be.visible').and('not.have.attr', 'aria-disabled');
+      cy.contains('p', 'Loading account details').should('not.exist');
+      cy.then(() => finishAbandoned!());
+      cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, ok(header, '"v3"'));
+      cy.intercept({ method: 'GET', pathname: root }, ok({ ...details, bank: banks.nonUk }, '"v3"'));
+      cy.get(S.refresh).click();
+      field('IBAN').should('contain.text', 'SYNTHETIC-IBAN');
+      cy.get(S.creditorError).should('not.exist');
+      cy.get(S.freshnessConfirmation).should('be.visible');
+      route().should('eq', path);
+    },
+  );
+
+  it('AC4, AC7. preserves an API operation code when Refresh also changes the party', { tags: buildTags() }, () => {
+    interceptDetails(details, '"v2"');
+    setupMinorCreditorOverview(path);
+    cy.get(S.freshnessWarning).should('be.visible');
+    cy.intercept(
+      { method: 'GET', pathname: root + '/header-summary' },
+      ok({ ...header, name: { surname: 'Second' }, partyId: header.partyId! + 1 }, '"v3"'),
+    ).as('replacementHeader');
+    cy.intercept(
+      { method: 'GET', pathname: root },
+      { statusCode: 503, body: { retriable: true, operation_id: 'DETAILS-UNAVAILABLE' } },
+    ).as('failedDetails');
+    cy.get(S.refresh).click();
+    cy.wait(['@replacementHeader', '@failedDetails', '@failedDetails']);
+    cy.get(S.creditorError).should('be.visible').and('contain.text', 'Error code: DETAILS-UNAVAILABLE');
+    cy.get(S.creditorCard).should('not.exist');
+    cy.get(S.freshnessWarning).should('be.visible');
+    cy.get(S.freshnessConfirmation).should('not.exist');
+  });
+
+  for (const detailsFirst of [true, false]) {
+    it(
+      'AC2, AC7. accepts a matching replacement party in one Refresh, Details first: ' + detailsFirst,
+      { tags: buildTags() },
+      () => {
+        interceptDetails(details, '"v2"');
+        setupMinorCreditorOverview(path);
+        field('Account number').should('contain.text', '00001234');
+        const replacement = {
+          ...header,
+          partyId: header.partyId! + 1,
+          name: { surname: 'Replacement' },
+          awaitingPayout: 125.5,
+        };
+        let finishHeader: (() => void) | undefined;
+        let finishDetails: (() => void) | undefined;
+        cy.intercept(
+          { method: 'GET', pathname: root + '/header-summary' },
+          (request) =>
+            new Cypress.Promise<void>((resolve) => {
+              finishHeader = () => {
+                request.reply(ok(replacement, '"v3"'));
+                resolve();
+              };
+            }),
+        ).as('replacementHeader');
+        cy.intercept(
+          { method: 'GET', pathname: root },
+          (request) =>
+            new Cypress.Promise<void>((resolve) => {
+              finishDetails = () => {
+                request.reply(
+                  ok({ ...details, partyId: replacement.partyId, name: replacement.name, bank: banks.nonUk }, '"v3"'),
+                );
+                resolve();
+              };
+            }),
+        ).as('replacementDetails');
+        cy.get(S.refresh).click();
+        cy.wrap(null).should(() => {
+          expect(finishHeader).to.be.a('function');
+          expect(finishDetails).to.be.a('function');
+        });
+        cy.then(() => (detailsFirst ? finishDetails!() : finishHeader!()));
+        cy.wait(detailsFirst ? '@replacementDetails' : '@replacementHeader');
+        if (detailsFirst) {
+          cy.get(S.accountHeading).should('contain.text', 'EXAMPLE');
+          cy.get(S.creditorCard).should('not.contain.text', 'REPLACEMENT');
+        } else {
+          cy.get(S.accountHeading).should('contain.text', 'REPLACEMENT');
+          cy.get(S.creditorCard).should('not.exist');
+          cy.get('body').should('not.contain.text', '00001234');
+        }
+        cy.then(() => (detailsFirst ? finishHeader!() : finishDetails!()));
+        cy.wait(detailsFirst ? '@replacementHeader' : '@replacementDetails');
+        cy.get(S.accountHeading).should('contain.text', 'REPLACEMENT');
+        field('Name').should('contain.text', 'REPLACEMENT');
+        field('IBAN').should('contain.text', 'SYNTHETIC-IBAN');
+        cy.get(S.payout).should('contain.text', '£125.50');
+        cy.get(S.creditorCard).should('not.contain.text', '00001234');
+        cy.get(S.creditorError).should('not.exist');
+        cy.get(S.freshnessWarning).should('not.exist');
+        cy.get(S.freshnessConfirmation).should('be.visible');
+      },
+    );
+  }
+
+  it(
+    'AC3, AC4, AC5. restores keyboard focus to Change after its setup fails and allows reselection',
+    { tags: buildTags() },
+    () => {
+      interceptDetails();
+      let reads = 0;
+      cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, (request) =>
+        request.reply(
+          ++reads === 2 || reads === 3
+            ? { statusCode: 503, body: { retriable: true, operation_id: 'CREDITOR-KEYBOARD-CHANGE' } }
+            : ok(header),
+        ),
+      );
+      setupMinorCreditorOverview(path);
+      cy.get(S.accountHeading).should('be.focused');
+      for (let step = 0; step < 4; step++) cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.get(S.creditorChange).should('be.focused');
+      cy.press(Cypress.Keyboard.Keys.ENTER);
+      cy.contains('Error code: CREDITOR-KEYBOARD-CHANGE');
+      route().should('eq', path);
+      cy.get(S.creditorChange).should('be.visible').and('be.focused');
+      cy.press(Cypress.Keyboard.Keys.ENTER);
+      cy.contains('h1', 'Change Minor creditor details');
     },
   );
 });

@@ -166,4 +166,14 @@ describe('Minor Creditor details HTTP client', () => {
       .flush({ ...header, partyId: String(header.partyId) });
     await expect(result).resolves.toEqual({ body: header, etag: null });
   });
+
+  it('validates a Refresh candidate by account and shape before the parent matches its new Header', () => {
+    const replacement = { ...details, partyId: details.partyId + 1 };
+    expect(decode(replacement, details.creditorAccountId, null)).toEqual(replacement);
+    expect(() =>
+      decode({ ...replacement, creditorAccountId: details.creditorAccountId + 1 }, details.creditorAccountId, null),
+    ).toThrow();
+    expect(() => decode({ ...replacement, name: null }, details.creditorAccountId, null)).toThrow();
+    expect(() => decode({ ...replacement, partyId: null }, details.creditorAccountId, null)).toThrow();
+  });
 });

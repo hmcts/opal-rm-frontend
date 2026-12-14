@@ -702,4 +702,70 @@ describe('Minor Creditor account navigation and display', () => {
       http.verify();
     },
   );
+  it('reloads the party when the same account is resolved again with a changed identity', async () => {
+    const { harness, http, router } = await navigate(details + '#creditor', {
+      preload: async (http) => (await pendingHeader(http)).flush(header),
+    });
+    http.expectOne(root).flush(fullDetails);
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('#minor-creditor-tab-heading')?.textContent).toContain('00001234');
+    const next = { ...header, partyId: fullDetails.partyId + 1, name: { surname: 'Second' } };
+    const navigating = router.navigateByUrl(details + ';view=next#creditor');
+    (await pendingHeader(http)).flush(next, { headers: { ETag: '"v2"' } });
+    await navigating;
+    harness.detectChanges();
+    const pending = http.match(root);
+    expect(page.querySelector('#minor-creditor-account-heading')?.textContent).toContain('SECOND');
+    expect(page.querySelector('#minor-creditor-tab-heading')).toBeNull();
+    expect(pending).toHaveLength(1);
+    pending[0].flush({
+      ...fullDetails,
+      partyId: next.partyId,
+      name: next.name,
+      bank: { type: 'None or not applicable' },
+    });
+    harness.detectChanges();
+    expect(page.querySelector('#minor-creditor-tab-heading')?.textContent).toContain('SECOND');
+    expect(page.textContent).not.toContain('00001234');
+    http.verify();
+  });
+
+  it.each(['', '/permission-denied'])(
+    'keeps the Change return ID current when the %s route is reused',
+    async (suffix) => {
+      const { harness, http, router } = await navigate(account + '/creditor/change' + suffix, {
+        preload: suffix ? undefined : async (http) => (await pendingHeader(http)).flush(header),
+      });
+      const nextAccount = account.replace('11751', '11752');
+      const next = router.navigateByUrl(nextAccount + '/creditor/change' + suffix);
+      if (!suffix)
+        (await pendingHeader(http, root.replace('11751', '11752'))).flush({ ...header, creditorAccountId: 11752 });
+      await next;
+      harness.detectChanges();
+      expect(
+        harness.routeNativeElement!.querySelector('#minor-creditor-account-change-return')?.getAttribute('href'),
+      ).toBe(nextAccount + '/details#creditor');
+      http.verify();
+    },
+  );
+
+  it('keeps forward Refresh access when rejected navigation resumes a slow entry read', async () => {
+    const { harness, http, router } = await navigate(details + '#creditor', {
+      preload: async (http) => (await pendingHeader(http)).flush(header, { headers: { ETag: '"v1"' } }),
+    });
+    const initial = http.expectOne(root);
+    const heading = harness.routeNativeElement!.querySelector<HTMLElement>('#minor-creditor-account-heading')!;
+    heading.focus();
+    expect(await router.navigateByUrl('/blocked')).toBe(false);
+    expect(initial.cancelled).toBe(true);
+    http.expectOne(root).flush(fullDetails, { headers: { ETag: '"v2"' } });
+    TestBed.tick();
+    const warning = harness.routeNativeElement!.querySelector<HTMLElement>(
+      '#minor-creditor-account-freshness-warning',
+    )!;
+    expect(warning).not.toBeNull();
+    expect(document.activeElement).toBe(warning);
+    http.verify();
+  });
 });

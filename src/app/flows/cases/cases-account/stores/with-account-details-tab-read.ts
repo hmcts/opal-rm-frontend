@@ -31,6 +31,7 @@ export function withAccountDetailsTabRead<Header, Identity, Details>(
       const destroy = inject(DestroyRef);
       const cancelled = new Subject<void>();
       let expected: Identity | null = null;
+      let candidate: AccountDetailsRead<Details> | null = null;
       let resumable: (() => void) | undefined;
       let interrupted: { resume?: () => void } | undefined;
       destroy.onDestroy(() => {
@@ -39,9 +40,14 @@ export function withAccountDetailsTabRead<Header, Identity, Details>(
       });
 
       function invalidIdentity(): null {
+        config.parent.dismissConfirmation();
         patchState(store, {
           data: null,
-          error: { title: GENERIC_HTTP_ERROR_TITLE, message: GENERIC_HTTP_ERROR_MESSAGE, operationId: null },
+          error: store.error() ?? {
+            title: GENERIC_HTTP_ERROR_TITLE,
+            message: GENERIC_HTTP_ERROR_MESSAGE,
+            operationId: null,
+          },
         });
         return null;
       }
@@ -49,10 +55,12 @@ export function withAccountDetailsTabRead<Header, Identity, Details>(
       function load(accountId: number, identity: Identity, observe: boolean): Observable<string | null> {
         return defer(() => {
           expected = identity;
+          candidate = null;
           resumable = observe ? () => load(accountId, identity, true).subscribe() : undefined;
-          patchState(store, { loading: true, error: null });
+          config.parent.dismissConfirmation();
+          patchState(store, { loading: true });
           return reads
-            .read(() => config.read(accountId, identity))
+            .read(() => config.read(accountId, observe ? identity : null))
             .pipe(
               map((result) => {
                 if (result.status === 'unavailable') {
@@ -64,18 +72,46 @@ export function withAccountDetailsTabRead<Header, Identity, Details>(
                   patchState(store, { error: result.error });
                   return null;
                 }
-                patchState(store, { data: result.value, error: null });
-                if (observe) config.parent.observeTab(accountId, result.value.etag);
-                return result.value.etag;
+                return receive(result.value, accountId, observe);
               }),
               finalize(() => patchState(store, { loading: false })),
             );
         }).pipe(takeUntil(cancelled));
       }
 
+      function matchingIdentity(header: Header, actual: Header | Details): Identity | null {
+        const identity = config.capture(header);
+        return identity !== null && config.matches(actual, identity) ? identity : null;
+      }
+
+      function receive(value: AccountDetailsRead<Details>, accountId: number, observe: boolean): string | null {
+        if (observe) {
+          patchState(store, { data: value, error: null });
+          config.parent.observeTab(accountId, value.etag);
+        } else {
+          candidate = value;
+          const header = config.parent.header().data;
+          if (header && matchingIdentity(header.body, value.body) !== null) accept(header.body);
+        }
+        return value.etag;
+      }
+
+      function enter(header: Header): void {
+        candidate = null;
+        if (expected !== null && config.matches(header, expected)) return;
+        cancelled.next();
+        interrupted = undefined;
+        expected = null;
+        patchState(store, { accountId: null, data: null, error: null });
+      }
+
       function open(header: Header): void {
         const accountId = config.accountId(header);
-        if (store.accountId() === accountId) return;
+        if (store.accountId() === accountId && (store.data() || store.error() || store.loading())) {
+          const retained = store.data();
+          if (retained) config.parent.observeTab(accountId, retained.etag);
+          return;
+        }
         cancelled.next();
         interrupted = undefined;
         expected = config.capture(header);
@@ -88,6 +124,7 @@ export function withAccountDetailsTabRead<Header, Identity, Details>(
       }
 
       function reload(accountId: number): Observable<string | null> {
+        candidate = null;
         const header = config.parent.header().data;
         if (!header || config.accountId(header.body) !== accountId) return of(null);
         const identity = config.capture(header.body);
@@ -99,12 +136,20 @@ export function withAccountDetailsTabRead<Header, Identity, Details>(
       }
 
       function accept(header: Header): boolean {
-        if (expected !== null && config.matches(header, expected)) return true;
+        if (candidate) {
+          const identity = matchingIdentity(header, candidate.body);
+          if (identity !== null) {
+            expected = identity;
+            patchState(store, { data: candidate, error: null });
+            return true;
+          }
+        } else if (expected !== null && config.matches(header, expected)) return true;
         invalidIdentity();
         return false;
       }
 
       function cancel(): void {
+        candidate = null;
         if (store.loading()) interrupted = { resume: resumable };
         cancelled.next();
       }
@@ -120,6 +165,7 @@ export function withAccountDetailsTabRead<Header, Identity, Details>(
       }
 
       return {
+        enter,
         open,
         reload,
         accept,
@@ -129,6 +175,7 @@ export function withAccountDetailsTabRead<Header, Identity, Details>(
         connect(header: Signal<Header>): void {
           const unregister = config.parent.registerTab({
             loading: store.loading,
+            enter,
             canRefresh: () => of(true),
             reload,
             accept,

@@ -98,4 +98,22 @@ describe('Applicant details response boundary', () => {
   ])('accepts valid conditional fields %j', (override) => {
     expect(decode({ ...details, ...override })).toEqual({ ...details, ...override });
   });
+
+  it('validates a Refresh candidate by account and shape before the parent matches its new Header', () => {
+    const replacement = { ...details, partyId: details.partyId + 1 };
+    expect(decodeApplicantAccountDetails(replacement, details.applicantAccountId, null)).toEqual(replacement);
+    expect(() =>
+      decodeApplicantAccountDetails(
+        { ...replacement, applicantAccountId: details.applicantAccountId + 1 },
+        details.applicantAccountId,
+        null,
+      ),
+    ).toThrow();
+    expect(() =>
+      decodeApplicantAccountDetails({ ...replacement, name: null }, details.applicantAccountId, null),
+    ).toThrow();
+    expect(() =>
+      decodeApplicantAccountDetails({ ...replacement, partyId: null }, details.applicantAccountId, null),
+    ).toThrow();
+  });
 });

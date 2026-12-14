@@ -19,10 +19,11 @@ import { AccountDetailsActionPlaceholderComponent } from '../account-details-act
 })
 export class AccountDetailsChangePlaceholderComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
   protected readonly data = toSignal(this.route.data, { initialValue: this.route.snapshot.data });
   protected readonly returnRoute = computed(() => [
     this.data()['accountRoute'],
-    this.route.snapshot.paramMap.get(this.data()['idParam']),
+    this.params().get(this.data()['idParam']),
     'details',
   ]);
 }

@@ -3,9 +3,12 @@ import type { AccountDetailsRead } from '../services/account-details-read.servic
 import type { AccountDetailsStore } from '../stores/with-account-details-reads';
 
 export interface AccountDetailsTabReadConfig<Header, Identity, Details> {
-  parent: Pick<AccountDetailsStore<Header, unknown>, 'header' | 'registerTab' | 'markUnavailable' | 'observeTab'>;
+  parent: Pick<
+    AccountDetailsStore<Header, unknown>,
+    'header' | 'registerTab' | 'markUnavailable' | 'observeTab' | 'dismissConfirmation'
+  >;
   accountId(header: Header): number;
   capture(header: Header): Identity | null;
-  matches(header: Header, expected: Identity): boolean;
-  read(accountId: number, expected: Identity): Observable<AccountDetailsRead<Details>>;
+  matches(actual: Header | Details, expected: Identity): boolean;
+  read(accountId: number, expected: Identity | null): Observable<AccountDetailsRead<Details>>;
 }

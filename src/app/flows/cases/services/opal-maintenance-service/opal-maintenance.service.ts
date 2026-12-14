@@ -240,7 +240,7 @@ export class OpalMaintenanceService {
 
   public getApplicantAccountDetails(
     id: number,
-    expected: ApplicantAccountIdentity,
+    expected: ApplicantAccountIdentity | null,
   ): Observable<AccountDetailsRead<ApplicantAccountDetails>> {
     return this.readAccountResource('applicant-accounts', id, null, (body, accountId) =>
       decodeApplicantAccountDetails(body, accountId, expected),
@@ -259,7 +259,7 @@ export class OpalMaintenanceService {
 
   public getMinorCreditorAccountDetails(
     id: number,
-    expected: MinorCreditorAccountIdentity,
+    expected: MinorCreditorAccountIdentity | null,
   ): Observable<AccountDetailsRead<MinorCreditorAccountDetails>> {
     return this.readAccountResource('minor-creditor-accounts', id, null, (body, accountId) =>
       decodeMinorCreditorAccountDetails(body, accountId, expected),

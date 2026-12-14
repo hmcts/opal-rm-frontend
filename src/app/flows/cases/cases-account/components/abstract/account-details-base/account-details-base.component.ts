@@ -65,8 +65,14 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
         ),
         {
           atAGlance: () => !this.detailsTab(),
-          cancel: () => this.state.cancelPendingReads(),
-          selectTab: (active) => this.state.selectTab(active),
+          cancel: () => {
+            this.focus.suspend();
+            this.state.cancelPendingReads();
+          },
+          selectTab: (active) => {
+            this.state.selectTab(active);
+            this.focus.resume();
+          },
           initialise: (account) => {
             this.focus.reset();
             this.state.initialise(account);

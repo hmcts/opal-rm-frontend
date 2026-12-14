@@ -18,6 +18,7 @@ interface Identity {
 }
 interface Details {
   value: string;
+  partyId: number;
 }
 const header: Header = { accountId: 1, partyId: 2 };
 const Parent = createAccountDetailsStore<Header, null>(() => ({
@@ -65,11 +66,11 @@ describe('Shared account tab connection', () => {
     expect(initial.cancelled).toBe(true);
     parent.selectTab(false);
     parent.selectTab(false);
-    http.expectOne('/test/tab/1').flush({ body: { value: 'initial' }, etag: '"v2"' });
+    http.expectOne('/test/tab/1').flush({ body: { value: 'initial', partyId: 2 }, etag: '"v2"' });
     expect(tab.data()?.body.value).toBe('initial');
     expect(parent.warning()).toBe(true);
     parent.refresh(false);
-    http.expectOne('/test/tab/1').flush({ body: { value: 'refreshed' }, etag: '"v3"' });
+    http.expectOne('/test/tab/1').flush({ body: { value: 'refreshed', partyId: 2 }, etag: '"v3"' });
     expect(tab.data()?.body.value).toBe('refreshed');
     expect(parent.confirmed()).toBe(true);
   });
@@ -89,7 +90,7 @@ describe('Shared account tab connection', () => {
   it('keeps component store instances separate and responds to a new Header account without duplicate reads', () => {
     const first = TestBed.createComponent(Host);
     first.detectChanges();
-    http.expectOne('/test/tab/1').flush({ body: { value: 'first' }, etag: '"v1"' });
+    http.expectOne('/test/tab/1').flush({ body: { value: 'first', partyId: 2 }, etag: '"v1"' });
     const second = TestBed.createComponent(Host);
     second.detectChanges();
     const pending = http.expectOne('/test/tab/1');
@@ -98,7 +99,7 @@ describe('Shared account tab connection', () => {
     second.componentInstance.header.set({ accountId: 3, partyId: 4 });
     second.detectChanges();
     expect(pending.cancelled).toBe(true);
-    http.expectOne('/test/tab/3').flush({ body: { value: 'second' }, etag: '"v1"' });
+    http.expectOne('/test/tab/3').flush({ body: { value: 'second', partyId: 4 }, etag: '"v1"' });
     expect(first.componentInstance.tab.data()?.body.value).toBe('first');
     expect(second.componentInstance.tab.data()?.body.value).toBe('second');
   });
@@ -119,7 +120,7 @@ describe('Shared account tab connection', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const { tab, parent } = fixture.componentInstance;
-    http.expectOne('/test/tab/1').flush({ body: { value: 'previous' }, etag: '"v1"' });
+    http.expectOne('/test/tab/1').flush({ body: { value: 'previous', partyId: 2 }, etag: '"v1"' });
     parent.initialise({ accountId: 1, header: { body: { accountId: 1 }, etag: '"v2"' } });
     expect(await firstValueFrom(tab.reload(1))).toBeNull();
     http.expectNone('/test/tab/1');
@@ -152,5 +153,19 @@ describe('Shared account tab connection', () => {
     parent.selectTab(false);
     expect(tab.error()?.operationId).toBe('SYNTHETIC-SETUP-AGAIN');
     http.expectNone('/test/tab/1');
+  });
+
+  it('does not publish a Refresh candidate after the parent loses its Header', async () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const { tab, parent } = fixture.componentInstance;
+    http.expectOne('/test/tab/1').flush({ body: { value: 'previous', partyId: 2 }, etag: '"v1"' });
+    const completed = firstValueFrom(tab.reload(1));
+    parent.markUnavailable();
+    http.expectOne('/test/tab/1').flush({ body: { value: 'unaccepted', partyId: 2 }, etag: '"v3"' });
+    expect(await completed).toBe('"v3"');
+    expect(parent.unavailable()).toBe(true);
+    expect(tab.data()?.body.value).toBe('previous');
+    expect(parent.confirmed()).toBe(false);
   });
 });

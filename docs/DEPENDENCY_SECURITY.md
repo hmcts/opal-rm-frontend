@@ -18,6 +18,12 @@ Read the configuration and its referenced tooling for the applicable versions, c
 Consult inherited configuration and platform settings when assessing coverage. A configured bot or an
 open update PR alone does not establish that detection, verification, or remediation is working.
 
+## Image build inputs
+
+The Docker dependency stage copies the Node pin, package manifest, lockfile, Yarn configuration and any patch files
+before running the immutable install. The SSR build and production dependency pruning share this stage. With a
+warm builder cache, changing application source reruns the SSR build and reuses both dependency layers.
+
 ## Investigate and remediate
 
 1. Record the advisory identifier and primary source, affected installed versions, every dependency

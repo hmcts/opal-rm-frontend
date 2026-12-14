@@ -404,6 +404,8 @@ repair. The 17 filesystem reporting tests and 13 Groovy hook-freshness scenarios
 
 ## Functional runner
 
+CNP temporarily allows 60 minutes for the functional test stage. The override is set by `functionalTestTimeout(60)` in `Jenkinsfile_CNP`.
+
 Headless functional runs bundle Cucumber features and their support code with esbuild using `e2e.tsconfig.json`.
 Interactive E2E and smoke runs use Webpack. The RM release tags, retry policy and Cucumber execution summaries
 apply to the same scenarios with either bundler.
@@ -482,8 +484,10 @@ file can otherwise duplicate a feature source and fail report generation after b
 receipts, account evidence and complete weights independently. Do not count stale or merged duplicate inputs as
 current execution evidence.
 
-Jira/Zephyr upload is separate from generation and retention. Project `33305` and the existing
-explicit-or-Friday upload selection remain unchanged. An archived JSON file does not prove a successful upload.
+Nightly publishes to Jira Cloud Project Opal (`PO`, ID `10013`) on Fridays or when `ZephyrExecution` is enabled.
+The individual publication commands return the Java CLI’s exit status. The combined test-and-publish commands return the Cypress result.
+Verify publication in Zephyr using the execution link or ID. Jenkins archives the generated reports independently.
+See [Zephyr Automation](../README.md#zephyr-automation) for the client versions, component and credential setup.
 
 ## Running a Feature
 

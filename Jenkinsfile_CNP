@@ -521,6 +521,7 @@ echo "Extended tests enabled: ${extendedTestsEnabled}"
 
 // Primary pipeline definition and lifecycle hooks
 withPipeline(type, product, component) {
+    functionalTestTimeout(60)
     // Inject KeyVault secrets required for login/setup
     loadVaultSecrets(secrets)
 

@@ -8,8 +8,8 @@ ENV CYPRESS_INSTALL_BINARY=0
 
 COPY --chown=hmcts:hmcts .nvmrc package.json yarn.lock .yarnrc.yml ./
 COPY --chown=hmcts:hmcts .yarn/ ./.yarn/
-# patch-package runs at install time. A clean checkout may have no patches.
-COPY --chown=hmcts:hmcts patches*/ ./patches/
+# Keep patches/ in the build context even when there are no patch-package files.
+COPY --chown=hmcts:hmcts patches/ ./patches/
 
 RUN test "$(node --version)" = "v$(cat .nvmrc)" \
     && corepack yarn install --immutable

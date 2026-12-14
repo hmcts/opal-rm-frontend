@@ -737,6 +737,7 @@ describe('PO-11762 Minor Creditor tab', () => {
         ),
       );
       setupMinorCreditorOverview(path);
+      cy.get(S.creditorCard).should('be.visible');
       cy.get(S.accountHeading).should('be.focused');
       for (let step = 0; step < 4; step++) cy.press(Cypress.Keyboard.Keys.TAB);
       cy.get(S.creditorChange).should('be.focused');

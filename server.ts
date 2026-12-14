@@ -76,7 +76,7 @@ function app(): Express {
       '*.dev.platform.hmcts.net',
       'opal-rm-frontend.staging.apps.hmcts.net',
       'opal-rm-frontend-staging.staging.apps.hmcts.net',
-      'opal-rm-frontend.demo.apps.hmcts.net',
+      'opal-rm-frontend-r1c.demo.apps.hmcts.net',
       'opal-rm-frontend.ithc.apps.hmcts.net',
       'opal-rm-frontend.test.apps.hmcts.net',
       '*.dev.apps.hmcts.net',

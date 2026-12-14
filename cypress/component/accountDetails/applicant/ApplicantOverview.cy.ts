@@ -1,3 +1,4 @@
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as fullDetails } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import { approvedPath, detailsPath, publishedApplicant, setupApplicantOverview } from './applicant-overview.setup';
 import {
@@ -52,6 +53,9 @@ function assertOverviewLayout() {
 }
 
 describe('Applicant account overview', () => {
+  beforeEach(() => {
+    cy.intercept({ method: 'GET', pathname: root }, ok(fullDetails));
+  });
   it(
     'AC1, AC2, AC4, AC6. opens the published Applicant and links to the Respondent returned by the API',
     { tags: buildTags() },

@@ -1,3 +1,7 @@
+import { OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS } from './constants/opal-maintenance-creditor-account-labels.constant';
+import type { ApplicantAccountDetails } from './interfaces/opal-maintenance-applicant-details.interface';
+import type { ApplicantAccountIdentity } from './interfaces/opal-maintenance-applicant-identity.interface';
+import { decodeApplicantAccountDetails } from './utils/opal-maintenance-applicant-details-response';
 import type {
   MajorCreditorAccountAtAGlance,
   MajorCreditorAccountHeaderSummary,
@@ -71,34 +75,39 @@ export class OpalMaintenanceService {
     Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>
   >();
 
-  private readCreditorAccount<T>(
-    collection: 'applicant-accounts' | 'minor-creditor-accounts' | 'major-creditor-accounts',
+  private readAccountResource<T>(
+    collection: keyof typeof OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS,
     id: number,
-    resource: 'header-summary' | 'at-a-glance',
-    isValid: (body: unknown, id: number) => body is T,
+    resource: string | null,
+    decode: (body: unknown, id: number) => T,
   ): Observable<AccountDetailsRead<T>> {
-    const label = {
-      'applicant-accounts': 'applicant',
-      'minor-creditor-accounts': 'minor creditor',
-      'major-creditor-accounts': 'major creditor',
-    }[collection];
-    if (!Number.isSafeInteger(id) || id <= 0) {
-      throw new Error(`Invalid ${label} account ID`);
-    }
+    const label = OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS[collection];
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error(`Invalid ${label} account ID`);
+    const suffix = resource === null ? '' : '/' + resource;
     return this.http
-      .get<unknown>(`/opal-maintenance-service/${collection}/${id}/${resource}`, {
+      .get<unknown>(`/opal-maintenance-service/${collection}/${id}${suffix}`, {
         observe: 'response',
         cache: 'no-store',
         context: withHttpRetry({ retryCount: 1 }),
         transferCache: false,
       })
-      .pipe(
-        map(({ body, headers }) => {
-          if (label === 'applicant') body = normaliseApplicantAccountIds(body);
-          if (!isValid(body, id)) throw new Error(`Invalid ${label} account response`);
-          return { body, etag: this.extractEtagVersion(headers) };
-        }),
-      );
+      .pipe(map(({ body, headers }) => ({ body: decode(body, id), etag: this.extractEtagVersion(headers) })));
+  }
+
+  private readCreditorAccount<T>(
+    collection: keyof typeof OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS,
+    id: number,
+    resource: string,
+    isValid: (body: unknown, id: number) => body is T,
+  ): Observable<AccountDetailsRead<T>> {
+    return this.readAccountResource(collection, id, resource, (value, accountId) => {
+      const body = collection === 'applicant-accounts' ? normaliseApplicantAccountIds(value) : value;
+      if (!isValid(body, accountId)) {
+        const label = OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS[collection];
+        throw new Error(`Invalid ${label} account response`);
+      }
+      return body;
+    });
   }
 
   /** Preserves the provider's opaque version for subsequent If-Match requests. */
@@ -218,6 +227,15 @@ export class OpalMaintenanceService {
   /** Loads the account header and its unmodified HTTP version, with one eligible transport retry. */
   public getApplicantAccountHeaderSummary(id: number): Observable<ApplicantAccountRead<ApplicantAccountHeaderSummary>> {
     return this.readCreditorAccount('applicant-accounts', id, 'header-summary', isApplicantAccountHeader);
+  }
+
+  public getApplicantAccountDetails(
+    id: number,
+    expected: ApplicantAccountIdentity,
+  ): Observable<AccountDetailsRead<ApplicantAccountDetails>> {
+    return this.readAccountResource('applicant-accounts', id, null, (body, accountId) =>
+      decodeApplicantAccountDetails(body, accountId, expected),
+    );
   }
 
   public getApplicantAccountAtAGlance(id: number): Observable<ApplicantAccountRead<ApplicantAccountAtAGlance>> {

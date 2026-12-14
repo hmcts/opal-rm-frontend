@@ -26,6 +26,7 @@
 !server-setup.ts
 !src/
 !src/**
+src/**/*.spec.ts
 !config/
 config/**
 !config/default.json

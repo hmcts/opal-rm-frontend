@@ -402,6 +402,23 @@ leaf reports first failed merging, then two live approvals returned HTTP 503. Th
 passed 12 cases in isolation before the final parallel pass. These passes establish neither a cause nor a provider
 repair. The 17 filesystem reporting tests and 13 Groovy hook-freshness scenarios also passed.
 
+## Functional runner
+
+CNP temporarily allows 60 minutes for the functional test stage. The override is set by `functionalTestTimeout(60)` in `Jenkinsfile_CNP`.
+
+Headless functional runs bundle Cucumber features and their support code with esbuild using `e2e.tsconfig.json`.
+Interactive E2E and smoke runs use Webpack. The RM release tags, retry policy and Cucumber execution summaries
+apply to the same scenarios with either bundler.
+
+Each parallel functional worker writes its compiled support files and failure screenshots to its own directory.
+Jenkins includes the `worker-N/` screenshot directories under `functional-output/screenshots/<browser>/` in its
+existing archives. When Cypress asset cleanup is enabled, the functional runner removes stale screenshot PNGs
+from earlier serial or inactive workers. If cleanup fails it logs a warning and preserves the suite’s exit status.
+
+Jenkins restores functional scheduling weights from the last successful default selection. Tagged, directory-filtered
+and extended runs keep those weights for the next build. A fresh checkout uses the scheduler defaults until a full
+default run produces weights. Jenkins also publishes the original artifact filename for older consumers.
+
 ## Pipeline report retention
 
 CNP prepares fresh generated report areas before the component and dev/staging functional gates. Preparation
@@ -424,6 +441,12 @@ shared staging into the attempted stage's artifact directory, then archive it be
 | UAT-Technical  | `functional-output/zephyr` | `functional-output/prod/${browserToRun}/uat-technical/zephyr` |
 | Legacy         | `functional-output/zephyr` | `functional-output/prod/${browserToRun}/legacy/zephyr`        |
 | Chrome/Firefox | `functional-output/zephyr` | `functional-output/prod/${stageConfig.browserToRun}/zephyr`   |
+
+Nightly restores available scheduling weights from the last successful RM nightly build. A cold or tagged
+run can therefore start with no smoke or functional weights. The functional finalizer archives each available
+cache file independently and publishes the current report aliases. Checkout clears stale workspace copies
+before restoring the cache. To exercise the restore and publication paths locally, run
+`java -cp "$GROOVY_JAR" groovy.ui.GroovyMain scripts/nightly-weights.test.groovy` with a Groovy 4 jar.
 
 Before each enabled nightly suite, clear its shared Zephyr staging and current generated source reports.
 Clear UAT's source HTML, NDJSON, shard XML, merged JUnit and previous `uat-technical` directory before
@@ -461,8 +484,10 @@ file can otherwise duplicate a feature source and fail report generation after b
 receipts, account evidence and complete weights independently. Do not count stale or merged duplicate inputs as
 current execution evidence.
 
-Jira/Zephyr upload is separate from generation and retention. Project `33305` and the existing
-explicit-or-Friday upload selection remain unchanged. An archived JSON file does not prove a successful upload.
+Nightly publishes to Jira Cloud Project Opal (`PO`, ID `10013`) on Fridays or when `ZephyrExecution` is enabled.
+The individual publication commands return the Java CLI’s exit status. The combined test-and-publish commands return the Cypress result.
+Verify publication in Zephyr using the execution link or ID. Jenkins archives the generated reports independently.
+See [Zephyr Automation](../README.md#zephyr-automation) for the client versions, component and credential setup.
 
 ## Running a Feature
 

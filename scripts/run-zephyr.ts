@@ -28,4 +28,10 @@ zephyrOptions.executionTestCycleVersion = process.env['EXECUTION_TEST_CYCLE_VERS
 zephyrOptions.successStatusId = process.env['SUCCESS_STATUS_ID'] ?? undefined;
 zephyrOptions.failedStatusId = process.env['FAILED_STATUS_ID'] ?? undefined;
 zephyrOptions.executionAttachEvidence = true;
-runZephyr(zephyrOptions);
+try {
+  process.exitCode = runZephyr(zephyrOptions);
+} catch {
+  // A launch error can carry the Java arguments, including the credentials.
+  console.error('Could not start Zephyr automation. Check that Java 21 or later is on PATH.');
+  process.exitCode = 1;
+}

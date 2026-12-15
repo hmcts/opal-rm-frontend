@@ -3465,9 +3465,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hmcts/opal-frontend-common@npm:0.0.128":
-  version: 0.0.128
-  resolution: "@hmcts/opal-frontend-common@npm:0.0.128"
+"@hmcts/opal-frontend-common@npm:0.0.129":
+  version: 0.0.129
+  resolution: "@hmcts/opal-frontend-common@npm:0.0.129"
   dependencies:
     "@microsoft/applicationinsights-web": "npm:^3.3.6"
     "@ministryofjustice/frontend": "npm:^12.0.0"
@@ -3489,7 +3489,7 @@ __metadata:
   peerDependenciesMeta:
     "@ngrx/signals":
       optional: true
-  checksum: 10/68f91e6b552272a8f8089119b51e584154fe5dcb66571683c1154f194fc3b72ffa8f7d95def93fe799338dd4ea418ef33e5b259664b539525ac4d94473e1214e
+  checksum: 10/2fed56281d6ac997bc5c21820a01a88105b3d53b84957f49f326f776e252725a7c19e0d48fec4738080da033d9411fb58af9ccbe05d236a6dfafdcf39b5202d0
   languageName: node
   linkType: hard
 
@@ -14984,7 +14984,7 @@ __metadata:
     "@hmcts/info-provider": "npm:^1.1.0"
     "@hmcts/nodejs-healthcheck": "npm:^1.8.5"
     "@hmcts/nodejs-logging": "npm:^4.0.4"
-    "@hmcts/opal-frontend-common": "npm:0.0.128"
+    "@hmcts/opal-frontend-common": "npm:0.0.129"
     "@hmcts/opal-frontend-common-cypress": "npm:^0.0.6"
     "@hmcts/opal-frontend-common-node": "npm:^0.0.50"
     "@hmcts/properties-volume": "npm:^1.1.0"

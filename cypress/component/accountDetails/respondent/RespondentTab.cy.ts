@@ -1,3 +1,5 @@
+import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { respondentChangeCountries } from './mocks/respondent-change.mock';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
@@ -5,10 +7,7 @@ import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
 } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import {
-  RESPONDENT_ACCOUNT_PARTY_MOCK as party,
-  RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK as sparseParty,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+import { RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK as sparseParty } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import {
   accountPath,
   detailsPath,
@@ -31,6 +30,7 @@ const tab = S.respondentPartyDetails;
 
 describe('PO-11755 Respondent tab', () => {
   beforeEach(() => {
+    cy.intercept('GET', '/opal-maintenance-service/countries*', { body: respondentChangeCountries });
     interceptAccountRead('authority', { body: authorityMocks.populated, headers: { ETag: '"v1"' } });
   });
   it('opens directly with the Header relationship ID and shows the five populated cards', { tags: buildTags() }, () => {
@@ -75,7 +75,7 @@ describe('PO-11755 Respondent tab', () => {
     cy.get('@respondentRouter')
       .its('url')
       .should('eq', editorUrl + '#contact-details');
-    cy.contains('h1', 'Change Respondent details');
+    cy.contains('h1', /^Respondent details$/).should('be.visible');
   });
 
   it(
@@ -91,7 +91,7 @@ describe('PO-11755 Respondent tab', () => {
             : { body: header },
         );
       });
-      cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party }).as('party');
+      cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party, headers: { ETag: '"v1"' } }).as('party');
       setupRespondentOverview(tabUrl, true, { view: true, maintenance: 'owning' });
       cy.wait(['@accountHeader', '@party']);
       cy.get(S.changeRespondentSection('contact-details')).click();
@@ -110,7 +110,7 @@ describe('PO-11755 Respondent tab', () => {
       cy.get('@respondentRouter')
         .its('url')
         .should('eq', editorUrl + '#contact-details');
-      cy.contains('h1', 'Change Respondent details');
+      cy.contains('h1', /^Respondent details$/).should('be.visible');
     },
   );
 
@@ -206,6 +206,7 @@ describe('PO-11755 Respondent tab', () => {
   for (const access of ['owning', 'elsewhere', 'view-only', 'no-view'] as const) {
     it(`checks ${access} permission on direct entry to the Change destination`, { tags: buildTags() }, () => {
       interceptAccountRead('header-summary', { body: header });
+      cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party, headers: { ETag: '"v1"' } });
       const url = editorUrl + '#contact-details';
       setupRespondentOverview(url, true, {
         view: access !== 'no-view',
@@ -213,14 +214,16 @@ describe('PO-11755 Respondent tab', () => {
       });
       if (access === 'owning') {
         cy.get('@respondentRouter').its('url').should('eq', url);
-        cy.contains('h1', 'Change Respondent details');
-        cy.contains('a', 'Cancel').should('have.attr', 'href', tabUrl);
+        cy.contains('h1', /^Respondent details$/).should('be.visible');
+        cy.get('@accountHeader.all').should('have.length', 2);
+        cy.contains('a', 'Cancel').click();
+        cy.get('@respondentRouter').its('url').should('eq', tabUrl);
       } else {
         cy.contains('h1', 'You do not have permission for this');
         if (access === 'elsewhere') cy.contains('a', 'Go back').should('have.attr', 'href', tabUrl);
         else cy.get('@respondentRouter').its('url').should('eq', '/error/permission-denied');
       }
-      cy.get('@accountHeader.all').should('have.length', access === 'no-view' ? 0 : 1);
+      if (access !== 'owning') cy.get('@accountHeader.all').should('have.length', access === 'no-view' ? 0 : 1);
     });
   }
 

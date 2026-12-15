@@ -1,3 +1,4 @@
+import type { RespondentPartyReplaceRequest } from './interfaces/opal-maintenance-respondent-party-replace-request.interface';
 import type { MinorCreditorAccountDetails } from './interfaces/opal-maintenance-minor-creditor-details.interface';
 import type { MinorCreditorAccountIdentity } from './interfaces/opal-maintenance-minor-creditor-identity.interface';
 import { decodeMinorCreditorAccountDetails } from './utils/opal-maintenance-minor-creditor-details-response';
@@ -156,12 +157,13 @@ export class OpalMaintenanceService {
         next: (response) => {
           hasUsableResponse ||= response.refData.length > 0;
           if (!hasUsableResponse) evictIfCurrent();
+          else if (cache.get(cacheKey) === request) cache.set(cacheKey, of(response));
         },
         complete: () => {
           if (!hasUsableResponse) evictIfCurrent();
         },
       }),
-      shareReplay(1),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
     cache.set(cacheKey, request);
     return request;
@@ -313,6 +315,43 @@ export class OpalMaintenanceService {
       (body, accountId): body is RespondentAccountParty =>
         isRespondentAccountParty(body, accountId, respondentAccountPartyId),
     );
+  }
+
+  /** Replaces this account's complete party once, preserving the original opaque GET token. */
+  public replaceRespondentAccountParty(
+    header: RespondentAccountHeaderSummary,
+    request: RespondentPartyReplaceRequest,
+    etag: string,
+  ): Observable<RespondentAccountRead<RespondentAccountParty>> {
+    if (
+      !Number.isSafeInteger(header.respondentAccountId) ||
+      header.respondentAccountId < 1 ||
+      request.partyId !== header.partyId ||
+      !etag.trim()
+    )
+      throw new Error('Invalid respondent replacement context');
+    return this.http
+      .put<unknown>(
+        `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-party`,
+        request,
+        {
+          observe: 'response',
+          headers: { 'If-Match': etag, 'Business-Unit-Id': String(header.businessUnitId) },
+          context: withoutHttpRetry(),
+        },
+      )
+      .pipe(
+        map(({ body, headers }) => {
+          body = normaliseRespondentPartyIds(body);
+          if (
+            !isRespondentAccountParty(body, header.respondentAccountId, header.respondentAccountPartyId) ||
+            body.partyId !== header.partyId
+          ) {
+            throw new Error('Invalid saved respondent response');
+          }
+          return { body, etag: this.extractEtagVersion(headers) };
+        }),
+      );
   }
 
   public createDraftCasefile(

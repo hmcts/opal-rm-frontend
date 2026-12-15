@@ -27,13 +27,13 @@
     [id]="idPrefix() + '-freshness-confirmation'"
     tabindex="-1"
     type="success"
-    ariaLabel="Information is up to date"
+    [ariaLabel]="confirmationMessage()"
     [showDismiss]="true"
     (dismissed)="dismissConfirmation.emit()"
   >
     <opal-lib-moj-alert-icon icon type="success" />
     <opal-lib-moj-alert-content content>
-      <opal-lib-moj-alert-content-text>Information is up to date</opal-lib-moj-alert-content-text>
+      <opal-lib-moj-alert-content-text>{{ confirmationMessage() }}</opal-lib-moj-alert-content-text>
     </opal-lib-moj-alert-content>
   </opal-lib-moj-alert>
 }

@@ -1,0 +1,37 @@
+<div class="govuk-grid-column-two-thirds">
+  <app-account-details-read-error
+    [failure]="state.error()"
+    label="Respondent details"
+    alertId="respondent-change-error"
+  />
+  @if (state.loading()) {
+    <h1 class="govuk-heading-l">Respondent details</h1>
+    <p class="govuk-body" role="status">Loading Respondent details</p>
+  } @else if (state.phase() === 'saved') {
+    <h1 class="govuk-heading-l">Respondent details</h1>
+    <app-account-details-freshness
+      idPrefix="respondent-saved"
+      [warning]="false"
+      [confirmed]="true"
+      [refreshDisabled]="false"
+      confirmationMessage="Respondent details updated."
+    />
+    <a class="govuk-link" [href]="returnPath" (click)="returnToAccount($event)">Return to Respondent details</a>
+  } @else {
+    @for (entry of entries(); track entry.key) {
+      <app-cases-create-casefile-respondent-details-form
+        [initialFormData]="entry.form"
+        [context]="entry.context"
+        [pending]="state.pending()"
+        [countryAutocompleteItems]="entry.countries"
+        [countrySelectOptions]="entry.countryOptions"
+        (formSubmit)="submit($event)"
+        (unsavedChanges)="state.setDirty($event)"
+        (cancel)="returnToAccount()"
+      />
+    } @empty {
+      <h1 class="govuk-heading-l">Respondent details</h1>
+      <a class="govuk-link" [href]="returnPath" (click)="returnToAccount($event)">Cancel</a>
+    }
+  }
+</div>

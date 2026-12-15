@@ -17,6 +17,7 @@ export class AccountDetailsFreshnessComponent {
   readonly warning = input.required<boolean>();
   readonly confirmed = input.required<boolean>();
   readonly refreshDisabled = input.required<boolean>();
+  readonly confirmationMessage = input('Information is up to date');
   readonly refresh = output<void>();
   readonly dismissConfirmation = output<void>();
 }

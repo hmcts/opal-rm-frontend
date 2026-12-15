@@ -1,3 +1,4 @@
+import { RESPONDENT_EDIT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
@@ -42,6 +43,17 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     ({ root, children }) => `${root}/${children.tabs}`,
   );
   const permissionDeniedUrl = '/error/permission-denied';
+
+  function finishEditorLoad(http: HttpTestingController): void {
+    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+    http
+      .expectOne(reads + '/respondent-account-party')
+      .flush(RESPONDENT_EDIT_PARTY_MOCK, { headers: { ETag: '"v1"' } });
+    http
+      .expectOne((request) => request.url === '/opal-maintenance-service/countries')
+      .flush({ count: 1, refData: [{ country_id: 1, country_name: 'Poland', active: true }] });
+    TestBed.tick();
+  }
 
   async function startDetails(
     loadError = async () => PermissionDeniedPage,
@@ -354,6 +366,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
         terminal: '/error/permission-denied',
       };
       expect(router.url).toBe(destinations[scenario]);
+      if (scenario === 'allowed') finishEditorLoad(http);
       http.verify();
     },
   );
@@ -406,8 +419,10 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       expect(await recovery).toBe(true);
       expect(router.url).toBe(changeUrl);
       harness.detectChanges();
+      finishEditorLoad(http);
+      harness.detectChanges();
       expect(global.bannerError().error).toBeNull();
-      expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Change Respondent details');
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Respondent details');
       http.verify();
     },
   );

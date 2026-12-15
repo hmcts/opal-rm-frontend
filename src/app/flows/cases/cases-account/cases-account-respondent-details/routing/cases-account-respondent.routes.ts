@@ -1,3 +1,6 @@
+import { RespondentAccountChangeStore } from '../stores/respondent-account-change.store';
+import { RespondentAccountChangeMapperService } from '../services/respondent-account-change-mapper.service';
+import { respondentAccountChangeCanDeactivateGuard } from './respondent-account-change-can-deactivate.guard';
 import { respondentAccountTab } from './cases-account-respondent-navigation';
 import { Routes } from '@angular/router';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
@@ -22,6 +25,7 @@ const loadPlaceholder = () =>
 export const casesAccountRespondentRoutes: Routes = [
   {
     path: 'respondent/:respondentAccountId',
+    providers: [RespondentAccountChangeStore, RespondentAccountChangeMapperService, AccountDetailsReadService],
     data: PRIMARY_NAV_HIDDEN_ROUTE_DATA,
     canActivate: [authGuard, accountGuard, respondentAccountDetailsGuard],
     canActivateChild: [respondentAccountDetailsGuard],
@@ -47,7 +51,13 @@ export const casesAccountRespondentRoutes: Routes = [
       },
       {
         path: 'respondent/change',
-        loadComponent: loadPlaceholder,
+        loadComponent: () =>
+          import('../components/cases-account-respondent-change/cases-account-respondent-change.component').then(
+            (module) => module.CasesAccountRespondentChangeComponent,
+          ),
+        canDeactivate: [respondentAccountChangeCanDeactivateGuard],
+        runGuardsAndResolvers: (from, to) =>
+          from.parent?.paramMap.get('respondentAccountId') !== to.parent?.paramMap.get('respondentAccountId'),
         providers: [AccountDetailsReadService],
         canActivate: [respondentChangePermissionGuard],
         data: {

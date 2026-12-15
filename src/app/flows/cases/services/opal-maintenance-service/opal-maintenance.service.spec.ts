@@ -1089,4 +1089,30 @@ describe('OpalMaintenanceService', () => {
       http.expectNone(headerUrl);
     });
   });
+  it('cancels a pending Countries request only after its last subscriber leaves', () => {
+    const result = service.getCountries();
+    const first = result.subscribe();
+    const second = result.subscribe();
+    const request = http.expectOne('/opal-maintenance-service/countries?active=true');
+    first.unsubscribe();
+    expect(request.cancelled).toBe(false);
+    second.unsubscribe();
+    expect(request.cancelled).toBe(true);
+  });
+
+  it('retains completed Countries data after a take-one consumer and isolates an older retained source', async () => {
+    const original = service.getCountries();
+    const first = firstValueFrom(original.pipe(take(1)));
+    http.expectOne('/opal-maintenance-service/countries?active=true').flush(countries);
+    expect(await first).toEqual(countries);
+    expect(await firstValueFrom(service.getCountries())).toEqual(countries);
+    http.expectNone((request) => request.url === '/opal-maintenance-service/countries');
+
+    const olderSource = firstValueFrom(original);
+    const changed = { ...countries, refData: [{ ...countries.refData[0], country_name: 'Another synthetic country' }] };
+    http.expectOne('/opal-maintenance-service/countries?active=true').flush(changed);
+    expect(await olderSource).toEqual(changed);
+    expect(await firstValueFrom(service.getCountries())).toEqual(countries);
+    http.expectNone((request) => request.url === '/opal-maintenance-service/countries');
+  });
 });

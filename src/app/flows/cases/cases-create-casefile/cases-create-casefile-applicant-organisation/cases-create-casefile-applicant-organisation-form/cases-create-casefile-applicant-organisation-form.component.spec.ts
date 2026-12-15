@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { CapitalisationDirective } from '@hmcts/opal-frontend-common/directives/capitalisation';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasesCreateCasefileBankDetailsComponent } from '../../components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_MOCKS } from '../mocks/cases-create-casefile-applicant-organisation.mock';
 import { CasesCreateCasefileApplicantOrganisationFormComponent } from './cases-create-casefile-applicant-organisation-form.component';
 
@@ -448,12 +448,12 @@ describe('CasesCreateCasefileApplicantOrganisationFormComponent', () => {
 
     const revealOptions = [
       {
-        bankType: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+        bankType: CASES_APPLICANT_BANK_TYPES.UK,
         conditionalId: 'applicantUkBankConditional',
         description: 'Selecting UK bank account reveals the UK bank details fields.',
       },
       {
-        bankType: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        bankType: CASES_APPLICANT_BANK_TYPES.NON_UK,
         conditionalId: 'applicantNonUkBankConditional',
         description: 'Selecting Non-UK bank account reveals the non-UK bank details fields.',
       },
@@ -494,7 +494,7 @@ describe('CasesCreateCasefileApplicantOrganisationFormComponent', () => {
     component.initialFormData = CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_MOCKS.validNoneFormData;
     fixture.detectChanges();
 
-    selectBankType(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK);
+    selectBankType(CASES_APPLICANT_BANK_TYPES.UK);
 
     for (const controlName of ukBankControlNames) {
       expect(component.form.controls[controlName].enabled).toBe(true);
@@ -545,7 +545,7 @@ describe('CasesCreateCasefileApplicantOrganisationFormComponent', () => {
     component.initialFormData = CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_MOCKS.validNoneFormData;
     fixture.detectChanges();
 
-    selectBankType(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    selectBankType(CASES_APPLICANT_BANK_TYPES.NON_UK);
 
     for (const controlName of ukBankControlNames) {
       expect(component.form.controls[controlName].disabled).toBe(true);
@@ -610,7 +610,7 @@ describe('CasesCreateCasefileApplicantOrganisationFormComponent', () => {
       ),
     ).toBe(true);
 
-    selectBankType(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    selectBankType(CASES_APPLICANT_BANK_TYPES.NON_UK);
 
     for (const controlName of ukBankControlNames) {
       const control = component.form.controls[controlName];
@@ -647,7 +647,7 @@ describe('CasesCreateCasefileApplicantOrganisationFormComponent', () => {
       ),
     ).toBe(true);
 
-    selectBankType(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE);
+    selectBankType(CASES_APPLICANT_BANK_TYPES.NONE);
 
     for (const controlName of nonUkBankControlNames) {
       const control = component.form.controls[controlName];

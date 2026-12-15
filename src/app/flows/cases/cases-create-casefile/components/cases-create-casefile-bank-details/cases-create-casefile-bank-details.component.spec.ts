@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { GovukTextInputComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-text-input';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS } from '../../constants/cases-create-casefile-applicant-bank-options.constant';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import { CasesCreateCasefileBankDetailsComponent } from './cases-create-casefile-bank-details.component';
 
 describe('CasesCreateCasefileBankDetailsComponent', () => {
@@ -59,7 +59,7 @@ describe('CasesCreateCasefileBankDetailsComponent', () => {
     component.formControlErrorMessages = errors;
     component.fieldNames = fieldNames;
     component.bankOptions = CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS;
-    component.bankTypes = CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES;
+    component.bankTypes = CASES_APPLICANT_BANK_TYPES;
     component.ukBankConditionalId = ukConditionalId;
     component.nonUkBankConditionalId = nonUkConditionalId;
     component.layout = { headingMode, nonUkFieldOrder };
@@ -181,7 +181,7 @@ describe('CasesCreateCasefileBankDetailsComponent', () => {
     );
     (
       fixture.nativeElement.querySelector(
-        `#${fieldNames.bankType}-${CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK}`,
+        `#${fieldNames.bankType}-${CASES_APPLICANT_BANK_TYPES.NON_UK}`,
       ) as HTMLInputElement
     ).click();
     fixture.detectChanges();

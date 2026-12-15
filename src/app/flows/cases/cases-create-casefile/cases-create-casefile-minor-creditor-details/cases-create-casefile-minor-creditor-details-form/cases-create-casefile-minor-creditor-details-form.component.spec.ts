@@ -2,7 +2,7 @@ import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CasesCreateCasefileAddressComponent } from '../../components/cases-create-casefile-address/cases-create-casefile-address.component';
+import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
 import { CasesCreateCasefileBankDetailsComponent } from '../../components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component';
 import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
 import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
@@ -61,8 +61,8 @@ describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
     expect(fixture.nativeElement.querySelector(`#${F.creditorType}-individual`)).toBeInstanceOf(HTMLInputElement);
     expect(fixture.nativeElement.querySelector(`#${F.creditorType}-organisation`)).toBeInstanceOf(HTMLInputElement);
 
-    const address = fixture.debugElement.query(By.directive(CasesCreateCasefileAddressComponent))
-      .componentInstance as CasesCreateCasefileAddressComponent;
+    const address = fixture.debugElement.query(By.directive(CasesAddressComponent))
+      .componentInstance as CasesAddressComponent;
     expect(address.form).toBe(component.form);
     expect(address.fieldNames).toEqual({
       addressLine1: F.addressLine1,

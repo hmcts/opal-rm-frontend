@@ -17,7 +17,7 @@ import { AppComponent } from '../../../../app.component';
 import { appConfig } from '../../../../app.config';
 import { routing as pageRoutes } from '../../../../pages/routing/pages.routes';
 import { CasesCreateCasefileComponent } from '../cases-create-casefile.component';
-import { CasesCreateCasefileRespondentDetailsFormComponent } from '../cases-create-casefile-respondent-details/cases-create-casefile-respondent-details-form/cases-create-casefile-respondent-details-form.component';
+import { CasesRespondentDetailsFormComponent } from '../../components/cases-respondent-details-form/cases-respondent-details-form.component';
 import type { ICasesCreateCasefileState } from '../interfaces/cases-create-casefile-state.interface';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
 import { CASES_CREATE_CASEFILE_STATE } from '../constants/cases-create-casefile-state.constant';
@@ -307,8 +307,8 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
       expectNoReplay();
       (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('#review-respondent-change')!.click();
       await settle();
-      const form = fixture.debugElement.query(By.directive(CasesCreateCasefileRespondentDetailsFormComponent))
-        .componentInstance as CasesCreateCasefileRespondentDetailsFormComponent;
+      const form = fixture.debugElement.query(By.directive(CasesRespondentDetailsFormComponent))
+        .componentInstance as CasesRespondentDetailsFormComponent;
       form.form.controls['create_casefile_respondent_details_first_names'].setValue('Further correction');
       (fixture.nativeElement as HTMLElement)
         .querySelector<HTMLFormElement>('form')!

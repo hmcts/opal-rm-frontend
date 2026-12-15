@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { getState, patchState, watchState, WritableStateSource } from '@ngrx/signals';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CASES_CREATE_CASEFILE_APPLICANT_TYPES } from '../constants/cases-create-casefile-applicant-types.constant';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../constants/cases-applicant-bank-types.constant';
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from '../constants/cases-create-casefile-case-types.constant';
 import { CASES_CREATE_CASEFILE_INDEXATION_TYPES } from '../constants/cases-create-casefile-indexation-types.constant';
 import { CASES_CREATE_CASEFILE_PAYMENT_ARRANGEMENTS } from '../constants/cases-create-casefile-payment-arrangements.constant';
@@ -108,7 +108,7 @@ describe('CasesCreateCasefileStore', () => {
       },
     },
     thirdParty: null,
-    bankDetails: { type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE },
+    bankDetails: { type: CASES_APPLICANT_BANK_TYPES.NONE },
     restrictedInformation: { restricted: false, reason: null },
   };
 
@@ -130,7 +130,7 @@ describe('CasesCreateCasefileStore', () => {
         countryId: 826,
       },
     },
-    bankDetails: { type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE },
+    bankDetails: { type: CASES_APPLICANT_BANK_TYPES.NONE },
   };
 
   const orderDetails: ICasesCreateCasefileOrderDetails = {
@@ -1932,7 +1932,7 @@ describe('CasesCreateCasefileStore', () => {
       const bankApplicant = {
         ...applicant,
         bankDetails: {
-          type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+          type: CASES_APPLICANT_BANK_TYPES.UK,
           nameOnAccount: 'Test Applicant',
           sortCode: '112233',
           accountNumber: '12345678',

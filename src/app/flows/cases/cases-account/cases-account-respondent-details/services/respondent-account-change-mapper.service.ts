@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import type { ICasesCreateCasefilePartyAddress } from '../../../cases-create-casefile/interfaces/cases-create-casefile-party-address.interface';
 import type { ICasesCreateCasefileRespondentDetails } from '../../../cases-create-casefile/interfaces/cases-create-casefile-respondent-details.interface';
-import type { ICasesCreateCasefileRespondentDetailsFormData } from '../../../cases-create-casefile/cases-create-casefile-respondent-details/interfaces/cases-create-casefile-respondent-details-form-data.interface';
+import type { ICasesRespondentDetailsFormData } from '../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form-data.interface';
 import { CasesCreateCasefileRespondentDetailsMapperService } from '../../../cases-create-casefile/cases-create-casefile-respondent-details/services/cases-create-casefile-respondent-details-mapper.service';
 import type { RespondentAccountParty } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import type { RespondentPartyReplaceRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-party-replace-request.interface';
@@ -40,10 +40,7 @@ function fromAddress(address: ICasesCreateCasefilePartyAddress): PartyAddress {
 export class RespondentAccountChangeMapperService {
   private readonly creation = inject(CasesCreateCasefileRespondentDetailsMapperService);
 
-  private writable(
-    form: ICasesCreateCasefileRespondentDetailsFormData,
-    partyId: number,
-  ): RespondentPartyReplaceRequest {
+  private writable(form: ICasesRespondentDetailsFormData, partyId: number): RespondentPartyReplaceRequest {
     const saved = this.creation.toRespondentDetails(form);
     const metadata = form.create_casefile_respondent_details_aliases;
     const occupied = new Set(metadata.filter((alias) => alias.aliasId !== undefined).map((alias) => alias.sequence));
@@ -91,7 +88,7 @@ export class RespondentAccountChangeMapperService {
     };
   }
 
-  public toFormData(party: RespondentAccountParty): ICasesCreateCasefileRespondentDetailsFormData {
+  public toFormData(party: RespondentAccountParty): ICasesRespondentDetailsFormData {
     if (!party.address) throw new Error('Missing writable respondent address');
     const aliases = [...(party.aliases ?? [])].sort((left, right) => left.sequence - right.sequence);
     const saved: ICasesCreateCasefileRespondentDetails = {
@@ -143,7 +140,7 @@ export class RespondentAccountChangeMapperService {
 
   public toRequest(
     party: RespondentAccountParty,
-    form: ICasesCreateCasefileRespondentDetailsFormData,
+    form: ICasesRespondentDetailsFormData,
   ): RespondentPartyReplaceRequest {
     const baseline = this.writable(this.toFormData(party), party.partyId);
     const updated = this.writable(form, party.partyId);

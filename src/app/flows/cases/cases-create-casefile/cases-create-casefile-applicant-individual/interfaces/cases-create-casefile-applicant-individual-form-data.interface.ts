@@ -1,12 +1,12 @@
-import type { ICasesCreateCasefilePartyAlias } from '../../interfaces/cases-create-casefile-party-alias.interface';
-import type { CasesCreateCasefileApplicantBankType } from '../../types/cases-create-casefile-applicant-bank-type.type';
+import type { ICasesPartyAlias } from '../../../interfaces/cases-party-alias.interface';
+import type { CasesApplicantBankType } from '../../../types/cases-applicant-bank-type.type';
 
 export interface ICasesCreateCasefileApplicantIndividualFormData {
   create_casefile_applicant_individual_title: string | null;
   create_casefile_applicant_individual_first_names: string | null;
   create_casefile_applicant_individual_last_name: string | null;
   create_casefile_applicant_individual_add_aliases: boolean;
-  create_casefile_applicant_individual_aliases: ICasesCreateCasefilePartyAlias[];
+  create_casefile_applicant_individual_aliases: ICasesPartyAlias[];
   create_casefile_applicant_individual_date_of_birth: string | null;
   create_casefile_applicant_individual_main_email_address: string | null;
   create_casefile_applicant_individual_other_email_address: string | null;
@@ -30,7 +30,7 @@ export interface ICasesCreateCasefileApplicantIndividualFormData {
   create_casefile_applicant_individual_third_party_address_line_5: string | null;
   create_casefile_applicant_individual_third_party_postal_or_zip_code: string | null;
   create_casefile_applicant_individual_third_party_country_id: number | null;
-  create_casefile_applicant_individual_bank_type: CasesCreateCasefileApplicantBankType | null;
+  create_casefile_applicant_individual_bank_type: CasesApplicantBankType | null;
   create_casefile_applicant_individual_uk_bank_name_on_account: string | null;
   create_casefile_applicant_individual_uk_bank_sort_code: string | null;
   create_casefile_applicant_individual_uk_bank_account_number: string | null;

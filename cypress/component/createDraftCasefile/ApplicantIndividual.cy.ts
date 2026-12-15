@@ -4,7 +4,7 @@ import {
   GENERIC_HTTP_ERROR_TITLE,
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
 import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-applicant-individual/constants/cases-create-casefile-applicant-individual-field-names.constant';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/constants/cases-applicant-bank-types.constant';
 import { CASES_CREATE_CASEFILE_APPLICANT_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-types.constant';
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-case-types.constant';
 import { CASES_CREATE_CASEFILE_TASK_STATUSES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-task-statuses.constant';
@@ -399,7 +399,7 @@ describe('Create Casefile Applicant Individual', () => {
     cy.get(Page.applicantIndividual.thirdPartyAddressLine5).should('have.value', 'Support County');
     cy.get(Page.applicantIndividual.thirdPartyPostalOrZipCode).should('have.value', 'SU2 2ST');
     cy.get(Page.applicantIndividual.thirdPartyCountry).should('have.value', '250');
-    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).should('be.checked');
+    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).should('be.checked');
     cy.get(Page.applicantIndividual.ukBankNameOnAccount).should('have.value', 'Test Applicant');
     cy.get(Page.applicantIndividual.ukBankSortCode).should('have.value', '123456');
     cy.get(Page.applicantIndividual.ukBankAccountNumber).should('have.value', '12345678');
@@ -526,7 +526,7 @@ describe('Create Casefile Applicant Individual', () => {
         },
         thirdParty: null,
         bankDetails: {
-          type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+          type: CASES_APPLICANT_BANK_TYPES.UK,
           nameOnAccount: 'Test Applicant',
           sortCode: '112233',
           accountNumber: '12345678',
@@ -554,7 +554,7 @@ describe('Create Casefile Applicant Individual', () => {
     assertRouterPath(taskListPath);
     cy.get('@casesCreateCasefileStore').then((store: CasesCreateCasefileStoreInstance) => {
       expect(store.applicantDetails()?.bankDetails).to.deep.equal({
-        type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        type: CASES_APPLICANT_BANK_TYPES.NON_UK,
         nameOnAccount: 'Test Applicant',
         accountNumber: 'NONUK123',
         paymentReference: 'PAY-NONUK',
@@ -578,7 +578,7 @@ describe('Create Casefile Applicant Individual', () => {
     assertRouterPath(taskListPath);
     cy.get('@casesCreateCasefileStore').then((store: CasesCreateCasefileStoreInstance) => {
       expect(store.applicantDetails()?.bankDetails).to.deep.equal({
-        type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        type: CASES_APPLICANT_BANK_TYPES.NON_UK,
         nameOnAccount: 'Test Applicant',
         accountNumber: null,
         paymentReference: 'PAY-NONUK',
@@ -612,7 +612,7 @@ describe('Create Casefile Applicant Individual', () => {
 
   it('AC2. should save None and discard previously entered bank values', { tags: buildTags() }, () => {
     setupApplicantIndividual({ savedApplicant: VALID_UK_APPLICANT_INDIVIDUAL });
-    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE)).check();
+    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.NONE)).check();
     cy.get(Page.applicantIndividual.ukBankConditional).should('not.be.visible');
     cy.get(Page.applicantIndividual.nonUkBankConditional).should('not.be.visible');
 
@@ -620,7 +620,7 @@ describe('Create Casefile Applicant Individual', () => {
     assertRouterPath(taskListPath);
     cy.get('@casesCreateCasefileStore').then((store: CasesCreateCasefileStoreInstance) => {
       expect(store.applicantDetails()?.bankDetails).to.deep.equal({
-        type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE,
+        type: CASES_APPLICANT_BANK_TYPES.NONE,
       });
     });
   });
@@ -632,7 +632,7 @@ describe('Create Casefile Applicant Individual', () => {
       setupApplicantIndividual();
       cy.get(Page.applicantIndividual.addAliases).check();
       cy.get(Page.applicantIndividual.sendCorrespondenceToThirdParty).check();
-      cy.get(Page.applicantIndividual.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).check();
+      cy.get(Page.applicantIndividual.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).check();
       cy.get(Page.applicantIndividual.restrictedInformation).check();
       cy.get(Page.applicantIndividual.returnToCaseDetails).click();
 
@@ -875,10 +875,10 @@ describe('Create Casefile Applicant Individual', () => {
     cy.get(Page.applicantIndividual.sendCorrespondenceToThirdParty).should('be.focused');
     assertTabMovesTo(Page.applicantIndividual.thirdPartyNameOrOrganisation);
 
-    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).focus();
+    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).focus();
     cy.press(Cypress.Keyboard.Keys.SPACE);
     cy.get(Page.applicantIndividual.ukBankConditional).should('be.visible');
-    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).should('be.focused');
+    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).should('be.focused');
     assertTabMovesTo(Page.applicantIndividual.ukBankNameOnAccount);
 
     cy.get(Page.applicantIndividual.restrictedInformation).focus();
@@ -920,7 +920,7 @@ describe('Create Casefile Applicant Individual', () => {
     setupApplicantIndividual();
     cy.get(Page.applicantIndividual.addAliases).check();
     cy.get(Page.applicantIndividual.sendCorrespondenceToThirdParty).check();
-    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).check();
+    cy.get(Page.applicantIndividual.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).check();
     cy.get(Page.applicantIndividual.restrictedInformation).check();
     cy.get(Page.applicantIndividual.returnToCaseDetails).click();
     cy.get(Page.applicantIndividual.errorSummary).should('be.focused');
@@ -937,7 +937,7 @@ describe('Create Casefile Applicant Individual', () => {
       setupApplicantIndividual();
       cy.get(Page.applicantIndividual.addAliases).check();
       cy.get(Page.applicantIndividual.sendCorrespondenceToThirdParty).check();
-      cy.get(Page.applicantIndividual.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK)).check();
+      cy.get(Page.applicantIndividual.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.NON_UK)).check();
       cy.get(Page.applicantIndividual.restrictedInformation).check();
 
       cy.get(Page.applicantIndividual.heading).should('be.visible');

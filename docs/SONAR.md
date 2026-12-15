@@ -75,6 +75,10 @@ Use one `create_casefile_<page-or-entity>_<field>` value for the reactive-form k
 identifier keeps the control, its validation and its accessible error target aligned. Saved domain models remain
 independently named and are populated by mappers at the form-to-domain boundary.
 
+The Respondent form is shared under `src/app/flows/cases/components/cases-respondent-details-form/`.
+The canonical identifier check scans both creation and shared Cases templates. Moving a form into shared code
+preserves its existing control keys and DOM identifiers, including the `create_casefile_respondent_details_` prefix.
+
 ### Canonical field example
 
 Before:

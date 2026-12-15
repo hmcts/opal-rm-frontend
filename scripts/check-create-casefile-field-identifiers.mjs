@@ -8,6 +8,7 @@ const scriptRepositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '.
 const rootArgumentIndex = process.argv.indexOf('--root');
 const repositoryRoot = rootArgumentIndex === -1 ? scriptRepositoryRoot : resolve(process.argv[rootArgumentIndex + 1]);
 const createCasefileRoot = resolve(repositoryRoot, 'src/app/flows/cases/cases-create-casefile');
+const sharedComponentsRoot = resolve(repositoryRoot, 'src/app/flows/cases/components');
 const canonicalSuffix = /^[a-z0-9_]+(?:-[a-z0-9_-]+)?$/;
 const pageDefinitions = [
   {
@@ -25,10 +26,11 @@ const pageDefinitions = [
   },
   {
     directory: 'cases-create-casefile-respondent-details',
+    additionalDirectories: ['cases-respondent-details-form'],
     prefix: 'create_casefile_respondent_details_',
-    constantName: 'CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_FIELD_NAMES',
+    constantName: 'CASES_RESPONDENT_DETAILS_FIELD_NAMES',
     fieldNamesFile:
-      'cases-create-casefile-respondent-details/constants/cases-create-casefile-respondent-details-field-names.constant.ts',
+      '../components/cases-respondent-details-form/constants/cases-respondent-details-field-names.constant.ts',
   },
   {
     directory: 'cases-create-casefile-applicant-individual',
@@ -123,12 +125,10 @@ const templatePaths = {
     'cases-create-casefile-order-term-creditor/cases-create-casefile-order-term-creditor-form/cases-create-casefile-order-term-creditor-form.component.html',
   orderTermsSummary:
     'cases-create-casefile-order-terms-summary/cases-create-casefile-order-terms-summary.component.html',
-  respondentDetails:
-    'cases-create-casefile-respondent-details/cases-create-casefile-respondent-details-form/cases-create-casefile-respondent-details-form.component.html',
-  restrictedInformation:
-    'components/cases-create-casefile-restricted-information/cases-create-casefile-restricted-information.component.html',
+  respondentDetails: '../components/cases-respondent-details-form/cases-respondent-details-form.component.html',
+  restrictedInformation: '../components/cases-restricted-information/cases-restricted-information.component.html',
   taskList: 'cases-create-casefile-task-list/cases-create-casefile-task-list.component.html',
-  thirdParty: 'components/cases-create-casefile-third-party/cases-create-casefile-third-party.component.html',
+  thirdParty: '../components/cases-third-party/cases-third-party.component.html',
 };
 
 const structuralIdentifierKey = (templatePath, tagName, attributeName, value) =>
@@ -831,7 +831,9 @@ for (const definition of pageDefinitions) {
 }
 
 const pageDefinitionFor = (templatePath) =>
-  pageDefinitions.find(({ directory }) => templatePath.split('/').includes(directory));
+  pageDefinitions.find(({ directory, additionalDirectories = [] }) =>
+    [directory, ...additionalDirectories].some((candidate) => templatePath.split('/').includes(candidate)),
+  );
 
 const acceptedPrefixesFor = (templatePath) => {
   const pageDefinition = pageDefinitionFor(templatePath);
@@ -917,7 +919,10 @@ const mutuallyExclusive = (first, second) =>
     second.some(([otherOwner, otherBranch]) => owner === otherOwner && branch !== otherBranch),
   );
 
-for (const templatePath of await collectTemplates(createCasefileRoot)) {
+for (const templatePath of [
+  ...(await collectTemplates(createCasefileRoot)),
+  ...(await collectTemplates(sharedComponentsRoot)),
+]) {
   const source = await readFile(templatePath, 'utf8');
   const displayPath = relative(repositoryRoot, templatePath);
   const templatePathWithinCreateCasefile = relative(createCasefileRoot, templatePath);

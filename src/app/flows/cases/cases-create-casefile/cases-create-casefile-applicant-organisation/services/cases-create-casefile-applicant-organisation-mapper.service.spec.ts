@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantOrganisationFormData } from '../interfaces/cases-create-casefile-applicant-organisation-form-data.interface';
 import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS } from '../../cases-create-casefile-applicant-individual/mocks/cases-create-casefile-applicant-individual.mock';
 import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_MOCKS } from '../mocks/cases-create-casefile-applicant-organisation.mock';
@@ -53,7 +53,7 @@ describe('CasesCreateCasefileApplicantOrganisationMapperService', () => {
     expect(result.contactDetails.otherEmailAddress).toBeNull();
     expect(result.contactDetails.address.addressLine2).toBeNull();
     expect(result.bankDetails).toEqual({
-      type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+      type: CASES_APPLICANT_BANK_TYPES.UK,
       nameOnAccount: 'Test Organisation',
       sortCode: '112233',
       accountNumber: '12345678',
@@ -73,7 +73,7 @@ describe('CasesCreateCasefileApplicantOrganisationMapperService', () => {
         create_casefile_applicant_organisation_non_uk_bank_bic_swift_code: 'STALEBIC',
         create_casefile_applicant_organisation_non_uk_bank_iban: 'STALEIBAN',
       }).bankDetails,
-    ).toEqual({ type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE });
+    ).toEqual({ type: CASES_APPLICANT_BANK_TYPES.NONE });
   });
 
   it.each<{

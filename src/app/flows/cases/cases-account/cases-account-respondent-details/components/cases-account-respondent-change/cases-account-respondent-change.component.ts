@@ -22,8 +22,8 @@ import {
   Router,
   type Event as RouterNavigationEvent,
 } from '@angular/router';
-import { CasesCreateCasefileRespondentDetailsFormComponent } from '../../../../cases-create-casefile/cases-create-casefile-respondent-details/cases-create-casefile-respondent-details-form/cases-create-casefile-respondent-details-form.component';
-import type { ICasesCreateCasefileRespondentDetailsForm } from '../../../../cases-create-casefile/cases-create-casefile-respondent-details/interfaces/cases-create-casefile-respondent-details-form.interface';
+import { CasesRespondentDetailsFormComponent } from '../../../../components/cases-respondent-details-form/cases-respondent-details-form.component';
+import type { ICasesRespondentDetailsForm } from '../../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form.interface';
 import { AccountDetailsReadErrorComponent } from '../../../components/account-details-read-error/account-details-read-error.component';
 import { AccountDetailsFreshnessComponent } from '../../../components/account-details-freshness/account-details-freshness.component';
 import {
@@ -35,11 +35,7 @@ import { RespondentAccountChangeStore } from '../../stores/respondent-account-ch
 
 @Component({
   selector: 'app-cases-account-respondent-change',
-  imports: [
-    CasesCreateCasefileRespondentDetailsFormComponent,
-    AccountDetailsReadErrorComponent,
-    AccountDetailsFreshnessComponent,
-  ],
+  imports: [CasesRespondentDetailsFormComponent, AccountDetailsReadErrorComponent, AccountDetailsFreshnessComponent],
   templateUrl: './cases-account-respondent-change.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -112,7 +108,7 @@ export class CasesAccountRespondentChangeComponent {
     this.state.load(id);
   }
 
-  protected submit(event: ICasesCreateCasefileRespondentDetailsForm): void {
+  protected submit(event: ICasesRespondentDetailsForm): void {
     this.state
       .save(event.formData)
       .pipe(takeUntilDestroyed(this.destroyRef))

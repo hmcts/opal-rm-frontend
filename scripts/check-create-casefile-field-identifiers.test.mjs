@@ -36,8 +36,8 @@ const supportingFieldNameConstants = [
     value: 'create_casefile_minor_creditor_type',
   },
   {
-    path: 'cases-create-casefile-respondent-details/constants/cases-create-casefile-respondent-details-field-names.constant.ts',
-    exportName: 'CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_FIELD_NAMES',
+    path: '../components/cases-respondent-details-form/constants/cases-respondent-details-field-names.constant.ts',
+    exportName: 'CASES_RESPONDENT_DETAILS_FIELD_NAMES',
     key: 'firstNames',
     value: 'create_casefile_respondent_details_first_names',
   },
@@ -144,6 +144,30 @@ test('prints the exact success message for canonical field maps and controls', a
   assert.equal(result.stdout, 'All Create Casefile form identifiers are canonical and unique.\n');
   assert.equal(result.stderr, '');
 });
+
+for (const [context, templatePath] of [
+  [
+    'shared Respondent form',
+    'src/app/flows/cases/components/cases-respondent-details-form/cases-respondent-details-form.component.html',
+  ],
+  [
+    'Respondent creation parent',
+    `${createCasefilePath}/cases-create-casefile-respondent-details/cases-create-casefile-respondent-details.component.html`,
+  ],
+]) {
+  test(`rejects another page's identifiers in the ${context}`, async () => {
+    const repositoryRoot = await createFixtureRepository();
+    await writeFixtureFile(
+      repositoryRoot,
+      templatePath,
+      '<input id="create_casefile_case_type_case_type" name="create_casefile_case_type_case_type">',
+    );
+
+    const result = runScanner(repositoryRoot);
+    assertRejected(result, /noncanonical id="create_casefile_case_type_case_type"/);
+    assert.match(result.stderr, /noncanonical name="create_casefile_case_type_case_type"/);
+  });
+}
 
 test('rejects a structural identifier used as a native form-control ID and name', async () => {
   const repositoryRoot = await createFixtureRepository({

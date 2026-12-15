@@ -2,8 +2,8 @@ import type { FormControl, ValidatorFn } from '@angular/forms';
 import type { Observable } from 'rxjs';
 import { takeUntil } from 'rxjs';
 import type { ICasesCreateCasefileBankDetailsFieldNames } from '../components/cases-create-casefile-bank-details/interfaces/cases-create-casefile-bank-details-field-names.interface';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../constants/cases-create-casefile-applicant-bank-types.constant';
-import type { CasesCreateCasefileApplicantBankType } from '../types/cases-create-casefile-applicant-bank-type.type';
+import { CASES_APPLICANT_BANK_TYPES } from '../../constants/cases-applicant-bank-types.constant';
+import type { CasesApplicantBankType } from '../../types/cases-applicant-bank-type.type';
 import {
   casesCreateCasefileApplicantBicSwiftValidator,
   casesCreateCasefileApplicantBranchSortCodeValidator,
@@ -13,7 +13,7 @@ import {
   casesCreateCasefileApplicantUkSortCodeValidator,
 } from '../validators/cases-create-casefile-applicant-bank.validator';
 import { maxCodePointLengthValidator } from '../validators/cases-create-casefile-max-code-point-length.validator';
-import type { ICasesCreateCasefileApplicantBankControls } from './cases-create-casefile-form-control-builders';
+import type { ICasesApplicantBankControls } from '../../utils/cases-form-control-builders';
 
 type CasesCreateCasefileApplicantNonUkBankFieldName = keyof Pick<
   ICasesCreateCasefileBankDetailsFieldNames,
@@ -37,7 +37,7 @@ type CasesCreateCasefileApplicantNonUkBankFieldOrder = readonly [
 ];
 
 export interface ICasesCreateCasefileApplicantBankBranchControllerConfig {
-  controls: ICasesCreateCasefileApplicantBankControls;
+  controls: ICasesApplicantBankControls;
   fieldNames: ICasesCreateCasefileBankDetailsFieldNames;
   nonUkFieldOrder: CasesCreateCasefileApplicantNonUkBankFieldOrder;
   requiredTextValidator: ValidatorFn;
@@ -46,7 +46,7 @@ export interface ICasesCreateCasefileApplicantBankBranchControllerConfig {
 }
 
 export interface ICasesCreateCasefileApplicantBankBranchController {
-  applySelection: (selection: CasesCreateCasefileApplicantBankType | null) => void;
+  applySelection: (selection: CasesApplicantBankType | null) => void;
   connect: () => void;
 }
 
@@ -148,17 +148,17 @@ export const createCasesCreateCasefileApplicantBankBranchController = (
   const nonUkBranch = config.nonUkFieldOrder.map((fieldName) => nonUkBranchByFieldName[fieldName]);
   let connected = false;
 
-  const applySelection = (selection: CasesCreateCasefileApplicantBankType | null): void => {
-    if (selection !== CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK) {
+  const applySelection = (selection: CasesApplicantBankType | null): void => {
+    if (selection !== CASES_APPLICANT_BANK_TYPES.UK) {
       resetAndDisableBranch(config, ukBranch);
     }
-    if (selection !== CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK) {
+    if (selection !== CASES_APPLICANT_BANK_TYPES.NON_UK) {
       resetAndDisableBranch(config, nonUkBranch);
     }
 
-    if (selection === CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK) {
+    if (selection === CASES_APPLICANT_BANK_TYPES.UK) {
       enableBranch(ukBranch);
-    } else if (selection === CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK) {
+    } else if (selection === CASES_APPLICANT_BANK_TYPES.NON_UK) {
       enableBranch(nonUkBranch);
     }
   };

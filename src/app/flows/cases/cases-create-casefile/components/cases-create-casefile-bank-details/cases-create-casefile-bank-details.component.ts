@@ -5,8 +5,8 @@ import { AbstractNestedFormBaseComponent } from '@hmcts/opal-frontend-common/com
 import type { IAbstractFormControlErrorMessage } from '@hmcts/opal-frontend-common/components/abstract/interfaces';
 import { GovukTextInputComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-text-input';
 import { CapitalisationDirective } from '@hmcts/opal-frontend-common/directives/capitalisation';
-import type { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
-import type { CasesCreateCasefileApplicantBankType } from '../../types/cases-create-casefile-applicant-bank-type.type';
+import type { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
+import type { CasesApplicantBankType } from '../../../types/cases-applicant-bank-type.type';
 import type { ICasesCreateCasefileBankDetailsFieldNames } from './interfaces/cases-create-casefile-bank-details-field-names.interface';
 
 type CasesCreateCasefileNonUkBankFieldName = keyof Pick<
@@ -47,16 +47,16 @@ export class CasesCreateCasefileBankDetailsComponent extends AbstractNestedFormB
   @Input({ required: true }) public fieldNames!: ICasesCreateCasefileBankDetailsFieldNames;
   @Input({ required: true }) public bankOptions!: ReadonlyArray<{
     readonly key: string;
-    readonly value: CasesCreateCasefileApplicantBankType;
+    readonly value: CasesApplicantBankType;
   }>;
-  @Input({ required: true }) public bankTypes!: typeof CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES;
+  @Input({ required: true }) public bankTypes!: typeof CASES_APPLICANT_BANK_TYPES;
   @Input({ required: true }) public ukBankConditionalId!: string;
   @Input({ required: true }) public nonUkBankConditionalId!: string;
   @Input({ required: true }) public layout!: ICasesCreateCasefileBankDetailsLayout;
 
   @Input() public capitalisePaymentReference = false;
 
-  public get bankTypeControl(): FormControl<CasesCreateCasefileApplicantBankType | null> {
-    return this.form.controls[this.fieldNames.bankType] as FormControl<CasesCreateCasefileApplicantBankType | null>;
+  public get bankTypeControl(): FormControl<CasesApplicantBankType | null> {
+    return this.form.controls[this.fieldNames.bankType] as FormControl<CasesApplicantBankType | null>;
   }
 }

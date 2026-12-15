@@ -23,7 +23,7 @@ import { routing as pageRoutes } from '../../../../pages/routing/pages.routes';
 import { CasesCreateCasefileComponent } from '../cases-create-casefile.component';
 import type { ICasesCreateCasefileState } from '../interfaces/cases-create-casefile-state.interface';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
-import { CasesCreateCasefileRespondentDetailsFormComponent } from '../cases-create-casefile-respondent-details/cases-create-casefile-respondent-details-form/cases-create-casefile-respondent-details-form.component';
+import { CasesRespondentDetailsFormComponent } from '../../components/cases-respondent-details-form/cases-respondent-details-form.component';
 import { CasesCreateCasefileOrderDetailsFormComponent } from '../cases-create-casefile-order-details/cases-create-casefile-order-details-form/cases-create-casefile-order-details-form.component';
 import { CasesCreateCasefileOrderTermCreditorFormComponent } from '../cases-create-casefile-order-term-creditor/cases-create-casefile-order-term-creditor-form/cases-create-casefile-order-term-creditor-form.component';
 import { createPersistedCasefileResolved } from '../../cases-draft/mocks/cases-draft-casefile-resolved.mock';
@@ -183,8 +183,8 @@ describe('saved inactive references in real amendment editors', () => {
     const arrival = router.navigateByUrl('/cases/create-casefile/respondent-details');
     await arrival;
     await settle();
-    const child = fixture.debugElement.query(By.directive(CasesCreateCasefileRespondentDetailsFormComponent))
-      .componentInstance as CasesCreateCasefileRespondentDetailsFormComponent;
+    const child = fixture.debugElement.query(By.directive(CasesRespondentDetailsFormComponent))
+      .componentInstance as CasesRespondentDetailsFormComponent;
     await vi.waitFor(() =>
       expect(
         (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(

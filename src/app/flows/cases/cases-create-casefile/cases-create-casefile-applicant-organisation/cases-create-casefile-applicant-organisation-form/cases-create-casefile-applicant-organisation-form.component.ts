@@ -10,26 +10,26 @@ import { ASCII_ALPHANUMERIC_PATTERN, EMAIL_ADDRESS_PATTERN } from '@hmcts/opal-f
 import { optionalMaxLengthValidator } from '@hmcts/opal-frontend-common/validators/optional-max-length';
 import { patternValidator } from '@hmcts/opal-frontend-common/validators/pattern-validator';
 import { Subject } from 'rxjs';
-import { CasesCreateCasefileAddressComponent } from '../../components/cases-create-casefile-address/cases-create-casefile-address.component';
-import type { ICasesCreateCasefileAddressFieldNames } from '../../components/cases-create-casefile-address/interfaces/cases-create-casefile-address-field-names.interface';
+import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
+import type { ICasesAddressFieldNames } from '../../../components/cases-address/interfaces/cases-address-field-names.interface';
 import { CasesCreateCasefileBankDetailsComponent } from '../../components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component';
 import type { ICasesCreateCasefileBankDetailsFieldNames } from '../../components/cases-create-casefile-bank-details/interfaces/cases-create-casefile-bank-details-field-names.interface';
-import { CasesCreateCasefileContactDetailsComponent } from '../../components/cases-create-casefile-contact-details/cases-create-casefile-contact-details.component';
-import type { ICasesCreateCasefileContactFieldNames } from '../../components/cases-create-casefile-contact-details/interfaces/cases-create-casefile-contact-field-names.interface';
+import { CasesContactDetailsComponent } from '../../../components/cases-contact-details/cases-contact-details.component';
+import type { ICasesContactFieldNames } from '../../../components/cases-contact-details/interfaces/cases-contact-field-names.interface';
 import { CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS } from '../../constants/cases-create-casefile-applicant-bank-options.constant';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
-import type { CasesCreateCasefileApplicantBankType } from '../../types/cases-create-casefile-applicant-bank-type.type';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
+import type { CasesApplicantBankType } from '../../../types/cases-applicant-bank-type.type';
 import {
   createCasesCreateCasefileApplicantBankBranchController,
   type ICasesCreateCasefileApplicantBankBranchController,
 } from '../../utils/cases-create-casefile-applicant-bank-branch-controller';
 import {
-  createCasesCreateCasefileAddressControls,
-  createCasesCreateCasefileApplicantBankControls,
-  createCasesCreateCasefileContactControls,
-  type ICasesCreateCasefileApplicantBankControls,
-} from '../../utils/cases-create-casefile-form-control-builders';
-import { createCasesCreateCasefileCountrySelectionValidator } from '../../validators/cases-create-casefile-country-selection.validator';
+  createCasesAddressControls,
+  createCasesApplicantBankControls,
+  createCasesContactControls,
+  type ICasesApplicantBankControls,
+} from '../../../utils/cases-form-control-builders';
+import { createCasesCountrySelectionValidator } from '../../../validators/cases-country-selection.validator';
 import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_ERRORS } from '../constants/cases-create-casefile-applicant-organisation-field-errors.constant';
 import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES as FIELD_NAMES } from '../constants/cases-create-casefile-applicant-organisation-field-names.constant';
 import type { ICasesCreateCasefileApplicantOrganisationFieldErrors } from '../interfaces/cases-create-casefile-applicant-organisation-field-errors.interface';
@@ -51,7 +51,7 @@ interface IApplicantOrganisationFormControls {
   create_casefile_applicant_organisation_address_line_5: FormControl<string | null>;
   create_casefile_applicant_organisation_postal_or_zip_code: FormControl<string | null>;
   create_casefile_applicant_organisation_country_id: FormControl<number | null>;
-  create_casefile_applicant_organisation_bank_type: FormControl<CasesCreateCasefileApplicantBankType | null>;
+  create_casefile_applicant_organisation_bank_type: FormControl<CasesApplicantBankType | null>;
   create_casefile_applicant_organisation_uk_bank_name_on_account: FormControl<string | null>;
   create_casefile_applicant_organisation_uk_bank_sort_code: FormControl<string | null>;
   create_casefile_applicant_organisation_uk_bank_account_number: FormControl<string | null>;
@@ -73,8 +73,8 @@ interface IApplicantOrganisationFormControls {
     GovukErrorSummaryComponent,
     GovukTextInputComponent,
     CapitalisationDirective,
-    CasesCreateCasefileContactDetailsComponent,
-    CasesCreateCasefileAddressComponent,
+    CasesContactDetailsComponent,
+    CasesAddressComponent,
     CasesCreateCasefileBankDetailsComponent,
   ],
   templateUrl: './cases-create-casefile-applicant-organisation-form.component.html',
@@ -85,7 +85,7 @@ export class CasesCreateCasefileApplicantOrganisationFormComponent
   implements OnInit, OnDestroy
 {
   private bankBranchController!: ICasesCreateCasefileApplicantBankBranchController;
-  private bankControls!: ICasesCreateCasefileApplicantBankControls;
+  private bankControls!: ICasesApplicantBankControls;
   private readonly bankBranchesDestroyed = new Subject<void>();
   protected override fieldErrors: ICasesCreateCasefileApplicantOrganisationFieldErrors =
     CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_ERRORS;
@@ -97,13 +97,13 @@ export class CasesCreateCasefileApplicantOrganisationFormComponent
   @Input({ required: true }) public countryAutocompleteItems!: IAlphagovAccessibleAutocompleteItem[];
   public override form!: FormGroup<IApplicantOrganisationFormControls>;
   public readonly fieldNames = FIELD_NAMES;
-  public readonly contactDetailsFieldNames: ICasesCreateCasefileContactFieldNames = {
+  public readonly contactDetailsFieldNames: ICasesContactFieldNames = {
     mainEmailAddress: FIELD_NAMES.mainEmailAddress,
     otherEmailAddress: FIELD_NAMES.otherEmailAddress,
     mainTelephoneNumber: FIELD_NAMES.mainTelephoneNumber,
     otherTelephoneNumber: FIELD_NAMES.otherTelephoneNumber,
   };
-  public readonly addressFieldNames: ICasesCreateCasefileAddressFieldNames = {
+  public readonly addressFieldNames: ICasesAddressFieldNames = {
     addressLine1: FIELD_NAMES.addressLine1,
     addressLine2: FIELD_NAMES.addressLine2,
     addressLine3: FIELD_NAMES.addressLine3,
@@ -127,7 +127,7 @@ export class CasesCreateCasefileApplicantOrganisationFormComponent
     nonUkBranchSortCode: FIELD_NAMES.nonUkBankBranchSortCode,
   };
   public readonly bankOptions = CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS;
-  public readonly bankTypes = CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES;
+  public readonly bankTypes = CASES_APPLICANT_BANK_TYPES;
   public readonly ukBankConditionalId = 'applicantUkBankConditional';
   public readonly nonUkBankConditionalId = 'applicantNonUkBankConditional';
   public readonly bankLayout = {
@@ -145,18 +145,15 @@ export class CasesCreateCasefileApplicantOrganisationFormComponent
 
   private setupForm(): void {
     const emailValidators = [optionalMaxLengthValidator(76), patternValidator(EMAIL_ADDRESS_PATTERN, 'emailPattern')];
-    const contactControls = createCasesCreateCasefileContactControls({
+    const contactControls = createCasesContactControls({
       emailValidators,
       telephoneValidators: [optionalMaxLengthValidator(35)],
     });
-    const addressControls = createCasesCreateCasefileAddressControls({
+    const addressControls = createCasesAddressControls({
       requiredTextValidator: casesCreateCasefileApplicantOrganisationTrimRequiredValidator,
-      countryValidators: [
-        Validators.required,
-        createCasesCreateCasefileCountrySelectionValidator(this.countryAutocompleteItems),
-      ],
+      countryValidators: [Validators.required, createCasesCountrySelectionValidator(this.countryAutocompleteItems)],
     });
-    this.bankControls = createCasesCreateCasefileApplicantBankControls({
+    this.bankControls = createCasesApplicantBankControls({
       bankTypeValidators: [Validators.required],
       nonUkAccountNumberValidators: [optionalMaxLengthValidator(20)],
     });

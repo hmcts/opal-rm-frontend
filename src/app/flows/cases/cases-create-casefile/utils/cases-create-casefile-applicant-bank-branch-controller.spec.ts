@@ -3,7 +3,7 @@ import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES } from '../cases-create-casefile-applicant-individual/constants/cases-create-casefile-applicant-individual-field-names.constant';
 import type { ICasesCreateCasefileBankDetailsFieldNames } from '../components/cases-create-casefile-bank-details/interfaces/cases-create-casefile-bank-details-field-names.interface';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../constants/cases-applicant-bank-types.constant';
 import {
   casesCreateCasefileApplicantBicSwiftValidator,
   casesCreateCasefileApplicantBranchSortCodeValidator,
@@ -13,9 +13,9 @@ import {
 } from '../validators/cases-create-casefile-applicant-bank.validator';
 import { createCasesCreateCasefileApplicantBankBranchController } from './cases-create-casefile-applicant-bank-branch-controller';
 import {
-  createCasesCreateCasefileApplicantBankControls,
-  type ICasesCreateCasefileApplicantBankControls,
-} from './cases-create-casefile-form-control-builders';
+  createCasesApplicantBankControls,
+  type ICasesApplicantBankControls,
+} from '../../utils/cases-form-control-builders';
 
 const FIELD_NAMES: ICasesCreateCasefileBankDetailsFieldNames = {
   bankType: CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES.bankType,
@@ -75,14 +75,14 @@ const requiredTextValidator: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim() !== '' ? null : { required: true };
 
 describe('createCasesCreateCasefileApplicantBankBranchController', () => {
-  let controls: ICasesCreateCasefileApplicantBankControls;
+  let controls: ICasesApplicantBankControls;
   let destroy$: Subject<void>;
   let clearErrors: Mock<(fieldNames: readonly string[]) => void>;
   let nonUkAccountNumberValidator: ValidatorFn;
 
   beforeEach(() => {
     nonUkAccountNumberValidator = Validators.maxLength(20);
-    controls = createCasesCreateCasefileApplicantBankControls({
+    controls = createCasesApplicantBankControls({
       bankTypeValidators: Validators.required,
       nonUkAccountNumberValidators: nonUkAccountNumberValidator,
     });
@@ -158,7 +158,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
   it('enables the UK branch with the existing required and format validators', () => {
     const controller = createController();
 
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.UK);
 
     for (const control of ukControls()) {
       expect(control.enabled).toBe(true);
@@ -174,8 +174,8 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
   });
 
   it.each([
-    [CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK, 'ukBankNameOnAccount'],
-    [CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK, 'nonUkBankNameOnAccount'],
+    [CASES_APPLICANT_BANK_TYPES.UK, 'ukBankNameOnAccount'],
+    [CASES_APPLICANT_BANK_TYPES.NON_UK, 'nonUkBankNameOnAccount'],
   ] as const)('limits the %s name on account to 18 characters', (type, field) => {
     createController().applySelection(type);
     const control = controls[field];
@@ -207,7 +207,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
     const setValidators = vi.spyOn(activeControl, 'setValidators');
     const activeValidity = vi.spyOn(activeControl, 'updateValueAndValidity');
 
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.UK);
 
     expect(reset).toHaveBeenCalledWith(null, { emitEvent: false });
     expect(disable).toHaveBeenCalledWith({ emitEvent: false });
@@ -231,7 +231,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
     }));
     const controller = createController(nonUkFieldOrder);
 
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.NON_UK);
 
     const activationOrder = validatorSpies
       .sort(
@@ -244,19 +244,19 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
 
   it.each([null, '', '   '])('requires a non-UK payment reference for blank value %s', (value) => {
     const controller = createController();
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.NON_UK);
     controls.nonUkBankPaymentReference.setValue(value);
     expect(controls.nonUkBankPaymentReference.hasError('required')).toBe(true);
     controls.nonUkBankPaymentReference.setValue('PAY-9817');
     expect(controls.nonUkBankPaymentReference.valid).toBe(true);
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.NONE);
     expect(controls.nonUkBankPaymentReference.disabled).toBe(true);
     expect(controls.nonUkBankPaymentReference.errors).toBeNull();
   });
 
   it.each([
-    [CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK, 'ukBankPaymentReference'],
-    [CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK, 'nonUkBankPaymentReference'],
+    [CASES_APPLICANT_BANK_TYPES.UK, 'ukBankPaymentReference'],
+    [CASES_APPLICANT_BANK_TYPES.NON_UK, 'nonUkBankPaymentReference'],
   ] as const)('limits the %s payment reference to 18 characters', (type, field) => {
     createController().applySelection(type);
     const control = controls[field];
@@ -278,7 +278,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
   it('enables the non-UK branch with its exact validator composition', () => {
     const controller = createController();
 
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.NON_UK);
 
     for (const control of nonUkControls()) {
       expect(control.enabled).toBe(true);
@@ -300,7 +300,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
   });
 
   it('allows a blank non-UK bank name and limits a supplied name to 100 characters', () => {
-    createController().applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    createController().applySelection(CASES_APPLICANT_BANK_TYPES.NON_UK);
     const control = controls.nonUkBankName;
 
     expect(control.valid).toBe(true);
@@ -324,7 +324,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
     const ukValueChangeSpies = ukControls().map(() => vi.fn().mockName('ukValueChange'));
     const nonUkValueChangeSpies = nonUkControls().map(() => vi.fn().mockName('nonUkValueChange'));
 
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.UK);
     ukControls().forEach((control, index) => {
       control.setValue('uk value');
       control.setErrors({ stale: true });
@@ -332,7 +332,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
     });
     clearErrors.mockClear();
 
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.NON_UK);
 
     for (const control of ukControls()) {
       expect(control.value).toBeNull();
@@ -352,7 +352,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
     });
     clearErrors.mockClear();
 
-    controller.applySelection(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE);
+    controller.applySelection(CASES_APPLICANT_BANK_TYPES.NONE);
 
     for (const control of nonUkControls()) {
       expect(control.value).toBeNull();
@@ -372,7 +372,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
 
     controller.connect();
     controller.connect();
-    controls.bankType.setValue(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    controls.bankType.setValue(CASES_APPLICANT_BANK_TYPES.NON_UK);
 
     expect(clearErrors).toHaveBeenCalledTimes(1);
     expect(clearErrors).toHaveBeenCalledWith(UK_FIELD_NAMES);
@@ -385,7 +385,7 @@ describe('createCasesCreateCasefileApplicantBankBranchController', () => {
     destroy$.complete();
     clearErrors.mockClear();
     bicValiditySpy.mockClear();
-    controls.bankType.setValue(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE);
+    controls.bankType.setValue(CASES_APPLICANT_BANK_TYPES.NONE);
     controls.nonUkBankIban.setValue('GB82WEST12345698765433');
 
     expect(clearErrors).not.toHaveBeenCalled();

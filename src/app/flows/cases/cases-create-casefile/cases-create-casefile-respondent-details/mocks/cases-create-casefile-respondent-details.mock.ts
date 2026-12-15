@@ -1,9 +1,9 @@
 import type { ICasesCreateCasefileRespondentDetails } from '../../interfaces/cases-create-casefile-respondent-details.interface';
-import type { ICasesCreateCasefileRespondentDetailsFormData } from '../interfaces/cases-create-casefile-respondent-details-form-data.interface';
+import type { ICasesRespondentDetailsFormData } from '../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form-data.interface';
 
 export const CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_MOCKS: {
   saved: ICasesCreateCasefileRespondentDetails;
-  validFormData: ICasesCreateCasefileRespondentDetailsFormData;
+  validFormData: ICasesRespondentDetailsFormData;
 } = {
   saved: {
     title: 'Mr',

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ICasesCreateCasefileRespondentDetails } from '../../interfaces/cases-create-casefile-respondent-details.interface';
-import type { ICasesCreateCasefileRespondentDetailsFormData } from '../interfaces/cases-create-casefile-respondent-details-form-data.interface';
+import type { ICasesRespondentDetailsFormData } from '../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form-data.interface';
 import { CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_MOCKS } from '../mocks/cases-create-casefile-respondent-details.mock';
 import { CasesCreateCasefileRespondentDetailsMapperService } from './cases-create-casefile-respondent-details-mapper.service';
 
@@ -66,7 +66,7 @@ const fullyPopulatedSaved: ICasesCreateCasefileRespondentDetails = {
   },
 };
 
-const fullyPopulatedFormData: ICasesCreateCasefileRespondentDetailsFormData = {
+const fullyPopulatedFormData: ICasesRespondentDetailsFormData = {
   create_casefile_respondent_details_title: 'Dr',
   create_casefile_respondent_details_first_names: 'Test',
   create_casefile_respondent_details_last_name: 'Respondent',

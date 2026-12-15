@@ -22,7 +22,7 @@ import {
   takeUntil,
   tap,
 } from 'rxjs';
-import type { ICasesCreateCasefileRespondentDetailsFormData } from '../../../cases-create-casefile/cases-create-casefile-respondent-details/interfaces/cases-create-casefile-respondent-details-form-data.interface';
+import type { ICasesRespondentDetailsFormData } from '../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form-data.interface';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { assertRespondentEditContext } from '../../../services/opal-maintenance-service/utils/opal-maintenance-respondent-edit-context';
 import {
@@ -198,7 +198,7 @@ export const RespondentAccountChangeStore = signalStore(
         if (store.phase() === 'editing' && !store.pending()) patchState(store, { dirty });
       },
 
-      save(form: ICasesCreateCasefileRespondentDetailsFormData) {
+      save(form: ICasesRespondentDetailsFormData) {
         return defer(() => {
           const entry = store.entry();
           if (!entry || store.pending() || store.phase() !== 'editing') return of(false);

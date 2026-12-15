@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  inject,
+  input,
+  signal,
+  computed,
+  DestroyRef,
+} from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AlphagovAccessibleAutocompleteComponent } from '@hmcts/opal-frontend-common/components/alphagov/alphagov-accessible-autocomplete';
 import type { IAlphagovAccessibleAutocompleteItem } from '@hmcts/opal-frontend-common/components/alphagov/alphagov-accessible-autocomplete/interfaces';
@@ -45,6 +58,10 @@ import type { ICasesCreateCasefileRespondentDetailsForm } from '../interfaces/ca
 import { casesCreateCasefileRespondentDetailsNationalInsuranceNumberValidator } from '../validators/cases-create-casefile-respondent-details-national-insurance-number.validator';
 import { casesCreateCasefileRespondentDetailsTrimRequiredValidator } from '../validators/cases-create-casefile-respondent-details-trim-required.validator';
 import { createCasesCreateCasefileCountrySelectionValidator } from '../../validators/cases-create-casefile-country-selection.validator';
+
+import type { CasesRespondentFormContext } from '../types/cases-respondent-form-context.type';
+import { casesRespondentAccountDateOfBirthValidator } from '../validators/cases-respondent-account-date-of-birth.validator';
+import type { ICasesRespondentFormAlias } from '../interfaces/cases-respondent-form-alias.interface';
 
 const THIRD_PARTY_CONTROL_NAMES = [
   'create_casefile_respondent_details_third_party_name_or_organisation',
@@ -117,6 +134,10 @@ export class CasesCreateCasefileRespondentDetailsFormComponent
   >
   implements OnInit
 {
+  private readonly destroyRef = inject(DestroyRef);
+  private initialAccountAge: number | null = null;
+  private readonly aliasIdentities = new WeakMap<FormGroup, ICasesRespondentFormAlias>();
+
   protected override readonly conditionalBranches = [
     {
       checkbox: 'create_casefile_respondent_details_send_correspondence_to_third_party',
@@ -156,6 +177,14 @@ export class CasesCreateCasefileRespondentDetailsFormComponent
   @Input({ required: true }) public initialFormData!: ICasesCreateCasefileRespondentDetailsFormData;
   @Input({ required: true }) public countryAutocompleteItems!: IAlphagovAccessibleAutocompleteItem[];
   @Input({ required: true }) public countrySelectOptions!: IGovUkSelectOptions[];
+  public readonly context = input<CasesRespondentFormContext>({ kind: 'creation' });
+  public readonly accountContext = computed(() => {
+    const context = this.context();
+    return context.kind === 'account' ? context : null;
+  });
+  public readonly pending = input(false);
+  public readonly accountAge = signal<number | null>(null);
+  public maximumDate!: string;
   public readonly fieldNames = CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_FIELD_NAMES;
   public readonly contactDetailsFieldNames: ICasesCreateCasefileContactFieldNames = {
     mainEmailAddress: CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_FIELD_NAMES.mainEmailAddress,
@@ -190,6 +219,16 @@ export class CasesCreateCasefileRespondentDetailsFormComponent
     return this.form.controls['create_casefile_respondent_details_date_of_birth'] as FormControl<string | null>;
   }
 
+  private updateAccountAge(): void {
+    const normalise = (value: string | null) => value?.split('/').map(Number).join('/');
+    const unchanged =
+      this.dateOfBirthControl.valid &&
+      !!this.dateOfBirthControl.value &&
+      normalise(this.dateOfBirthControl.value) ===
+        normalise(this.initialFormData.create_casefile_respondent_details_date_of_birth);
+    this.accountAge.set(unchanged ? this.initialAccountAge : null);
+  }
+
   private setupForm(): void {
     const emailValidators = [optionalMaxLengthValidator(76), patternValidator(EMAIL_ADDRESS_PATTERN, 'emailPattern')];
     const contactControls = createCasesCreateCasefileContactControls({
@@ -219,7 +258,7 @@ export class CasesCreateCasefileRespondentDetailsFormComponent
       create_casefile_respondent_details_aliases: new FormArray<FormGroup>([]),
       create_casefile_respondent_details_date_of_birth: new FormControl<string | null>(null, [
         optionalValidDateValidator(),
-        dateOfBirthValidator(),
+        this.context().kind === 'account' ? casesRespondentAccountDateOfBirthValidator : dateOfBirthValidator(),
       ]),
       create_casefile_respondent_details_national_insurance_number: new FormControl<string | null>(
         null,
@@ -357,15 +396,28 @@ export class CasesCreateCasefileRespondentDetailsFormComponent
     });
   }
 
+  protected override mapAliases(rows: readonly IRespondentAliasFormRow[]): ICasesRespondentFormAlias[] {
+    const aliases = super.mapAliases(rows);
+    if (this.context().kind === 'creation') return aliases;
+    const groups = this.form.get('create_casefile_respondent_details_aliases') as FormArray<FormGroup>;
+    return aliases.map((alias, index) => {
+      const original = this.aliasIdentities.get(groups.at(index));
+      return original?.aliasId === undefined
+        ? alias
+        : { ...alias, aliasId: original.aliasId, sequence: original.sequence };
+    });
+  }
+
   public override handleFormSubmit(event: SubmitEvent): void {
     event.preventDefault();
+    if (this.pending()) return;
     if (!this.form.valid) {
       super.handleFormSubmit(event);
       return;
     }
 
     this.handleErrorMessages();
-    this.formSubmitted = true;
+    this.formSubmitted = this.context().kind === 'creation';
     this.unsavedChanges.emit(this.hasUnsavedChanges());
 
     const rawValue = this.form.getRawValue() as IRespondentDetailsRawFormData;
@@ -399,6 +451,20 @@ export class CasesCreateCasefileRespondentDetailsFormComponent
     this.initialisePartyAliasConditionalBehaviour();
     this.applyInitialConditionalBranches();
     this.yesterday = this.dateService.getPreviousDate({ days: 1 });
+    this.maximumDate = this.yesterday;
+    const context = this.context();
+    if (context.kind === 'account') {
+      this.initialAccountAge = context.age;
+      this.maximumDate = this.dateService.getPreviousDate({ days: 0 });
+      const aliases = this.form.get('create_casefile_respondent_details_aliases') as FormArray<FormGroup>;
+      aliases.controls.forEach((group, index) =>
+        this.aliasIdentities.set(group, this.initialFormData.create_casefile_respondent_details_aliases[index]),
+      );
+      this.updateAccountAge();
+      this.dateOfBirthControl.valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.updateAccountAge());
+    }
     super.ngOnInit();
   }
 }

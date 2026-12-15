@@ -1,4 +1,7 @@
-<h2 class="govuk-heading-m">Restricted information</h2>
+<h2 class="govuk-heading-m">{{ headingText() }}</h2>
+@if (hintText()) {
+  <p class="govuk-hint">{{ hintText() }}</p>
+}
 <opal-lib-govuk-checkboxes [fieldSetId]="checkboxFieldsetId" legendText="">
   <div
     opal-lib-govuk-checkboxes-item

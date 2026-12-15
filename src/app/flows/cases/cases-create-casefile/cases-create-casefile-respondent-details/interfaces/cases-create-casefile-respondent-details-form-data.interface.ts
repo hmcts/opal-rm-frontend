@@ -1,11 +1,11 @@
-import type { ICasesCreateCasefilePartyAlias } from '../../interfaces/cases-create-casefile-party-alias.interface';
+import type { ICasesRespondentFormAlias } from './cases-respondent-form-alias.interface';
 
 export interface ICasesCreateCasefileRespondentDetailsFormData {
   create_casefile_respondent_details_title: string | null;
   create_casefile_respondent_details_first_names: string | null;
   create_casefile_respondent_details_last_name: string | null;
   create_casefile_respondent_details_add_aliases: boolean;
-  create_casefile_respondent_details_aliases: ICasesCreateCasefilePartyAlias[];
+  create_casefile_respondent_details_aliases: ICasesRespondentFormAlias[];
   create_casefile_respondent_details_date_of_birth: string | null;
   create_casefile_respondent_details_national_insurance_number: string | null;
   create_casefile_respondent_details_other_personal_information: string | null;

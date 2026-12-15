@@ -1,3 +1,4 @@
+import { MojDatePickerComponent } from '@hmcts/opal-frontend-common/components/moj/moj-date-picker';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -82,6 +83,47 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it.each(['creation', 'account'] as const)('keeps the agreed presentation isolated to %s mode', (mode) => {
+    const account = mode === 'account';
+    if (account) fixture.componentRef.setInput('context', { kind: 'account', caption: 'SYNTHETIC ACCOUNT', age: 43 });
+    component.initialFormData = {
+      ...emptyFormData,
+      create_casefile_respondent_details_send_correspondence_to_third_party: true,
+      create_casefile_respondent_details_add_employer_details: true,
+      create_casefile_respondent_details_restricted_information: true,
+    };
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    const field = (name: string) => 'create_casefile_respondent_details_' + name;
+    expect(page.querySelector('#' + field('other_personal_information') + '-hint')?.textContent?.trim()).toBe(
+      account
+        ? 'For example, a passport number, social security number, or military service number'
+        : 'For example, passport number or military personnel details',
+    );
+    expect(page.querySelector('label[for="' + field('third_party_reference') + '"]')?.textContent?.trim()).toBe(
+      account ? 'Reference (if applicable)' : 'Reference',
+    );
+    expect(page.textContent?.includes('You can add a different address for correspondence')).toBe(account);
+    expect(page.querySelector('h3')?.textContent?.trim()).toBe(account ? 'Employer address' : undefined);
+    expect(page.querySelector('#' + field('third_party_country_id'))?.classList.contains('govuk-!-width-full')).toBe(
+      account,
+    );
+    for (const name of ['employer_name', 'employee_reference', 'employer_email_address', 'employer_telephone_number']) {
+      expect(page.querySelector('label[for="' + field(name) + '"]')?.classList.contains('govuk-label--s')).toBe(
+        account,
+      );
+    }
+    expect(page.querySelector('#' + field('restrictions') + ' h2')?.textContent?.trim()).toBe(
+      account ? 'Restrict personal information' : 'Restricted information',
+    );
+    expect(
+      page.textContent?.includes(
+        'A flag will be added to the account to remind HMCTS staff not to share the respondent’s details with third parties',
+      ),
+    ).toBe(account);
   });
 
   it.each([
@@ -855,5 +897,127 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
       .map(({ componentInstance }) => componentInstance as AlphagovAccessibleAutocompleteComponent)
       .find(({ inputId }) => inputId === 'create_casefile_respondent_details_employer_country_id');
     expect(country?.labelClasses).toBeUndefined();
+  });
+  it('keeps account-only alias metadata out of creation submissions', () => {
+    component.initialFormData = {
+      ...CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_MOCKS.validFormData,
+      create_casefile_respondent_details_add_aliases: true,
+      create_casefile_respondent_details_aliases: [
+        { firstNames: 'Alias', lastName: 'EXAMPLE', aliasId: 99, sequence: 4 },
+      ],
+    };
+    const submitted = vi.fn();
+    component['formSubmit'].subscribe(submitted);
+    fixture.detectChanges();
+    component.handleFormSubmit(new SubmitEvent('submit'));
+    expect(submitted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        formData: expect.objectContaining({
+          create_casefile_respondent_details_aliases: [{ firstNames: 'Alias', lastName: 'EXAMPLE' }],
+        }),
+      }),
+    );
+  });
+
+  it.each(['creation', 'account'])('keeps the %s calendar limit and text DOB rule aligned on leap day', (kind) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2024, 1, 29, 12));
+    try {
+      fixture.componentRef.setInput(
+        'context',
+        kind === 'account' ? { kind, caption: 'Synthetic account', age: null } : { kind },
+      );
+      fixture.detectChanges();
+      const picker = fixture.debugElement.query(By.directive(MojDatePickerComponent))
+        .componentInstance as MojDatePickerComponent;
+      expect(picker.maxDate).toBe(kind === 'account' ? '29/02/2024' : '28/02/2024');
+      component.dateOfBirthControl.setValue('29/02/2024');
+      expect(component.dateOfBirthControl.valid).toBe(kind === 'account');
+      component.dateOfBirthControl.setValue('01/03/2024');
+      expect(component.dateOfBirthControl.valid).toBe(false);
+      component.dateOfBirthControl.setValue('29/02/2023');
+      expect(component.dateOfBirthControl.valid).toBe(false);
+      component.dateOfBirthControl.setValue('28/02/2024');
+      expect(component.dateOfBirthControl.valid).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe('account amendment context', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('context', { kind: 'account', caption: 'RM-TEST – Synthetic EXAMPLE', age: 43 });
+      component.initialFormData = {
+        ...CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_MOCKS.validFormData,
+        create_casefile_respondent_details_date_of_birth: '08/06/1982',
+        create_casefile_respondent_details_add_aliases: true,
+        create_casefile_respondent_details_aliases: [
+          { firstNames: 'Alias', lastName: 'EXAMPLE', aliasId: 12, sequence: 3 },
+        ],
+      };
+      fixture.detectChanges();
+    });
+
+    it('keeps existing IDs, uses account labels and never mounts the age calculator', () => {
+      expect(fixture.nativeElement.querySelector('.govuk-caption-l').textContent).toContain('RM-TEST');
+      expect(fixture.nativeElement.querySelector('#returnToCaseDetails').textContent).toContain('Save changes');
+      expect(fixture.nativeElement.querySelector('#create_casefile_respondent_details_first_names')).not.toBeNull();
+      expect(fixture.debugElement.query(By.directive(CasesCreateCasefileDateOfBirthAgeComponent))).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('UK National Insurance number');
+      expect(component.accountAge()).toBe(43);
+    });
+
+    it('hides supplied age after a date edit, clear or invalid input, restoring it on revert', () => {
+      for (const value of ['09/06/1982', '', 'invalid']) {
+        component.dateOfBirthControl.setValue(value);
+        expect(component.accountAge()).toBeNull();
+      }
+      component.dateOfBirthControl.setValue('08/06/1982');
+      expect(component.accountAge()).toBe(43);
+    });
+
+    it('preserves alias identity through submit and never assigns it to a recreated row', () => {
+      const submitted = vi.fn();
+      component['formSubmit'].subscribe(submitted);
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submitted).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          formData: expect.objectContaining({
+            create_casefile_respondent_details_aliases: [
+              { firstNames: 'Alias', lastName: 'EXAMPLE', aliasId: 12, sequence: 3 },
+            ],
+          }),
+        }),
+      );
+      component.form.get('create_casefile_respondent_details_add_aliases')!.setValue(false);
+      component.form.get('create_casefile_respondent_details_add_aliases')!.setValue(true);
+      const group = component.form.get('create_casefile_respondent_details_aliases.0')!;
+      group.patchValue({
+        create_casefile_respondent_details_alias_first_names_0: 'New',
+        create_casefile_respondent_details_alias_last_name_0: 'ROW',
+      });
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submitted).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          formData: expect.objectContaining({
+            create_casefile_respondent_details_aliases: [{ firstNames: 'New', lastName: 'ROW' }],
+          }),
+        }),
+      );
+    });
+
+    it('prevents a second submission while saving and keeps the form dirty until persistence', () => {
+      const submitted = vi.fn();
+      component['formSubmit'].subscribe(submitted);
+      component.form.markAsDirty();
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submitted).toHaveBeenCalledTimes(1);
+      expect(component['formSubmitted']).toBe(false);
+      fixture.componentRef.setInput('pending', true);
+      fixture.detectChanges();
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submitted).toHaveBeenCalledTimes(1);
+      expect(fixture.nativeElement.querySelector('#returnToCaseDetails').disabled).toBe(true);
+    });
   });
 });

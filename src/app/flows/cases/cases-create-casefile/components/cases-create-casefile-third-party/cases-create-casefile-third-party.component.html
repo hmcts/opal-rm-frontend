@@ -1,4 +1,7 @@
 <h2 class="govuk-heading-m">Third party details</h2>
+@if (hintText()) {
+  <p class="govuk-hint">{{ hintText() }}</p>
+}
 <opal-lib-govuk-checkboxes [fieldSetId]="checkboxFieldsetId" legendText="">
   <div
     opal-lib-govuk-checkboxes-item
@@ -26,7 +29,7 @@
       [errors]="formControlErrorMessages[fieldNames.relationship]"
     />
     <opal-lib-govuk-text-input
-      labelText="Reference"
+      [labelText]="referenceLabel()"
       [inputId]="fieldNames.reference"
       [inputName]="fieldNames.reference"
       [opalLibCapitaliseAllCharacters]="form.controls[fieldNames.reference]"
@@ -41,6 +44,7 @@
     />
     <opal-lib-govuk-select
       labelText="Country"
+      [selectClasses]="countrySelectClasses()"
       [selectId]="fieldNames.countryId"
       [selectName]="fieldNames.countryId"
       [options]="countrySelectOptions"

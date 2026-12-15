@@ -1,4 +1,7 @@
-<h1 class="govuk-heading-l">Respondent details</h1>
+@if (accountContext(); as account) {
+  <span class="govuk-caption-l">{{ account.caption }}</span>
+}
+<h1 id="create_casefile_respondent_details_party_details" tabindex="-1" class="govuk-heading-l">Respondent details</h1>
 
 <opal-lib-govuk-error-summary [errors]="formErrorSummaryMessage" (errorClick)="scrollTo($event)" />
 
@@ -128,13 +131,17 @@
     inputClasses="govuk-input--width-10"
     hintText="For example, 31/01/1980"
     [control]="form.get('create_casefile_respondent_details_date_of_birth')!"
-    [maxDate]="yesterday"
+    [maxDate]="maximumDate"
     [errors]="formControlErrorMessages['create_casefile_respondent_details_date_of_birth']"
     (dateChange)="setInputValue($event, 'create_casefile_respondent_details_date_of_birth')"
   />
-  <app-cases-create-casefile-date-of-birth-age [control]="dateOfBirthControl" />
+  @if (context().kind === 'creation') {
+    <app-cases-create-casefile-date-of-birth-age [control]="dateOfBirthControl" />
+  } @else if (accountAge() !== null) {
+    <p class="govuk-body" aria-live="polite">Age: {{ accountAge() }}</p>
+  }
   <opal-lib-govuk-text-input
-    labelText="National Insurance number"
+    [labelText]="context().kind === 'account' ? 'UK National Insurance number' : 'National Insurance number'"
     labelClasses="govuk-label--s"
     inputId="create_casefile_respondent_details_national_insurance_number"
     inputName="create_casefile_respondent_details_national_insurance_number"
@@ -149,7 +156,11 @@
     labelClasses="govuk-label--s"
     inputId="create_casefile_respondent_details_other_personal_information"
     inputName="create_casefile_respondent_details_other_personal_information"
-    hintText="For example, passport number or military personnel details"
+    [hintText]="
+      accountContext()
+        ? 'For example, a passport number, social security number, or military service number'
+        : 'For example, passport number or military personnel details'
+    "
     [rows]="5"
     [characterCountEnabled]="true"
     [maxCharacterLimit]="200"
@@ -159,6 +170,7 @@
 
   <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible" />
   <app-cases-create-casefile-contact-details
+    id="create_casefile_respondent_details_contact_details"
     [form]="form"
     [formControlErrorMessages]="formControlErrorMessages"
     [fieldNames]="contactDetailsFieldNames"
@@ -175,6 +187,7 @@
 
   <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible" />
   <app-cases-create-casefile-third-party
+    id="create_casefile_respondent_details_third_party_details"
     [form]="form"
     [formControlErrorMessages]="formControlErrorMessages"
     [fieldNames]="thirdPartyFieldNames"
@@ -183,10 +196,15 @@
     conditionalId="respondentThirdPartyConditional"
     roleLabel="respondent"
     [countrySelectOptions]="countrySelectOptions"
+    [hintText]="accountContext() ? 'You can add a different address for correspondence' : ''"
+    [referenceLabel]="accountContext() ? 'Reference (if applicable)' : 'Reference'"
+    [countrySelectClasses]="accountContext() ? 'govuk-!-width-full' : ''"
   />
 
   <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible" />
-  <h2 class="govuk-heading-m">Employer details</h2>
+  <h2 id="create_casefile_respondent_details_employment_details" tabindex="-1" class="govuk-heading-m">
+    Employer details
+  </h2>
   <opal-lib-govuk-checkboxes
     fieldSetId="create_casefile_respondent_details_add_employer_details_fieldset"
     legendText=""
@@ -204,6 +222,7 @@
     <div opal-lib-govuk-checkboxes-conditional conditionalId="respondentEmployerConditional">
       <opal-lib-govuk-text-input
         labelText="Employer name"
+        [labelClasses]="accountContext() ? 'govuk-label--s' : ''"
         inputId="create_casefile_respondent_details_employer_name"
         inputName="create_casefile_respondent_details_employer_name"
         [control]="form.get('create_casefile_respondent_details_employer_name')"
@@ -211,6 +230,7 @@
       />
       <opal-lib-govuk-text-input
         labelText="Employee reference"
+        [labelClasses]="accountContext() ? 'govuk-label--s' : ''"
         inputId="create_casefile_respondent_details_employee_reference"
         inputName="create_casefile_respondent_details_employee_reference"
         [control]="form.get('create_casefile_respondent_details_employee_reference')"
@@ -219,6 +239,7 @@
       />
       <opal-lib-govuk-text-input
         labelText="Employer email address"
+        [labelClasses]="accountContext() ? 'govuk-label--s' : ''"
         inputId="create_casefile_respondent_details_employer_email_address"
         inputName="create_casefile_respondent_details_employer_email_address"
         [control]="form.get('create_casefile_respondent_details_employer_email_address')"
@@ -226,12 +247,16 @@
       />
       <opal-lib-govuk-text-input
         labelText="Employer telephone number"
+        [labelClasses]="accountContext() ? 'govuk-label--s' : ''"
         inputId="create_casefile_respondent_details_employer_telephone_number"
         inputName="create_casefile_respondent_details_employer_telephone_number"
         hintText="For international numbers include the country code"
         [control]="form.get('create_casefile_respondent_details_employer_telephone_number')"
         [errors]="formControlErrorMessages['create_casefile_respondent_details_employer_telephone_number']"
       />
+      @if (accountContext()) {
+        <h3 class="govuk-heading-m">Employer address</h3>
+      }
       <opal-lib-govuk-text-input
         labelText="Address line 1"
         inputId="create_casefile_respondent_details_employer_address_line_1"
@@ -295,18 +320,35 @@
 
   <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible" />
   <app-cases-create-casefile-restricted-information
+    id="create_casefile_respondent_details_restrictions"
+    [headingText]="accountContext() ? 'Restrict personal information' : 'Restricted information'"
+    [hintText]="
+      accountContext()
+        ? 'A flag will be added to the account to remind HMCTS staff not to share the respondent’s details with third parties'
+        : ''
+    "
     [form]="form"
     [formControlErrorMessages]="formControlErrorMessages"
     checkboxFieldName="create_casefile_respondent_details_restricted_information"
     reasonFieldName="create_casefile_respondent_details_restricted_information_reason"
     checkboxFieldsetId="create_casefile_respondent_details_restricted_information_fieldset"
     conditionalId="respondentRestrictedInformationConditional"
-    checkboxLabel="Restrict the respondent’s personal information"
+    [checkboxLabel]="
+      context().kind === 'account'
+        ? 'Respondent’s personal information should not be shared'
+        : 'Restrict the respondent’s personal information'
+    "
   />
 
   <div class="govuk-button-group">
-    <button class="govuk-button govuk-!-margin-right-4" id="returnToCaseDetails" type="submit">
-      Return to case details
+    <button
+      class="govuk-button govuk-!-margin-right-4"
+      id="returnToCaseDetails"
+      type="submit"
+      [disabled]="pending()"
+      [attr.aria-busy]="pending()"
+    >
+      {{ context().kind === 'account' ? 'Save changes' : 'Return to case details' }}
     </button>
     <span id="cancelRespondentDetails">
       <opal-lib-govuk-cancel-link (linkClickEvent)="cancel.emit()" />

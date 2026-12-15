@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, input } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { AbstractNestedFormBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-nested-form-base';
 import type { IAbstractFormControlErrorMessage } from '@hmcts/opal-frontend-common/components/abstract/interfaces';
@@ -36,6 +36,9 @@ export class CasesCreateCasefileThirdPartyComponent extends AbstractNestedFormBa
   @Input({ required: true }) public checkboxFieldsetId!: string;
   @Input({ required: true }) public conditionalId!: string;
   @Input({ required: true }) public countrySelectOptions!: IGovUkSelectOptions[];
+  public readonly hintText = input('');
+  public readonly referenceLabel = input('Reference');
+  public readonly countrySelectClasses = input('');
   public relationshipLabel!: string;
 
   @Input({ required: true }) public set roleLabel(roleLabel: 'applicant' | 'respondent') {

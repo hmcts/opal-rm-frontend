@@ -174,7 +174,11 @@ export class CasePartiesActions {
   public openApplicant(path: CasePartyPath): void {
     cy.get(S.caseDetails.applicantLink).click();
     const child = path === 'Individual' ? PATHS.children.applicantIndividual : PATHS.children.applicantOrganisation;
-    cy.location('pathname').should('eq', '/' + PATHS.root + '/' + child);
+    // Angular commits the new URL after loading the applicant page and resolving its route guards.
+    cy.location('pathname', { timeout: Cypress.config('pageLoadTimeout') }).should(
+      'eq',
+      '/' + PATHS.root + '/' + child,
+    );
   }
 
   /** Scans expanded respondent sections and restores the valid mandatory baseline. */

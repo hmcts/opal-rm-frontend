@@ -6,7 +6,7 @@
   />
   @if (state.loading()) {
     <h1 class="govuk-heading-l">Respondent details</h1>
-    <p class="govuk-body" role="status">Loading Respondent details</p>
+    <output class="govuk-body govuk-!-display-block">Loading Respondent details</output>
   } @else if (state.phase() === 'saved') {
     <h1 class="govuk-heading-l">Respondent details</h1>
     <app-account-details-freshness
@@ -18,6 +18,9 @@
     />
     <a class="govuk-link" [href]="returnPath" (click)="returnToAccount($event)">Return to Respondent details</a>
   } @else {
+    @if (state.pending()) {
+      <output class="govuk-body govuk-!-display-block">Saving Respondent details</output>
+    }
     @for (entry of entries(); track entry.key) {
       <app-cases-create-casefile-respondent-details-form
         [initialFormData]="entry.form"

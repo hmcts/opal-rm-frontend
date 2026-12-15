@@ -5,7 +5,7 @@
 
 <opal-lib-govuk-error-summary [errors]="formErrorSummaryMessage" (errorClick)="scrollTo($event)" />
 
-<form (submit)="handleFormSubmit($event)" [formGroup]="form">
+<form (submit)="handleFormSubmit($event)" [formGroup]="form" [attr.inert]="pending() ? '' : null">
   <opal-lib-govuk-text-input
     labelText="Title"
     labelClasses="govuk-label--s"

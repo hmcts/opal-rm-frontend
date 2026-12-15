@@ -97,6 +97,7 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
     fixture.detectChanges();
 
     const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('form')?.hasAttribute('inert')).toBe(false);
     const field = (name: string) => 'create_casefile_respondent_details_' + name;
     expect(page.querySelector('#' + field('other_personal_information') + '-hint')?.textContent?.trim()).toBe(
       account
@@ -1015,9 +1016,15 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
       expect(component['formSubmitted']).toBe(false);
       fixture.componentRef.setInput('pending', true);
       fixture.detectChanges();
+      const values = component.form.getRawValue();
+      expect(fixture.nativeElement.querySelector('form').hasAttribute('inert')).toBe(true);
       component.handleFormSubmit(new SubmitEvent('submit'));
       expect(submitted).toHaveBeenCalledTimes(1);
       expect(fixture.nativeElement.querySelector('#returnToCaseDetails').disabled).toBe(true);
+      fixture.componentRef.setInput('pending', false);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('form').hasAttribute('inert')).toBe(false);
+      expect(component.form.getRawValue()).toEqual(values);
     });
   });
 });

@@ -145,6 +145,55 @@ describe('PO-11763 Change Respondent details', () => {
     cy.get('@accountSummary.all').should('have.length', 2);
   });
 
+  it('AC4. prevents later edits while a delayed Save completes', { tags }, () => {
+    let release: (() => void) | undefined;
+    let saved = false;
+    const changed = { ...party, name: { ...party.name, forenames: 'Submitted' } };
+    interceptAccountRead('header-summary', (request) =>
+      request.reply({
+        body: saved ? { ...header, name: changed.name } : header,
+        headers: { ETag: saved ? '"saved"' : '"original"' },
+      }),
+    );
+    cy.intercept('GET', partyUrl, (request) =>
+      request.reply({ body: saved ? changed : party, headers: { ETag: saved ? '"saved"' : '"original"' } }),
+    );
+    cy.intercept('PUT', partyUrl, (request) => {
+      expect(request.body.name.forenames).to.equal('Submitted');
+      expect(request.body.mainEmail).to.equal(party.mainEmail);
+      return new Cypress.Promise<void>((resolve) => {
+        release = () => {
+          saved = true;
+          request.reply({ body: changed, headers: { ETag: '"saved"' } });
+          resolve();
+        };
+      });
+    }).as('replace');
+    open();
+    cy.get(field('first_names')).clear().type('Submitted');
+    cy.get('#returnToCaseDetails').click();
+    cy.contains('output', 'Saving Respondent details').should('be.visible');
+    cy.get('form').should('have.attr', 'inert');
+    cy.get(field('main_email_address')).then(($input) => {
+      $input[0].focus();
+      cy.document().should((document) => expect(document.activeElement).not.to.equal($input[0]));
+    });
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.document().should((document) => {
+      expect(document.querySelector('form')!.contains(document.activeElement)).to.equal(false);
+    });
+    cy.get(field('main_email_address')).should('have.value', party.mainEmail);
+    cy.then(() => {
+      expect(release, 'the delayed save request').to.be.a('function');
+      release!();
+    });
+    cy.wait('@replace');
+    cy.get('@respondentRouter')
+      .its('url')
+      .should('eq', detailsPath + '#respondent');
+    cy.get('app-cases-account-respondent-tab').should('contain.text', 'Submitted').and('contain.text', party.mainEmail);
+  });
+
   for (const status of [409, 503]) {
     it(`AC4. retains edits after retryable ${status} and only saves again deliberately`, { tags }, () => {
       let attempts = 0;
@@ -163,6 +212,7 @@ describe('PO-11763 Change Respondent details', () => {
       cy.get('#respondent-change-error').should('contain.text', 'SYNTHETIC-SAVE');
       cy.get(field('first_names')).should('have.value', 'Retained');
       cy.get('#returnToCaseDetails').should('not.be.disabled');
+      cy.get('form').should('not.have.attr', 'inert');
       cy.get('@replace.all').should('have.length', 1);
       cy.get('@respondentRouter')
         .its('url')

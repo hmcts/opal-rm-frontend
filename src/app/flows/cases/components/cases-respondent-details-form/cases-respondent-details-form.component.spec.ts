@@ -814,7 +814,7 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
     const employerCheckbox = component.form.controls['create_casefile_respondent_details_add_employer_details'];
     const employerName = component.form.controls['create_casefile_respondent_details_employer_name'];
 
-    component.ngOnDestroy();
+    fixture.destroy();
     employerCheckbox.setValue(true);
 
     expect(employerName.disabled).toBe(true);

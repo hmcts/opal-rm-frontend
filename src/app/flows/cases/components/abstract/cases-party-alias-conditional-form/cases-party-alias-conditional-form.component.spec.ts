@@ -376,7 +376,7 @@ describe('CasesCreateCasefilePartyAliasConditionalFormComponent', () => {
       { fieldId: 'create_casefile_applicant_individual_alias_first_names_0', message: 'Keep after destroy' },
     ];
 
-    applicant.ngOnDestroy();
+    applicantFixture.destroy();
     applicant.form.controls['create_casefile_applicant_individual_send_correspondence_to_third_party'].setValue(true);
     applicant.form.controls['create_casefile_applicant_individual_add_aliases'].setValue(false);
 

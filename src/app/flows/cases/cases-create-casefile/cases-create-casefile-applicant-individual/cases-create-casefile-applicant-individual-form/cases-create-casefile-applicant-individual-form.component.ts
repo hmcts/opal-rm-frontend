@@ -23,7 +23,7 @@ import { CasesPartyAliasConditionalFormComponent } from '../../../components/abs
 import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
 import type { ICasesAddressFieldNames } from '../../../components/cases-address/interfaces/cases-address-field-names.interface';
 import { CasesCreateCasefileBankDetailsComponent } from '../../components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component';
-import type { ICasesCreateCasefileBankDetailsFieldNames } from '../../components/cases-create-casefile-bank-details/interfaces/cases-create-casefile-bank-details-field-names.interface';
+import { mapCasesCreateCasefileApplicantBankFieldNames } from '../../utils/cases-create-casefile-applicant-bank-field-names';
 import { CasesContactDetailsComponent } from '../../../components/cases-contact-details/cases-contact-details.component';
 import type { ICasesContactFieldNames } from '../../../components/cases-contact-details/interfaces/cases-contact-field-names.interface';
 import { CasesDateOfBirthAgeComponent } from '../../../components/cases-date-of-birth-age/cases-date-of-birth-age.component';
@@ -176,6 +176,7 @@ export class CasesCreateCasefileApplicantIndividualFormComponent
     CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_ERRORS;
   protected readonly dateService = inject(DateService);
   @Output() protected override formSubmit = new EventEmitter<ICasesCreateCasefileApplicantIndividualForm>();
+  @Output() protected override unsavedChanges = new EventEmitter<boolean>();
   // eslint-disable-next-line @angular-eslint/no-output-native
   @Output() public readonly cancel = new EventEmitter<void>();
 
@@ -211,20 +212,7 @@ export class CasesCreateCasefileApplicantIndividualFormComponent
     postalOrZipCode: FIELD_NAMES.thirdPartyPostalOrZipCode,
     countryId: FIELD_NAMES.thirdPartyCountryId,
   };
-  public readonly bankFieldNames: ICasesCreateCasefileBankDetailsFieldNames = {
-    bankType: FIELD_NAMES.bankType,
-    ukNameOnAccount: FIELD_NAMES.ukBankNameOnAccount,
-    ukSortCode: FIELD_NAMES.ukBankSortCode,
-    ukAccountNumber: FIELD_NAMES.ukBankAccountNumber,
-    ukPaymentReference: FIELD_NAMES.ukBankPaymentReference,
-    nonUkNameOnAccount: FIELD_NAMES.nonUkBankNameOnAccount,
-    nonUkAccountNumber: FIELD_NAMES.nonUkBankAccountNumber,
-    nonUkPaymentReference: FIELD_NAMES.nonUkBankPaymentReference,
-    nonUkBicSwiftCode: FIELD_NAMES.nonUkBankBicSwiftCode,
-    nonUkIban: FIELD_NAMES.nonUkBankIban,
-    nonUkBankName: FIELD_NAMES.nonUkBankName,
-    nonUkBranchSortCode: FIELD_NAMES.nonUkBankBranchSortCode,
-  };
+  public readonly bankFieldNames = mapCasesCreateCasefileApplicantBankFieldNames(FIELD_NAMES);
   public readonly bankOptions = CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS;
   public readonly bankTypes = CASES_APPLICANT_BANK_TYPES;
   public readonly ukBankConditionalId = 'applicantUkBankConditional';

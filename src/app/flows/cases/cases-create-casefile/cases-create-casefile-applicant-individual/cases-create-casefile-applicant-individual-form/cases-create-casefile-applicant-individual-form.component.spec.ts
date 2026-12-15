@@ -968,7 +968,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
     expect(updateSpy).toHaveBeenCalled();
     updateSpy.mockClear();
 
-    component.ngOnDestroy();
+    fixture.destroy();
     iban.setValue('GB82WEST12345698765433');
 
     expect(updateSpy).not.toHaveBeenCalled();

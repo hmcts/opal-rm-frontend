@@ -13,7 +13,7 @@ import { Subject } from 'rxjs';
 import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
 import type { ICasesAddressFieldNames } from '../../../components/cases-address/interfaces/cases-address-field-names.interface';
 import { CasesCreateCasefileBankDetailsComponent } from '../../components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component';
-import type { ICasesCreateCasefileBankDetailsFieldNames } from '../../components/cases-create-casefile-bank-details/interfaces/cases-create-casefile-bank-details-field-names.interface';
+import { mapCasesCreateCasefileApplicantBankFieldNames } from '../../utils/cases-create-casefile-applicant-bank-field-names';
 import { CasesContactDetailsComponent } from '../../../components/cases-contact-details/cases-contact-details.component';
 import type { ICasesContactFieldNames } from '../../../components/cases-contact-details/interfaces/cases-contact-field-names.interface';
 import { CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS } from '../../constants/cases-create-casefile-applicant-bank-options.constant';
@@ -112,20 +112,7 @@ export class CasesCreateCasefileApplicantOrganisationFormComponent
     postalOrZipCode: FIELD_NAMES.postalOrZipCode,
     countryId: FIELD_NAMES.countryId,
   };
-  public readonly bankFieldNames: ICasesCreateCasefileBankDetailsFieldNames = {
-    bankType: FIELD_NAMES.bankType,
-    ukNameOnAccount: FIELD_NAMES.ukBankNameOnAccount,
-    ukSortCode: FIELD_NAMES.ukBankSortCode,
-    ukAccountNumber: FIELD_NAMES.ukBankAccountNumber,
-    ukPaymentReference: FIELD_NAMES.ukBankPaymentReference,
-    nonUkNameOnAccount: FIELD_NAMES.nonUkBankNameOnAccount,
-    nonUkAccountNumber: FIELD_NAMES.nonUkBankAccountNumber,
-    nonUkPaymentReference: FIELD_NAMES.nonUkBankPaymentReference,
-    nonUkBicSwiftCode: FIELD_NAMES.nonUkBankBicSwiftCode,
-    nonUkIban: FIELD_NAMES.nonUkBankIban,
-    nonUkBankName: FIELD_NAMES.nonUkBankName,
-    nonUkBranchSortCode: FIELD_NAMES.nonUkBankBranchSortCode,
-  };
+  public readonly bankFieldNames = mapCasesCreateCasefileApplicantBankFieldNames(FIELD_NAMES);
   public readonly bankOptions = CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS;
   public readonly bankTypes = CASES_APPLICANT_BANK_TYPES;
   public readonly ukBankConditionalId = 'applicantUkBankConditional';

@@ -1,4 +1,4 @@
-import { Component, type OnDestroy } from '@angular/core';
+import { DestroyRef, inject } from '@angular/core';
 import type { ValidatorFn } from '@angular/forms';
 import { AbstractFormAliasBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-form-alias-base';
 import { Subject, takeUntil, type Observable } from 'rxjs';
@@ -12,18 +12,22 @@ export interface ICasesConditionalBranch<TControlName extends string> {
   controls: readonly TControlName[];
 }
 
-@Component({ template: '' })
 export abstract class CasesPartyAliasConditionalFormComponent<
   TControlName extends string,
   TAliasRow extends Record<string, string | null>,
->
-  extends AbstractFormAliasBaseComponent
-  implements OnDestroy
-{
+> extends AbstractFormAliasBaseComponent {
   private readonly partyAliasConditionalDestroyed = new Subject<void>();
 
   protected abstract readonly conditionalBranches: readonly ICasesConditionalBranch<TControlName>[];
   protected abstract readonly requiredTextValidator: ValidatorFn;
+
+  public constructor() {
+    super();
+    inject(DestroyRef).onDestroy(() => {
+      this.partyAliasConditionalDestroyed.next();
+      this.partyAliasConditionalDestroyed.complete();
+    });
+  }
 
   protected get partyAliasConditionalDestroyed$(): Observable<void> {
     return this.partyAliasConditionalDestroyed;
@@ -130,11 +134,5 @@ export abstract class CasesPartyAliasConditionalFormComponent<
     if (shouldFocusRemainingAlias) {
       this.focusFirstAliasField();
     }
-  }
-
-  public override ngOnDestroy(): void {
-    this.partyAliasConditionalDestroyed.next();
-    this.partyAliasConditionalDestroyed.complete();
-    super.ngOnDestroy();
   }
 }

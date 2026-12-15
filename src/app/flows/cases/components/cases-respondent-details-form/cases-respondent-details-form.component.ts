@@ -164,6 +164,7 @@ export class CasesRespondentDetailsFormComponent
   protected override fieldErrors: ICasesRespondentDetailsFieldErrors = CASES_RESPONDENT_DETAILS_FIELD_ERRORS;
   protected readonly dateService = inject(DateService);
   @Output() protected override formSubmit = new EventEmitter<ICasesRespondentDetailsForm>();
+  @Output() protected override unsavedChanges = new EventEmitter<boolean>();
   // eslint-disable-next-line @angular-eslint/no-output-native
   @Output() public readonly cancel = new EventEmitter<void>();
 

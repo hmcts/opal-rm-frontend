@@ -57,6 +57,8 @@ describe('page routes', () => {
       'details',
       'respondent/change',
       'respondent/change/permission-denied',
+      'authority/change',
+      'authority/change/permission-denied',
       'note/add',
       'case-type/change',
       'comment/change',

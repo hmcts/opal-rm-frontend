@@ -1,3 +1,5 @@
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -15,7 +17,7 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { filter, firstValueFrom, of, Subject } from 'rxjs';
+import { defer, filter, firstValueFrom, throwError, of, Subject } from 'rxjs';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from '../../../cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { CASES_DRAFT_ROUTING_PATHS } from '../../../cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import {
@@ -45,6 +47,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     loadError = async () => PermissionDeniedPage,
     from?: string,
     destinationGuard = () => of(true),
+    fragment = '',
   ) {
     TestBed.configureTestingModule({
       providers: [
@@ -78,7 +81,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     if (from) await harness.navigateByUrl(from);
     const router = TestBed.inject(Router);
     const resolving = firstValueFrom(router.events.pipe(filter((event) => event instanceof ResolveStart)));
-    const navigation = router.navigateByUrl(details);
+    const navigation = router.navigateByUrl(details + fragment);
     await resolving;
     return { harness, global, router, navigation, http: TestBed.inject(HttpTestingController) };
   }
@@ -303,6 +306,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     http.expectNone((request) => request.url.startsWith(reads));
 
     await router.navigateByUrl(details + '#authority');
+    http.expectOne(reads + '/authority').flush(authorityMocks.populated);
     await router.navigateByUrl(details);
     TestBed.tick();
     http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK);
@@ -457,6 +461,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     expect(page.querySelector('#respondent-account-read-error-party')?.textContent).toContain('There was a problem');
     expect(page.querySelector('button')).toBeNull();
     await harness.navigateByUrl(details + '#authority');
+    http.expectOne(reads + '/authority').flush(authorityMocks.populated);
     await harness.navigateByUrl(details + '#respondent');
     http.expectOne(partyUrl).flush(RESPONDENT_ACCOUNT_PARTY_MOCK);
     TestBed.tick();
@@ -496,6 +501,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
         http.expectOne(partyUrl).flush({});
         TestBed.tick();
         await harness.navigateByUrl(details + '#authority');
+        http.expectOne(reads + '/authority').flush(authorityMocks.populated);
         await harness.navigateByUrl(details + '#respondent');
       } else if (scenario === 'reject-refresh') {
         http.expectOne(partyUrl).flush(RESPONDENT_ACCOUNT_PARTY_MOCK, { headers: { ETag: '"v2"' } });
@@ -594,6 +600,176 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       TestBed.tick();
       expect(page.querySelector('#respondent-account-read-error-summary')).toBeNull();
       expect(page.querySelector('#respondent-account-freshness-confirmation')).not.toBeNull();
+      http.verify();
+    },
+  );
+  it('opens Authority after Header with only the active read and recoverable loading feedback', async () => {
+    const { harness, http, navigation } = await startDetails(undefined, undefined, () => of(true), '#authority');
+    http.expectNone(reads + '/authority');
+    http.expectNone(summaryUrl);
+    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v1"' } });
+    expect(await navigation).toBe(true);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('#respondent-account-read-status')?.textContent).toContain(
+      'Loading account details',
+    );
+    const pending = http.expectOne(reads + '/authority');
+    expect(pending.request.params.keys()).toEqual([]);
+    pending.flush(authorityMocks.populated, { headers: { ETag: '"v1"' } });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Synthetic Central Authority');
+    http.expectNone(summaryUrl);
+    http.expectNone(reads + '/respondent-account-party');
+    http.verify();
+  });
+
+  it.each(['initial', 'reentry', 'refresh'] as const)(
+    'resumes the %s Authority read after a rejected navigation and preserves focus',
+    async (phase) => {
+      const decision = new Subject<boolean>();
+      let entered!: () => void;
+      const guardEntered = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
+      const { harness, http, router } = await openDetails({
+        summaryVersion: '"v2"',
+        destinationGuard: () => {
+          entered();
+          return decision.asObservable();
+        },
+      });
+      await harness.navigateByUrl(details + '#authority');
+      if (phase !== 'initial') {
+        http.expectOne(reads + '/authority').flush(authorityMocks.populated, { headers: { ETag: '"v2"' } });
+        if (phase === 'refresh') {
+          harness.detectChanges();
+          harness.routeNativeElement!.querySelector<HTMLElement>('#respondent-account-refresh')!.click();
+          http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v3"' } });
+        } else {
+          await harness.navigateByUrl(details);
+          http.expectOne(summaryUrl).flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK);
+          await harness.navigateByUrl(details + '#authority');
+        }
+      }
+      const oldRead = http.expectOne(reads + '/authority');
+      const focused = harness.routeNativeElement!.querySelector<HTMLElement>('#respondent-account-tab-authority')!;
+      focused.focus();
+      const navigation = router.navigateByUrl('/destination');
+      await guardEntered;
+      expect(oldRead.cancelled).toBe(true);
+      decision.next(false);
+      expect(await navigation).toBe(false);
+      if (phase === 'refresh')
+        http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v3"' } });
+      http.expectOne(reads + '/authority').flush(authorityMocks.partial, { headers: { ETag: '"v3"' } });
+      harness.detectChanges();
+      expect(router.url).toBe(details + '#authority');
+      expect(harness.routeNativeElement?.textContent).toContain('Synthetic Central Authority');
+      expect(document.activeElement).toBe(focused);
+      if (phase === 'refresh') expect(harness.routeNativeElement?.textContent).toContain('Information is up to date');
+      http.verify();
+    },
+  );
+
+  it('settles a terminal Authority read without reviving cancelled work', async () => {
+    const { harness, http, router } = await openDetails();
+    await harness.navigateByUrl(details + '#authority');
+    const destination = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    http.expectOne(reads + '/authority').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+    await destination;
+    harness.detectChanges();
+    expect(router.url).toBe(permissionDeniedUrl);
+    expect(harness.routeNativeElement?.textContent).toContain('Permission denied');
+    http.verify();
+  });
+  it('resumes Authority after a destination guard errors and keeps a skipped navigation harmless', async () => {
+    const { harness, http, router } = await openDetails({
+      destinationGuard: () => throwError(() => new Error('Synthetic rejected navigation')),
+    });
+    await harness.navigateByUrl(details + '#authority');
+    const interrupted = http.expectOne(reads + '/authority');
+    await expect(router.navigateByUrl('/destination')).rejects.toThrow('Synthetic rejected navigation');
+    expect(interrupted.cancelled).toBe(true);
+    const resumed = http.expectOne(reads + '/authority');
+    expect(await router.navigateByUrl(details + '#authority')).toBe(false);
+    expect(resumed.cancelled).toBe(false);
+    resumed.flush(authorityMocks.populated);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Synthetic Central Authority');
+    http.verify();
+  });
+  it.each(['initial', 'refresh'] as const)(
+    'keeps the Change guard Header independent and restores a useful %s Authority error after setup fails',
+    async (phase) => {
+      const { harness, http, router, global } = await openDetails({ summaryVersion: '"v2"' });
+      const user = structuredClone(OPAL_USER_STATE_MOCK);
+      user.business_unit_users[0].business_unit_id = RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId;
+      user.business_unit_users[0].permissions = [
+        { permission_id: PERMISSIONS['search-and-view-accounts'], permission_name: 'Search and View Accounts' },
+        { permission_id: PERMISSIONS['account-maintenance'], permission_name: 'Account Maintenance' },
+      ];
+      global.setUserState(user);
+      await harness.navigateByUrl(details + '#authority');
+      if (phase === 'refresh') {
+        http.expectOne(reads + '/authority').flush(authorityMocks.populated, { headers: { ETag: '"v2"' } });
+        harness.detectChanges();
+        harness.routeNativeElement!.querySelector<HTMLElement>('#respondent-account-refresh')!.click();
+        http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v3"' } });
+      }
+      const oldRead = http.expectOne(reads + '/authority');
+      const maintenance = TestBed.inject(OpalMaintenanceService);
+      const readHeader = maintenance.getRespondentAccountHeaderSummary.bind(maintenance);
+      const readsStarted = new Subject<void>();
+      vi.spyOn(maintenance, 'getRespondentAccountHeaderSummary').mockImplementation((id) =>
+        defer(() => {
+          readsStarted.next();
+          return readHeader(id);
+        }),
+      );
+      const guardStarted = firstValueFrom(readsStarted);
+      const navigation = router.navigateByUrl('/cases/account/respondent/11748/authority/change');
+      await guardStarted;
+      expect(oldRead.cancelled).toBe(true);
+      const problem = {
+        status: 503,
+        retriable: true,
+        title: 'Change unavailable',
+        detail: 'Try the action again.',
+        operation_id: 'AUTHORITY-CHANGE-SETUP',
+      };
+      http.expectOne(headerUrl).flush(problem, { status: 503, statusText: 'Unavailable' });
+      http.expectOne(headerUrl).flush(problem, { status: 503, statusText: 'Unavailable' });
+      expect(await navigation).toBe(false);
+      expect(router.url).toBe(details + '#authority');
+      harness.detectChanges();
+      expect(
+        harness.routeNativeElement?.querySelector('#respondent-account-read-error-authority')?.textContent,
+      ).toContain(problem.operation_id);
+      expect(harness.routeNativeElement?.querySelector('#respondent-account-read-status')?.textContent?.trim()).toBe(
+        '',
+      );
+      expect(global.bannerError().error).toBeFalsy();
+      http.expectNone(reads + '/authority');
+      if (phase === 'refresh') expect(harness.routeNativeElement?.textContent).toContain('Synthetic Central Authority');
+      const nextGuard = firstValueFrom(readsStarted);
+      const recovered = router.navigateByUrl('/cases/account/respondent/11748/authority/change');
+      await nextGuard;
+      const repeatedProblem = { ...problem, operation_id: 'AUTHORITY-CHANGE-AGAIN' };
+      http.expectOne(headerUrl).flush(repeatedProblem, { status: 503, statusText: 'Unavailable' });
+      http.expectOne(headerUrl).flush(repeatedProblem, { status: 503, statusText: 'Unavailable' });
+      expect(await recovered).toBe(false);
+      harness.detectChanges();
+      const banner = harness.routeNativeElement?.querySelector('#respondent-account-read-error-authority');
+      expect(banner?.textContent).toContain(repeatedProblem.operation_id);
+      expect(banner?.textContent).not.toContain(problem.operation_id);
+      expect(global.bannerError().error).toBeFalsy();
+      const finalRead = firstValueFrom(readsStarted);
+      const finalAttempt = router.navigateByUrl('/cases/account/respondent/11748/authority/change');
+      await finalRead;
+      http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+      expect(await finalAttempt).toBe(true);
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Change Central authority details');
       http.verify();
     },
   );

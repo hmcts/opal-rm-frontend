@@ -1,3 +1,5 @@
+import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -43,7 +45,15 @@ class SignInPage {}
 describe('Respondent account routes', () => {
   const key = 'release-1c-rm-account-details';
   const root = '/cases/account/respondent/11748';
-  const destinations = ['details', 'note/add', 'case-type/change', 'comment/change'];
+  const destinations = [
+    'details',
+    'note/add',
+    'case-type/change',
+    'comment/change',
+    'details#authority',
+    'authority/change',
+    'authority/change/permission-denied',
+  ];
   const flags = signal<Record<string, boolean>>({});
   const currentUser = signal<typeof OPAL_USER_STATE_MOCK>({ ...OPAL_USER_STATE_MOCK, business_unit_users: [] });
   const initializeFlags = vi.fn<() => Promise<void>>();
@@ -64,6 +74,10 @@ describe('Respondent account routes', () => {
   };
   const getParty = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_PARTY_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
   const getSummary = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
+
+  const getAuthority = vi.fn((id: number) =>
+    of({ body: { ...authorityMocks.populated, respondentAccountId: id }, etag: RESPONDENT_ACCOUNT_ETAG }),
+  );
 
   beforeEach(() => {
     flags.set({});
@@ -87,6 +101,7 @@ describe('Respondent account routes', () => {
     getHeader.mockReset();
     getSummary.mockReset();
     getParty.mockReset();
+    getAuthority.mockReset();
 
     const account = routing.find((route) => route.path === 'cases/account');
     const error = commonRouting.find((route) => route.path === 'error/internal-server')!;
@@ -98,7 +113,12 @@ describe('Respondent account routes', () => {
         { provide: OpalUserService, useValue: { getLoggedInUserState: userState, clearUserStateCache: vi.fn() } },
         {
           provide: GlobalStore,
-          useValue: { featureFlags: flags, ssoEnabled: () => false, userState: currentUser },
+          useValue: {
+            featureFlags: flags,
+            ssoEnabled: () => false,
+            userState: currentUser,
+            bannerError: () => GLOBAL_ERROR_STATE,
+          },
         },
         {
           provide: LaunchDarklyService,
@@ -111,6 +131,7 @@ describe('Respondent account routes', () => {
           provide: OpalMaintenanceService,
           useValue: {
             getRespondentAccountHeaderSummary: getHeader,
+            getAuthorityDetails: getAuthority,
             getRespondentAccountAtAGlance: getSummary,
             getRespondentDetails: getParty,
           },
@@ -118,6 +139,7 @@ describe('Respondent account routes', () => {
         provideRouter([
           ...(account ? [account] : []),
           { path: 'access-denied', component: AccessDeniedPage },
+          commonRouting.find((route) => route.path === 'error/permission-denied')!,
           { path: 'account-created', component: AccountCreatedPage },
           { path: 'sign-in', component: SignInPage },
           error,
@@ -129,6 +151,8 @@ describe('Respondent account routes', () => {
   function expectNoAccountReads(): void {
     expect(getHeader).not.toHaveBeenCalled();
     expect(getSummary).not.toHaveBeenCalled();
+    expect(getAuthority).not.toHaveBeenCalled();
+    expect(getParty).not.toHaveBeenCalled();
   }
 
   it.each(destinations)('blocks direct %s when the flag is false or unresolved', async (child) => {
@@ -212,6 +236,7 @@ describe('Respondent account routes', () => {
     TestBed.overrideProvider(GlobalStore, {
       useValue: {
         featureFlags: flags,
+        bannerError: () => GLOBAL_ERROR_STATE,
         ssoEnabled: () => false,
         userState: () => ({
           business_unit_users: [
@@ -357,6 +382,8 @@ describe('Respondent account routes', () => {
     expect(initialPage?.querySelector('#respondent-account-number')?.textContent?.trim()).toBe('RM0011749');
     expect(getHeader.mock.calls).toEqual([[11748], [11749]]);
     expect(getSummary).not.toHaveBeenCalled();
+    expect(getAuthority.mock.calls).toEqual([[11748], [11749]]);
+    expect(getParty).not.toHaveBeenCalled();
   });
 
   it('renders only the Details shell on the server and defers account reads to the browser', async () => {
@@ -671,4 +698,38 @@ describe('Respondent account routes', () => {
     expect(TestBed.inject(OpalUserService).clearUserStateCache).toHaveBeenCalledOnce();
     expectNoAccountReads();
   });
+  it.each(['', '#respondent'])('rechecks view permission when moving from %s into Authority', async (fragment) => {
+    flags.set({ [key]: true });
+    const harness = await RouterTestingHarness.create(root + '/details' + fragment);
+    currentUser.set({ ...OPAL_USER_STATE_MOCK, business_unit_users: [] });
+    await harness.navigateByUrl(root + '/details#authority');
+    expect(TestBed.inject(Router).url).toBe('/error/permission-denied');
+    expect(getAuthority).not.toHaveBeenCalled();
+    expect(harness.routeNativeElement?.querySelector('app-cases-account-authority-tab')).toBeNull();
+  });
+  it('blocks direct Authority entry without Search and View Accounts', async () => {
+    flags.set({ [key]: true });
+    currentUser.set({ ...OPAL_USER_STATE_MOCK, business_unit_users: [] });
+    await RouterTestingHarness.create(root + '/details#authority');
+    expect(TestBed.inject(Router).url).toBe('/error/permission-denied');
+    expect(getAuthority).not.toHaveBeenCalled();
+    expect(getSummary).not.toHaveBeenCalled();
+    expect(getParty).not.toHaveBeenCalled();
+  });
+  it.each(['authority/change', 'authority/change/permission-denied'])(
+    'returns direct %s to the same Authority tab',
+    async (child) => {
+      flags.set({ [key]: true });
+      const harness = await RouterTestingHarness.create(root + '/' + child);
+      const page = harness.routeNativeElement!;
+      expect(page.querySelector('h1')?.textContent).toContain(
+        child.endsWith('permission-denied')
+          ? 'You do not have permission for this'
+          : 'Change Central authority details',
+      );
+      expect(page.querySelector('a')?.getAttribute('href')).toBe(root + '/details#authority');
+      await harness.navigateByUrl(root + '/details#authority');
+      expect(harness.routeNativeElement?.textContent).toContain('Central authority details');
+    },
+  );
 });

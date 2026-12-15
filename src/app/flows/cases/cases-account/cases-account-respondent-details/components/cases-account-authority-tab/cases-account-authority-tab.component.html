@@ -1,0 +1,11 @@
+<div class="govuk-grid-column-two-thirds govuk-!-padding-0">
+  <h2 [class]="style.heading" id="authority-details-heading">Authority details</h2>
+  <hr id="authority-details-divider" [class]="style.hr" aria-hidden="true" />
+  <app-account-details-summary-card
+    idPrefix="respondent-authority"
+    title="Central authority details"
+    [headingLevel]="3"
+    [rows]="rows()"
+    [changeRoute]="changeRoute()"
+  />
+</div>

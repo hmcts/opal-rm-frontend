@@ -31,7 +31,7 @@ export const respondentAccountDetailsGuard: CanActivateFn = async (route, state)
 };
 
 export const respondentTabPermissionGuard: CanActivateFn = (route) =>
-  route.fragment !== 'respondent' ||
+  !['respondent', 'authority'].includes(route.fragment ?? '') ||
   canViewAccountDetails(inject(PermissionsService), inject(GlobalStore).userState()) ||
   inject(Router).createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied]);
 
@@ -39,5 +39,12 @@ export const respondentChangePermissionGuard = createAccountChangePermissionGuar
   idParam: 'respondentAccountId',
   accountRoute: RESPONDENT_ACCOUNT_ROUTE,
   entity: 'respondent',
+  header: (maintenance, id) => maintenance.getRespondentAccountHeaderSummary(id),
+});
+
+export const authorityChangePermissionGuard = createAccountChangePermissionGuard({
+  idParam: 'respondentAccountId',
+  accountRoute: RESPONDENT_ACCOUNT_ROUTE,
+  entity: 'authority',
   header: (maintenance, id) => maintenance.getRespondentAccountHeaderSummary(id),
 });

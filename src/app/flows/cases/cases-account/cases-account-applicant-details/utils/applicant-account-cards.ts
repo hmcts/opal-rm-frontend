@@ -1,3 +1,8 @@
+import {
+  accountDetailsUkBankRows,
+  accountDetailsNonUkBankRows,
+  accountDetailsFallbackBankRows,
+} from '../../utils/account-details-bank-rows';
 import type { ApplicantAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 import { accountDate } from '../../utils/account-details-date';
 import { accountDetailsRow as row, accountDetailsAddressRow as addressRow } from '../../utils/account-details-rows';
@@ -15,23 +20,9 @@ function bankCard(bank: ApplicantAccountDetails['bank']): ApplicantAccountCard {
       message: 'You do not have permission to view bank details on this account',
     };
   const rows = [row('Type of bank account', bank.type)];
-  if (bank.type === 'UK bank account')
-    rows.push(
-      row('Name on account', bank.nameOnAccount),
-      row('Sort code', bank.sortCode),
-      row('Account number', bank.accountNumber),
-      row('Payment reference', bank.paymentReference),
-    );
+  if (bank.type === 'UK bank account') rows.push(...accountDetailsUkBankRows(bank));
   if (bank.type === 'Non-UK bank account')
-    rows.push(
-      row('Name on account', bank.nameOnAccount),
-      row('BIC or SWIFT code', bank.bic),
-      row('IBAN', bank.iban),
-      row('Payment reference', bank.paymentReference),
-      row('Bank name', bank.bankName),
-      row('Branch code or sort code', bank.branchCode),
-      row('Account number', bank.accountNumber),
-    );
+    rows.push(...accountDetailsNonUkBankRows(bank), ...accountDetailsFallbackBankRows(bank));
   return { ...card, rows, canChange: true };
 }
 

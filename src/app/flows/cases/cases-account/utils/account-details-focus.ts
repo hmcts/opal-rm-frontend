@@ -12,6 +12,7 @@ export class AccountDetailsFocus {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly pendingRefresh = signal(false);
+  private readonly pendingEntry = signal(false);
   private readonly prefix: string;
   private suspended?: string;
 
@@ -22,27 +23,34 @@ export class AccountDetailsFocus {
   ) {
     this.prefix = accountType + '-account';
     effect(() => {
-      if (!this.pendingRefresh() || navigating() || state.busy()) return;
+      const refresh = this.pendingRefresh();
+      if ((!refresh && !this.pendingEntry()) || navigating() || state.busy()) return;
       this.reset();
       if (state.unavailable()) return;
-      this.restore(this.prefix + (state.confirmed() ? '-freshness-confirmation' : '-refresh'));
+      if (refresh) this.restore(this.prefix + (state.confirmed() ? '-freshness-confirmation' : '-refresh'));
+      else if (state.warning()) this.restore(this.prefix + '-freshness-warning', true);
     });
   }
 
-  private restore(target: string): void {
+  private restore(target: string, fromHeading = false): void {
     afterNextRender(
       () => {
-        if (this.document.activeElement === this.document.body) this.document.getElementById(target)?.focus();
+        const active = this.document.activeElement;
+        if (active === this.document.body || (fromHeading && active?.id === this.prefix + '-heading')) {
+          this.document.getElementById(target)?.focus();
+        }
       },
       { injector: this.injector },
     );
   }
 
   track(): void {
+    this.pendingEntry.set(false);
     this.pendingRefresh.set(true);
   }
 
   reset(): void {
+    this.pendingEntry.set(false);
     this.pendingRefresh.set(false);
   }
 
@@ -52,11 +60,23 @@ export class AccountDetailsFocus {
   }
 
   resume(): void {
-    if (this.suspended) this.restore(this.suspended);
+    if (this.suspended === this.prefix + '-heading') this.restoreHeading();
+    else if (this.suspended) this.restore(this.suspended);
     this.suspended = undefined;
   }
 
   restoreHeading(): void {
-    this.restore(this.prefix + (this.state.warning() ? '-freshness-warning' : '-heading'));
+    afterNextRender(
+      () => {
+        const active = this.document.activeElement;
+        if (active === this.document.body || active?.id === this.prefix + '-heading') {
+          this.document
+            .getElementById(this.prefix + (this.state.warning() ? '-freshness-warning' : '-heading'))
+            ?.focus();
+        }
+        this.pendingEntry.set(this.state.busy() && this.document.activeElement?.id === this.prefix + '-heading');
+      },
+      { injector: this.injector },
+    );
   }
 }

@@ -38,11 +38,11 @@ function optionalThirdParty(value: unknown): boolean {
   );
 }
 
-/** Verifies the requested account and retained association before personal data reaches the tab. */
+/** Validates the account and shape; Refresh candidates await association matching with their new Header. */
 export function decodeApplicantAccountDetails(
   value: unknown,
   accountId: number,
-  expected: ApplicantAccountIdentity,
+  expected: ApplicantAccountIdentity | null,
 ): ApplicantAccountDetails {
   if (!isRecord(value)) throw new Error('Invalid Applicant details response');
   const body = {
@@ -59,7 +59,7 @@ export function decodeApplicantAccountDetails(
 function validDetails(
   value: Record<string, unknown>,
   id: number,
-  expected: ApplicantAccountIdentity,
+  expected: ApplicantAccountIdentity | null,
 ): value is Record<string, unknown> & ApplicantAccountDetails {
   if (
     value['applicantAccountId'] !== id ||
@@ -75,7 +75,7 @@ function validDetails(
     partyId: value['partyId'],
   };
   return (
-    matchesApplicantAccountIdentity(identity, expected) &&
+    (expected === null || matchesApplicantAccountIdentity(identity, expected)) &&
     isCreditorAccountName(value['name'], value['kind']) &&
     isOptionalCreditorAccountAddress(value['address']) &&
     isOptionalAccountDate(value['dateOfBirth']) &&

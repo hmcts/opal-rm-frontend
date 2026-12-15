@@ -1,3 +1,4 @@
+import { CasesAccountCreditorTabComponent } from './components/cases-account-creditor-tab/cases-account-creditor-tab.component';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
@@ -19,6 +20,7 @@ import type {
 @Component({
   selector: 'app-cases-account-minor-creditor-details',
   imports: [
+    CasesAccountCreditorTabComponent,
     RouterLink,
     CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,

@@ -10,6 +10,7 @@ export type MinorCreditorParty =
 
 export type MinorCreditorAccountHeaderSummary = MinorCreditorParty & {
   creditorAccountId: number;
+  partyId?: number | null;
   businessUnitId: number;
   accountNumber: string;
   awaitingPayout: number;

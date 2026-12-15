@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { firstValueFrom, of } from 'rxjs';
 import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
@@ -64,11 +65,59 @@ describe('Applicant full-details tab reads', () => {
     http.expectOne(root).flush({}, { status: 503, statusText: 'Service Unavailable' });
     expect(tab.error()?.message).toBeTruthy();
     expect(tab.data()).toBeNull();
+    const failure = tab.error();
     const completed = firstValueFrom(tab.reload(11749));
-    expect(tab.error()).toBeNull();
+    expect(tab.error()).toEqual(failure);
     http.expectOne(root).flush({ ...details, mainEmail: 'updated@example.invalid' }, { headers: { ETag: '"v3"' } });
     expect(await completed).toBe('"v3"');
     expect(tab.data()?.body.mainEmail).toBe('updated@example.invalid');
+  });
+
+  it.each(['respondentAccountId', 'applicantAccountPartyId', 'partyId'] as const)(
+    're-reads a reused Applicant account when its %s changes',
+    (identity) => {
+      tab.open(header);
+      http.expectOne(root).flush(details);
+      const replacement = { ...header, [identity]: header[identity] + 1 };
+      tab.enter(replacement);
+      tab.open(replacement);
+      expect(tab.data()).toBeNull();
+      expect(tab.loading()).toBe(true);
+      http.expectOne(root).flush({ ...details, [identity]: replacement[identity] });
+      expect(tab.data()?.body[identity]).toBe(replacement[identity]);
+    },
+  );
+
+  it('cancels the old Applicant read before publishing a changed Header', () => {
+    tab.open(header);
+    const abandoned = http.expectOne(root);
+    parent.registerTab({
+      canRefresh: () => of(true),
+      reload: tab.reload,
+      enter: tab.enter,
+      accept: tab.accept,
+      cancel: tab.cancel,
+    });
+    const replacement = { ...header, partyId: header.partyId + 1 };
+    parent.initialise({ accountId: header.applicantAccountId, header: { body: replacement, etag: '"v2"' } });
+    expect(abandoned.cancelled).toBe(true);
+    expect(tab.data()).toBeNull();
+    expect(parent.header().data?.body).toEqual(replacement);
+    tab.open(replacement);
+    http.expectOne(root).flush({ ...details, partyId: replacement.partyId });
+    expect(tab.data()?.body.partyId).toBe(replacement.partyId);
+    expect(tab.error()).toBeNull();
+  });
+
+  it('compares retained details with the new Header version when identity is unchanged', () => {
+    tab.open(header);
+    http.expectOne(root).flush(details, { headers: { ETag: '"v1"' } });
+    parent.initialise({ accountId: header.applicantAccountId, header: { body: header, etag: '"v2"' } });
+    expect(parent.warning()).toBe(false);
+    tab.open(header);
+    http.expectNone(root);
+    expect(tab.data()?.body).toEqual(details);
+    expect(parent.warning()).toBe(true);
   });
 
   it('does not issue a GET without a Header for the requested account', async () => {
@@ -331,4 +380,64 @@ describe('Applicant full-details tab reads', () => {
     expect(cancel).toHaveBeenCalledOnce();
     expect(resume).toHaveBeenCalledOnce();
   });
+  it('preserves a failed Change setup on a cancelled read and recovers without losing its operation code', async () => {
+    tab.open(header);
+    const pending = http.expectOne(root);
+    tab.cancel();
+    expect(pending.cancelled).toBe(true);
+    TestBed.inject(GlobalStore).setBannerError({
+      error: true,
+      title: 'Setup unavailable',
+      message: 'Try Change again.',
+      operationId: 'APPLICANT-SETUP-PENDING',
+    });
+    tab.resume();
+    expect(tab.error()?.operationId).toBe('APPLICANT-SETUP-PENDING');
+    expect(tab.data()).toBeNull();
+    expect(tab.loading()).toBe(false);
+    http.expectNone(root);
+    const completed = firstValueFrom(tab.reload(header.applicantAccountId));
+    http.expectOne(root).flush(details, { headers: { ETag: '"v3"' } });
+    expect(await completed).toBe('"v3"');
+    expect(tab.error()).toBeNull();
+    expect(tab.data()?.body).toEqual(details);
+  });
+
+  it.each([true, false])(
+    'accepts a matching new Applicant association within one Refresh (Details first: %s)',
+    (detailsFirst) => {
+      tab.open(header);
+      http.expectOne(root).flush(details, { headers: { ETag: '"v2"' } });
+      parent.registerTab({ loading: tab.loading, canRefresh: () => of(true), reload: tab.reload, accept: tab.accept });
+      const replacement = {
+        ...header,
+        respondentAccountId: header.respondentAccountId + 1,
+        applicantAccountPartyId: header.applicantAccountPartyId + 1,
+        partyId: header.partyId + 1,
+      };
+      const replacementDetails = {
+        ...details,
+        respondentAccountId: replacement.respondentAccountId,
+        applicantAccountPartyId: replacement.applicantAccountPartyId,
+        partyId: replacement.partyId,
+        mainEmail: 'replacement@example.invalid',
+      };
+      parent.refresh(false);
+      const headerRead = http.expectOne(root + '/header-summary');
+      const detailRead = http.expectOne(root);
+      if (detailsFirst) {
+        detailRead.flush(replacementDetails, { headers: { ETag: '"v3"' } });
+        expect(tab.data()?.body).toEqual(details);
+        headerRead.flush(replacement, { headers: { ETag: '"v3"' } });
+      } else {
+        headerRead.flush(replacement, { headers: { ETag: '"v3"' } });
+        expect(tab.data()).toBeNull();
+        detailRead.flush(replacementDetails, { headers: { ETag: '"v3"' } });
+      }
+      expect(tab.data()?.body).toEqual(replacementDetails);
+      expect(tab.error()).toBeNull();
+      expect(parent.confirmed()).toBe(true);
+      expect(parent.warning()).toBe(false);
+    },
+  );
 });

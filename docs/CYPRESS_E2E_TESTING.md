@@ -1119,8 +1119,10 @@ stable-pending configuration prerequisite; their acceptance gaps are explicitly 
 Fixture setup uses the actual lifecycle APIs and validates persisted status, ownership, ETags and generated
 accounts. Controlled actor helpers still validate an explicitly supplied independent actor when invoked. No
 ticket-specific cleanup or publication verification variables are required. The shared `afterEach` hook restores
-the recorded latest submitter and sends authenticated DELETE for each exact observed ID/marker through the original
-testing-support endpoint. Enable existing `TESTING_SUPPORT_ENDPOINTS_ENABLED` on the compatible nonproduction
+the recorded latest submitter's session and sends an authenticated DELETE for each exact observed ID/marker.
+After a successful DELETE, consecutive receipts for the same submitter use that session. A change of submitter,
+a failed DELETE or a new hook invocation requires a fresh session check for the next recorded owner.
+Enable existing `TESTING_SUPPORT_ENDPOINTS_ENABLED` on the compatible nonproduction
 backend. Only HTTP204 clears the receipt; any other response or transport failure retains it and fails cleanup.
 Empty setup fails on existing personal work without altering it.
 

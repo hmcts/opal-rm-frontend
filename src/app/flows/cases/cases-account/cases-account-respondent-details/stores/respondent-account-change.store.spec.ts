@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
@@ -33,7 +33,7 @@ describe('Respondent account editor state', () => {
     api.getCountries.mockReturnValue(
       of({ count: 1, refData: [{ country_id: 1, country_name: 'Poland', active: true }] }),
     );
-    api.replaceRespondentAccountParty.mockReturnValue(of({ body: { ...party, version: 'saved' }, etag: '"saved"' }));
+    api.replaceRespondentAccountParty.mockReturnValue(of(new HttpResponse({ body: { ...party, version: 'saved' } })));
     TestBed.configureTestingModule({
       providers: [
         RespondentAccountChangeStore,
@@ -102,14 +102,14 @@ describe('Respondent account editor state', () => {
   it('prevents duplicate writes and ignores late completions from an earlier account', () => {
     state.load(header.respondentAccountId);
     state.setDirty(true);
-    const held = new Subject<{ body: typeof party; etag: string }>();
+    const held = new Subject<HttpResponse<unknown>>();
     api.replaceRespondentAccountParty.mockReturnValue(held);
     state.save(state.entry()!.form).subscribe();
     state.save(state.entry()!.form).subscribe();
     expect(api.replaceRespondentAccountParty).toHaveBeenCalledOnce();
     state.close();
     state.load(header.respondentAccountId);
-    held.next({ body: party, etag: 'late' });
+    held.next(new HttpResponse({ body: party }));
     held.complete();
     expect(state.phase()).toBe('editing');
     expect(state.savedAccountId()).toBeNull();
@@ -230,27 +230,45 @@ describe('Respondent account editor state', () => {
   it('does not clear pending when a child clean emission occurs during a save', () => {
     state.load(header.respondentAccountId);
     state.setDirty(true);
-    const held = new Subject<{ body: typeof party; etag: string }>();
+    const held = new Subject<HttpResponse<unknown>>();
     api.replaceRespondentAccountParty.mockReturnValue(held);
     state.save(state.entry()!.form).subscribe();
     state.setDirty(false);
     expect(state.dirty()).toBe(true);
     expect(state.pending()).toBe(true);
-    held.next({ body: party, etag: '"saved"' });
+    held.next(new HttpResponse({ body: party }));
     held.complete();
     expect(state.pending()).toBe(false);
     expect(state.dirty()).toBe(false);
   });
 
-  it('does not confirm a malformed saved identity', async () => {
+  it.each(['respondentAccountId', 'respondentAccountPartyId', 'partyId'] as const)(
+    'validates the freshly read %s instead of using the saved response as editable data',
+    async (key) => {
+      state.load(header.respondentAccountId);
+      state.setDirty(true);
+      const other = { ...party, [key]: party[key] + 1 };
+      api.replaceRespondentAccountParty.mockReturnValue(of(new HttpResponse({ body: other })));
+      expect(await firstValueFrom(state.save(state.entry()!.form))).toBe(true);
+      expect(state.dirty()).toBe(false);
+      expect(await firstValueFrom(state.save(state.entry()!.form))).toBe(false);
+      expect(api.replaceRespondentAccountParty).toHaveBeenCalledOnce();
+
+      api.getRespondentDetails.mockReturnValue(of({ body: other, etag: '"saved"' }));
+      state.load(header.respondentAccountId);
+      expect(state.entry()).toBeNull();
+      expect(state.error()).not.toBeNull();
+    },
+  );
+
+  it.each([false, true])('preserves the saved receipt only for the immediate account return: %s', async (returning) => {
     state.load(header.respondentAccountId);
-    state.setDirty(true);
-    api.replaceRespondentAccountParty.mockReturnValue(
-      of({ body: { ...party, partyId: party.partyId + 1 }, etag: '"saved"' }),
-    );
-    expect(await firstValueFrom(state.save(state.entry()!.form))).toBe(false);
-    expect(state.dirty()).toBe(true);
-    expect(state.savedAccountId()).toBeNull();
+    expect(await firstValueFrom(state.save(state.entry()!.form))).toBe(true);
+    if (returning) state.close(true);
+    else state.close();
+    expect(state.takeSaved(header.respondentAccountId)).toBe(returning);
+    expect(state.takeSaved(header.respondentAccountId)).toBe(false);
+    expect(state.entry()).toBeNull();
   });
   it.each(['hidden', 'denied'])(
     'rechecks %s amendment access against the editor Header before reading personal data',

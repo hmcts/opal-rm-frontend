@@ -36,24 +36,24 @@ describe('Respondent complete replacement HTTP boundary', () => {
     expect(req.request.headers.get('Business-Unit-Id')).toBe(String(header.businessUnitId));
     expect(req.request.body).toEqual(body);
     req.flush(party, { headers: { ETag: 'W/"saved"' } });
-    expect((await result).etag).toBe('W/"saved"');
+    expect((await result).headers.get('ETag')).toBe('W/"saved"');
   });
 
   it.each(['respondentAccountId', 'respondentAccountPartyId', 'partyId'] as const)(
-    'rejects a saved response for a different %s',
+    'acknowledges the write without decoding an unused response with a different %s',
     async (key) => {
       const result = firstValueFrom(api.replaceRespondentAccountParty(header, request(), 'token'));
-      const failure = expect(result).rejects.toThrow('Invalid saved respondent response');
       http.expectOne(url).flush({ ...party, [key]: party[key] + 1 });
-      await failure;
+      expect((await result).status).toBe(200);
     },
   );
 
-  it.each([null, {}])('rejects malformed/no-content success: %s', async (body) => {
+  it.each([null, {}, party])('preserves HTTP success when fresh metadata must come from a read: %s', async (body) => {
     const result = firstValueFrom(api.replaceRespondentAccountParty(header, request(), 'token'));
-    const failure = expect(result).rejects.toThrow();
-    http.expectOne(url).flush(body);
-    await failure;
+    http.expectOne(url).flush(body, { status: 200, statusText: 'OK' });
+    const response = await result;
+    expect(response.status).toBe(200);
+    expect(response.headers.get('ETag')).toBeNull();
   });
 
   it('refuses invalid write context before sending HTTP', () => {

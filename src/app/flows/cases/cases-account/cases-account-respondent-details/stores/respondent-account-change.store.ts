@@ -217,7 +217,6 @@ export const RespondentAccountChangeStore = signalStore(
                 patchState(store, { error: reads.takeSharedError() });
                 return false;
               }
-              assertRespondentEditContext(entry.header, response);
               patchState(store, { phase: 'saved', dirty: false, savedAccountId: entry.header.respondentAccountId });
               return true;
             }),
@@ -236,12 +235,19 @@ export const RespondentAccountChangeStore = signalStore(
         });
       },
 
-      close(): void {
+      close(returningToSavedAccount = false): void {
         interruptedRead = null;
         loadingAccountId = null;
         generation++;
         cancel.next();
-        patchState(store, { entry: null, loading: false, pending: false, dirty: false, error: null });
+        patchState(store, {
+          entry: null,
+          loading: false,
+          pending: false,
+          dirty: false,
+          error: null,
+          savedAccountId: returningToSavedAccount ? store.savedAccountId() : null,
+        });
       },
 
       takeSaved(accountId: number): boolean {

@@ -150,6 +150,66 @@ describe('Respondent Change routed editor', () => {
     http.verify();
   });
 
+  it('confirms the successful PUT without a response ETag and validates freshly read details', async () => {
+    await open();
+    enter('first_names', 'Saved');
+    submit();
+    const changed = { ...party, name: { ...party.name, forenames: 'Saved' } };
+    http.expectOne(api + '/respondent-account-party').flush(changed);
+    (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(
+      { ...header, name: changed.name },
+      { headers: { ETag: '"saved"' } },
+    );
+    (await vi.waitFor(() => http.expectOne(api + '/respondent-account-party'))).flush(changed, {
+      headers: { ETag: '"saved"' },
+    });
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(router.url).toBe(root + '/details#respondent');
+      expect(harness.routeNativeElement!.textContent).toContain('Respondent details updated.');
+      expect(harness.routeNativeElement!.textContent).toContain('Saved');
+    });
+    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+    http.expectNone((request) => request.method === 'PUT');
+    http.verify();
+  });
+
+  it('expires a saved receipt when leaving the failed return for an unrelated page', async () => {
+    await open();
+    enter('first_names', 'Saved');
+    submit();
+    const changed = { ...party, name: { ...party.name, forenames: 'Saved' } };
+    http.expectOne(api + '/respondent-account-party').flush(changed, { headers: { ETag: '"saved"' } });
+    (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(
+      { retriable: true, operation_id: 'RETURN-READ' },
+      { status: 503, statusText: 'Unavailable' },
+    );
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.textContent).toContain('Respondent details updated.');
+    });
+    const guardSubscribed = vi.spyOn(destinationGuard, 'subscribe');
+    const departure = harness.navigateByUrl('/destination');
+    await vi.waitFor(() => expect(guardSubscribed).toHaveBeenCalled());
+    destinationGuard.next(true);
+    destinationGuard.complete();
+    await departure;
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.textContent).toContain('Destination');
+    const reopening = harness.navigateByUrl(root + '/details#respondent');
+    (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush({ ...header, name: changed.name });
+    await reopening;
+    harness.detectChanges();
+    TestBed.tick();
+    (await vi.waitFor(() => http.expectOne(api + '/respondent-account-party'))).flush(changed, {
+      headers: { ETag: '"saved"' },
+    });
+    harness.detectChanges();
+    TestBed.tick();
+    expect(harness.routeNativeElement!.textContent).not.toContain('Respondent details updated.');
+    http.verify();
+  });
+
   it.each([409, 403, 500])('uses the actual shared terminal %s page without an unsaved prompt', async (status) => {
     await open();
     enter('first_names', 'Discarded');

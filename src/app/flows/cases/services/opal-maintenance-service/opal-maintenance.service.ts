@@ -317,12 +317,12 @@ export class OpalMaintenanceService {
     );
   }
 
-  /** Replaces this account's complete party once, preserving the original opaque GET token. */
+  /** Acknowledge the complete PUT once; validated follow-up reads establish the new editable context. */
   public replaceRespondentAccountParty(
     header: RespondentAccountHeaderSummary,
     request: RespondentPartyReplaceRequest,
     etag: string,
-  ): Observable<RespondentAccountRead<RespondentAccountParty>> {
+  ): Observable<HttpResponse<unknown>> {
     if (
       !Number.isSafeInteger(header.respondentAccountId) ||
       header.respondentAccountId < 1 ||
@@ -330,28 +330,15 @@ export class OpalMaintenanceService {
       !etag.trim()
     )
       throw new Error('Invalid respondent replacement context');
-    return this.http
-      .put<unknown>(
-        `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-party`,
-        request,
-        {
-          observe: 'response',
-          headers: { 'If-Match': etag, 'Business-Unit-Id': String(header.businessUnitId) },
-          context: withoutHttpRetry(),
-        },
-      )
-      .pipe(
-        map(({ body, headers }) => {
-          body = normaliseRespondentPartyIds(body);
-          if (
-            !isRespondentAccountParty(body, header.respondentAccountId, header.respondentAccountPartyId) ||
-            body.partyId !== header.partyId
-          ) {
-            throw new Error('Invalid saved respondent response');
-          }
-          return { body, etag: this.extractEtagVersion(headers) };
-        }),
-      );
+    return this.http.put<unknown>(
+      `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-party`,
+      request,
+      {
+        observe: 'response',
+        headers: { 'If-Match': etag, 'Business-Unit-Id': String(header.businessUnitId) },
+        context: withoutHttpRetry(),
+      },
+    );
   }
 
   public createDraftCasefile(

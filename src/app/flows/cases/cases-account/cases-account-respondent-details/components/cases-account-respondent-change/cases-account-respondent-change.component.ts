@@ -82,7 +82,11 @@ export class CasesAccountRespondentChangeComponent {
       );
       onCleanup(() => render.destroy());
     });
-    this.destroyRef.onDestroy(() => this.state.close());
+    this.destroyRef.onDestroy(() => {
+      const destination = this.router.currentNavigation()?.finalUrl;
+      const returningToAccount = destination !== undefined && this.router.serializeUrl(destination) === this.returnPath;
+      this.state.close(returningToAccount);
+    });
   }
 
   private handleNavigation(event: RouterNavigationEvent): void {

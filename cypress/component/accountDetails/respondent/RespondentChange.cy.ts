@@ -34,6 +34,7 @@ describe('PO-11763 Change Respondent details', () => {
     'AC1, AC2, AC6, AC9. opens the complete form with preserved IDs, supplied age and native keyboard order',
     { tags },
     () => {
+      cy.intercept('PUT', partyUrl, { statusCode: 500 }).as('unexpectedWrite');
       open();
       cy.get('h1').should('have.length', 1).and('have.text', 'Respondent details');
       cy.get('.govuk-caption-l').should('contain.text', header.accountNumber);
@@ -70,9 +71,13 @@ describe('PO-11763 Change Respondent details', () => {
       cy.get(field('title')).should('be.focused');
       cy.press(Cypress.Keyboard.Keys.TAB);
       cy.get(field('first_names')).should('be.focused');
-      cy.get(field('date_of_birth')).clear().type('09/06/1982').blur();
+      cy.get(field('date_of_birth')).clear();
+      cy.get(field('date_of_birth')).type('09/06/1982');
+      cy.get(field('date_of_birth')).blur();
       cy.contains('Age: 43').should('not.exist');
-      cy.get(field('date_of_birth')).clear().type('08/06/1982').blur();
+      cy.get(field('date_of_birth')).clear();
+      cy.get(field('date_of_birth')).type('08/06/1982');
+      cy.get(field('date_of_birth')).blur();
       cy.contains('Age: 43').should('be.visible');
       cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
       cy.checkA11y();
@@ -80,6 +85,7 @@ describe('PO-11763 Change Respondent details', () => {
       cy.viewport(320, 800);
       cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
       cy.screenshot('po-11763-respondent-editor-320');
+      cy.get('@unexpectedWrite.all').should('have.length', 0);
     },
   );
 
@@ -143,6 +149,37 @@ describe('PO-11763 Change Respondent details', () => {
     cy.wait('@accountSummary');
     cy.get(S.panel('at-a-glance')).should('contain.text', 'Updated');
     cy.get('@accountSummary.all').should('have.length', 2);
+  });
+
+  it('AC4, AC5. confirms the write without response metadata and renders the fresh read', { tags }, () => {
+    let saved = false;
+    const changed = { ...party, name: { ...party.name, forenames: 'Saved' } };
+    interceptAccountRead('header-summary', (request) =>
+      request.reply({
+        body: saved ? { ...header, name: changed.name } : header,
+        headers: { ETag: saved ? '"saved"' : '"original"' },
+      }),
+    );
+    cy.intercept('GET', partyUrl, (request) =>
+      request.reply({ body: saved ? changed : party, headers: { ETag: saved ? '"saved"' : '"original"' } }),
+    ).as('partyRead');
+    cy.intercept('PUT', partyUrl, (request) => {
+      expect(request.headers['if-match']).to.equal('"original"');
+      expect(request.body.name.forenames).to.equal('Saved');
+      saved = true;
+      request.reply({ statusCode: 200, body: null });
+    }).as('replace');
+    open();
+    cy.get(field('first_names')).clear().type('Saved');
+    cy.get('#returnToCaseDetails').click();
+    cy.wait('@replace').its('response.headers').should('not.have.property', 'etag');
+    cy.get('@respondentRouter')
+      .its('url')
+      .should('eq', detailsPath + '#respondent');
+    cy.contains('Respondent details updated.').should('be.visible');
+    cy.get('app-cases-account-respondent-tab').should('contain.text', 'Saved');
+    cy.get('@partyRead.all').should('have.length', 2);
+    cy.get('@replace.all').should('have.length', 1);
   });
 
   it('AC4. prevents later edits while a delayed Save completes', { tags }, () => {

@@ -21,10 +21,7 @@
     }
   </ng-template>
   <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="headerError()" />
-  <ng-container
-    [ngTemplateOutlet]="readError"
-    [ngTemplateOutletContext]="tab() === 'respondent' ? partyError() : summaryError()"
-  />
+  <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="tabError()" />
 
   <app-respondent-account-header
     [header]="loadedHeader()"
@@ -38,7 +35,7 @@
   />
   <opal-lib-moj-sub-navigation subNavId="respondent-account-tabs">
     @for (item of tabs; track item.key) {
-      @if (item.key !== 'respondent' || canViewRespondentTab()) {
+      @if (item.key === 'at-a-glance' || canViewRespondentTab()) {
         <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="tab() === item.key">
           <a
             class="moj-sub-navigation__link"
@@ -70,6 +67,10 @@
           [showActions]="showActions()"
           [actionInfo]="actionInfo()"
         />
+      }
+    } @else if (tab() === 'authority' && canViewRespondentTab()) {
+      @if (loadedAuthority(); as authority) {
+        <app-cases-account-authority-tab [authority]="authority" [changeAccess]="changeAccess()" />
       }
     } @else if (tab() === 'respondent' && canViewRespondentTab()) {
       @if (loadedParty(); as party) {

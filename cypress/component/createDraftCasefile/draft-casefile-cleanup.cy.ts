@@ -3,6 +3,7 @@ import {
   installDraftCasefileCleanup,
   recordCreatedId,
 } from '../../support/draftCasefiles';
+import type { IDraftCasefileCleanupReceipt } from '../../support/interfaces/draft-casefile-cleanup-receipt.interface';
 import { DRAFT_CASEFILE_CLEANUP_RECEIPTS } from './mocks/draft-casefile-cleanup-receipts.mock';
 
 const STORY_TAG = '@JIRA-STORY:PO-10273';
@@ -12,15 +13,22 @@ const ledgerPath = (receipt: { id: number; testRunReference: string }): string =
   `functional-output/draft-casefile-cleanup/${receipt.testRunReference}-${receipt.id}.json`;
 
 describe('Draft Casefile cleanup recovery receipts', { retries: 0 }, () => {
+  const cleanupActor = 'synthetic-inputter';
+  let receipts: IDraftCasefileCleanupReceipt[];
+  let restoresBeforeRequest: number[];
+  let expectedRestoresBeforeRequest: number[];
   let outcomes: (number | Error)[];
   let requests: Partial<Cypress.RequestOptions>[];
-  let expectedOutstanding: typeof DRAFT_CASEFILE_CLEANUP_RECEIPTS;
+  let expectedOutstanding: IDraftCasefileCleanupReceipt[];
   let expectedRequestCount: number;
   let expectedFailures: string[];
   let observedFailure: Error | undefined;
 
   beforeEach(() => {
     Cypress.env('draftCasefileCleanupReceipts', []);
+    receipts = DRAFT_CASEFILE_CLEANUP_RECEIPTS;
+    restoresBeforeRequest = [];
+    expectedRestoresBeforeRequest = [];
     outcomes = [];
     requests = [];
     expectedOutstanding = [];
@@ -39,7 +47,7 @@ describe('Draft Casefile cleanup recovery receipts', { retries: 0 }, () => {
         requests.push(options);
         if (requests.length === 1) {
           // Even the later targets must be recoverable before the first request can fail.
-          for (const receipt of DRAFT_CASEFILE_CLEANUP_RECEIPTS) {
+          for (const receipt of receipts) {
             cy.readFile(ledgerPath(receipt), { log: false }).should('deep.equal', {
               baseUrl: Cypress.config('baseUrl'),
               outstanding: [receipt],
@@ -57,7 +65,10 @@ describe('Draft Casefile cleanup recovery receipts', { retries: 0 }, () => {
   });
 
   // Exercise the installed afterEach, including Cypress command failures in that hook.
-  installDraftCasefileCleanup();
+  installDraftCasefileCleanup((actor) => {
+    expect(actor).to.equal(cleanupActor);
+    restoresBeforeRequest.push(requests.length);
+  });
 
   afterEach(() => {
     if (expectedFailures.length) {
@@ -66,6 +77,9 @@ describe('Draft Casefile cleanup recovery receipts', { retries: 0 }, () => {
         expect(observedFailure?.message).to.include(message);
       }
     }
+    expect(restoresBeforeRequest, 'requests completed before each owner restoration').to.deep.equal(
+      expectedRestoresBeforeRequest,
+    );
     expect(requests).to.have.length(expectedRequestCount);
     requests.forEach((request, index) => {
       const receipt = DRAFT_CASEFILE_CLEANUP_RECEIPTS[index];
@@ -132,6 +146,22 @@ describe('Draft Casefile cleanup recovery receipts', { retries: 0 }, () => {
     outcomes = [204, 204, 204];
     expectedRequestCount = 3;
     recordReceipts();
+  });
+
+  it('AC cleanup. should restore the same owner again after HTTP 401', { tags: buildTags() }, () => {
+    receipts = DRAFT_CASEFILE_CLEANUP_RECEIPTS.map((receipt) => ({
+      ...receipt,
+      cleanupActor,
+      cleanupPolicy: 'required',
+    }));
+    Cypress.env('draftCasefileCleanupReceipts', receipts);
+    outcomes = [204, 401, 204];
+    expectedRequestCount = 3;
+    expectedRestoresBeforeRequest = [0, 2];
+    expectedOutstanding = [receipts[1]];
+    expectHookFailure([
+      `Draft Casefile test-support deletion failed: ${receipts[1].id} (${receipts[1].testRunReference}, HTTP 401)`,
+    ]);
   });
 
   for (const status of [400, 401, 403, 404, 409, 500, 503]) {

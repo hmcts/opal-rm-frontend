@@ -7,7 +7,7 @@ import {
 
 describe('PO-10626 owned receipt policy', () => {
   const marker = 'E2E-0123456789abcdef';
-  const ledger = `functional-output/draft-casefile-cleanup/${marker}-101.json`;
+  const ledgerPath = (id: number): string => `functional-output/draft-casefile-cleanup/${marker}-${id}.json`;
   let previousBaseUrl: string | null;
 
   beforeEach(() => {
@@ -21,7 +21,9 @@ describe('PO-10626 owned receipt policy', () => {
     Cypress.env('draftCasefileCleanupReceipts', []);
     Cypress.env('PO10626_DEFER_CLEANUP', false);
     Cypress.config('baseUrl', previousBaseUrl);
-    cy.writeFile(ledger, { outstanding: [] }, { log: false });
+    for (const id of [101, 102, 103, 104, 105]) {
+      cy.writeFile(ledgerPath(id), { outstanding: [] }, { log: false });
+    }
   });
 
   it(
@@ -58,7 +60,7 @@ describe('PO-10626 owned receipt policy', () => {
       configureDraftCasefileCleanup(101, marker, { actor: 'synthetic-inputter', policy: 'deferred' });
       recordCreatedId(101, marker);
       persistDraftCasefileCleanupReceipts();
-      cy.readFile(ledger, { log: false }).then((body) => {
+      cy.readFile(ledgerPath(101), { log: false }).then((body) => {
         expect(body.baseUrl).to.equal('http://localhost:5000');
         expect(body.outstanding).to.deep.equal([
           { id: 101, testRunReference: marker, cleanupActor: 'synthetic-inputter', cleanupPolicy: 'deferred' },
@@ -73,12 +75,19 @@ describe('PO-10626 owned receipt policy', () => {
     () => {
       let cleanup: (() => Cypress.Chainable<unknown>) | undefined;
       const events: string[] = [];
+      const firstOwner = 'synthetic-inputter';
+      const secondOwner = 'synthetic-second-inputter';
+      const addReceipt = (id: number, actor: string) => {
+        recordCreatedId(id, marker);
+        configureDraftCasefileCleanup(id, marker, { actor, policy: 'required' });
+      };
       const hook = cy.stub(globalThis, 'afterEach').callsFake((callback: () => Cypress.Chainable<unknown>) => {
         cleanup = callback;
       });
       installDraftCasefileCleanup((actor) => {
-        cy.readFile(ledger, { log: false }).then((body) => {
-          expect(body.outstanding[0].id).to.equal(101);
+        const [receipt] = Cypress.env('draftCasefileCleanupReceipts');
+        cy.readFile(ledgerPath(receipt.id), { log: false }).then((body) => {
+          expect(body.outstanding).to.deep.equal([receipt]);
           events.push(actor);
         });
       });
@@ -87,18 +96,37 @@ describe('PO-10626 owned receipt policy', () => {
         return cy.then(() => {
           expect(options.method).to.equal('DELETE');
           expect(options.headers).to.have.property('Test-Run-Reference', marker);
-          events.push('DELETE');
+          events.push(`DELETE ${options.url.split('/').pop()}`);
           return { status: 204 };
         });
       });
-      recordCreatedId(101, marker);
-      configureDraftCasefileCleanup(101, marker, { actor: 'synthetic-inputter', policy: 'required' });
+      addReceipt(101, firstOwner);
+      addReceipt(102, firstOwner);
+      addReceipt(103, secondOwner);
+      addReceipt(104, firstOwner);
       if (!cleanup) throw new Error('Cleanup hook was not installed');
-      cleanup().then(() => {
-        expect(events).to.deep.equal(['synthetic-inputter', 'DELETE']);
-        expect(Cypress.env('draftCasefileCleanupReceipts')).to.deep.equal([]);
-      });
-      cy.readFile(ledger, { log: false }).its('outstanding').should('deep.equal', []);
+      const runCleanup = cleanup;
+      runCleanup()
+        .then(() => {
+          expect(events).to.deep.equal([
+            firstOwner,
+            'DELETE 101',
+            'DELETE 102',
+            secondOwner,
+            'DELETE 103',
+            firstOwner,
+            'DELETE 104',
+          ]);
+          expect(Cypress.env('draftCasefileCleanupReceipts')).to.deep.equal([]);
+          events.length = 0;
+          addReceipt(105, firstOwner);
+          return runCleanup();
+        })
+        .then(() => {
+          expect(events).to.deep.equal([firstOwner, 'DELETE 105']);
+          expect(Cypress.env('draftCasefileCleanupReceipts')).to.deep.equal([]);
+        });
+      cy.readFile(ledgerPath(101), { log: false }).its('outstanding').should('deep.equal', []);
     },
   );
 });

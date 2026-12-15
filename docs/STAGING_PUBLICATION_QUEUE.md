@@ -11,6 +11,11 @@ by ARM ID. It does not create or take ownership of that Terraform-managed namesp
 The shared connection credentials remain usable for sending and listening on the
 new queue. The shared publication queue-name secret is omitted from this overlay.
 
+The staging overlay replaces the Maintenance chart's Key Vault secret list. It must
+include the server-side LaunchDarkly SDK key under the `LAUNCH_DARKLY_SDK_KEY`
+alias so the bundled backend can evaluate `release-1c-rm-create-case-files`.
+With the release disabled, the backend returns HTTP 404 for draft casefile requests.
+
 The queue is disabled in default chart values. Durable deployments continue using
 their existing dependencies, and dev PR deployments keep their existing Service
 Bus subchart configuration. The chart dependency cannot directly replace this

@@ -18,7 +18,7 @@ CHART = ROOT / "charts/opal-rm-frontend"
 
 def render(staging=False, build="408", raw_template=False):
     args = [os.environ.get("HELM", "helm"), "template", "opal-rm-frontend-staging", str(CHART),
-            "--namespace", "opal", "--set", "global.environment=stg"]
+            "--namespace", "opal", "--set", "global.environment=stg", "--set", "global.enableKeyVaults=true"]
     with tempfile.TemporaryDirectory() as directory:
         if staging:
             text = (CHART / "values.stg.template.yaml").read_text()
@@ -75,6 +75,24 @@ class StagingPublicationQueueTest(unittest.TestCase):
                for e in c.get("env", [])}
         self.assertEqual(env["SERVICEBUS_RM_PUBLISH_DRAFT_CASEFILE_QUEUE_NAME"], queue["spec"]["azureName"])
         self.assertEqual(env["OPAL_MAINTENANCE_DB_HOST"], "opal-rm-frontend-staging-postgresql")
+
+    def test_staging_backend_can_evaluate_the_draft_casefile_release_flag(self):
+        documents = render(staging=True)
+        backend, = [d for d in documents if d["kind"] == "Deployment"
+                    and "maintenance-service" in d["metadata"]["name"]]
+        pod = backend["spec"]["template"]["spec"]
+        container = next(c for c in pod["containers"] if c["name"] == backend["metadata"]["name"])
+        env = {e["name"]: e.get("value") for e in container["env"]}
+        self.assertEqual(env["LAUNCH_DARKLY_ENABLED"], "true")
+
+        mount = next(m for m in container["volumeMounts"] if m["mountPath"] == "/mnt/secrets/opal")
+        volume = next(v for v in pod["volumes"] if v["name"] == mount["name"])
+        provider_name = volume["csi"]["volumeAttributes"]["secretProviderClass"]
+        provider = next(d for d in documents if d["kind"] == "SecretProviderClass"
+                        and d["metadata"]["name"] == provider_name)
+        vault_objects = yaml.safe_load(provider["spec"]["parameters"]["objects"])["array"]
+        self.assertIn({"objectName": "launch-darkly-sdk-key", "objectType": "secret",
+                       "objectAlias": "LAUNCH_DARKLY_SDK_KEY"}, [yaml.safe_load(item) for item in vault_objects])
 
     def test_durable_release_does_not_provision_a_queue(self):
         self.assertFalse(any(d["kind"] == "NamespacesQueue" for d in render()))

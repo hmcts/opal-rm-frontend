@@ -1,3 +1,4 @@
+import { CasesAccountApplicantTabComponent } from './components/cases-account-applicant-tab/cases-account-applicant-tab.component';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
@@ -19,6 +20,7 @@ import type {
 @Component({
   selector: 'app-cases-account-applicant-details',
   imports: [
+    CasesAccountApplicantTabComponent,
     RouterLink,
     CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,

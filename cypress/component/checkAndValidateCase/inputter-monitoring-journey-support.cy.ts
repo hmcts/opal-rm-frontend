@@ -26,24 +26,31 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     originalEnvironment = Object.fromEntries(environmentKeys.map((key) => [key, Cypress.env(key)]));
     expectedFailure = false;
     observedFailure = false;
-    cy.then(() =>
-      Cypress.automation('remote:debugger:protocol', {
-        command: 'Emulation.setTimezoneOverride',
-        params: { timezoneId: 'Europe/London' },
-      }),
-    );
   });
 
-  afterEach(() => {
+  afterEach(function () {
     Cypress.env(originalEnvironment);
-    if (expectedFailure) expect(observedFailure, 'required assertion failure observed').to.equal(true);
-    cy.then(() =>
-      Cypress.automation('remote:debugger:protocol', {
-        command: 'Emulation.setTimezoneOverride',
-        params: { timezoneId: '' },
-      }),
-    );
+    if (expectedFailure && this.currentTest?.state !== 'failed') {
+      expect(observedFailure, 'required assertion failure observed').to.equal(true);
+    }
   });
+
+  function inLondonTimezone(assertCalendar: () => void): void {
+    cy.then(async () => {
+      const setTimezone = (timezoneId: string) =>
+        Cypress.automation('remote:debugger:protocol', {
+          command: 'Emulation.setTimezoneOverride',
+          params: { timezoneId },
+        });
+
+      await setTimezone('Europe/London');
+      try {
+        assertCalendar();
+      } finally {
+        await setTimezone('');
+      }
+    });
+  }
 
   // These literal calendar expectations are independent examples, not calls to the production date mapper.
   for (const sample of [
@@ -84,19 +91,23 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     },
   ]) {
     it(`AC1. should preserve calendar days across ${sample.label}`, { tags: buildTags() }, () => {
-      const calendar = monitoringCalendar(sample.timestamp, 7);
-      expect(calendar.from).to.equal(sample.from);
-      expect(calendar.to).to.equal(sample.to);
-      expect(new Date(calendar.now).toISOString()).to.equal(sample.now);
+      inLondonTimezone(() => {
+        const calendar = monitoringCalendar(sample.timestamp, 7);
+        expect(calendar.from).to.equal(sample.from);
+        expect(calendar.to).to.equal(sample.to);
+        expect(new Date(calendar.now).toISOString()).to.equal(sample.now);
+      });
     });
   }
 
   it('AC1. should use the local lifecycle date and compute the D+8 exclusion range', { tags: buildTags() }, () => {
-    const calendar = monitoringCalendar('2026-03-21T23:30:00-02:00', 8);
-    expect(calendar.from).to.equal('2026-03-23');
-    expect(calendar.to).to.equal('2026-03-30');
-    expect(new Date(calendar.now).toISOString()).to.equal('2026-03-30T11:00:00.000Z');
-    expect(() => monitoringCalendar('missing-date', 7)).to.throw('actual valid lifecycle timestamp');
+    inLondonTimezone(() => {
+      const calendar = monitoringCalendar('2026-03-21T23:30:00-02:00', 8);
+      expect(calendar.from).to.equal('2026-03-23');
+      expect(calendar.to).to.equal('2026-03-30');
+      expect(new Date(calendar.now).toISOString()).to.equal('2026-03-30T11:00:00.000Z');
+      expect(() => monitoringCalendar('missing-date', 7)).to.throw('actual valid lifecycle timestamp');
+    });
   });
 
   function snapshot(pending = false): IDraftCasefileSnapshot {
@@ -392,18 +403,18 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     cy.get(S.heading).should('not.be.focused');
   });
 
-  it(
-    'AC1, AC6. should reject heading focus stolen from the consulted keyboard tab',
-    { tags: buildTags(), defaultCommandTimeout: 100 },
-    () => {
-      controlledDashboard({ count: 0 }, null, { consultation: 'heading' });
-      expectDomFailure('focused');
-      const actions = new InputterCasefileMonitoringActions();
-      actions.observe('synthetic-selected-id');
-      actions.open('in-review');
-      actions.consult('rejected');
-    },
-  );
+  it('AC1, AC6. should reject heading focus stolen from the consulted keyboard tab', { tags: buildTags() }, () => {
+    controlledDashboard({ count: 0 }, null, { consultation: 'heading' });
+    const actions = new InputterCasefileMonitoringActions();
+    actions.observe('synthetic-selected-id');
+    actions.open('in-review');
+    // Require the failure, but only accept it after native Enter activates Rejected.
+    expectedFailure = true;
+    cy.get(S.tab('rejected')).then(($tab) => {
+      $tab.one('click', () => expectDomFailure('focused'));
+    });
+    actions.consult('rejected');
+  });
 
   for (const sample of [
     { count: 0, badge: null, wrong: '0', failure: 'not to exist' },

@@ -176,6 +176,8 @@ function harness(kind: RejectedAmendmentKind, faults: Faults = {}) {
   let document!: Document;
   let detailResponse: Record<string, unknown>;
   let awaitingCachedProof = false;
+  let pendingSavedPath: string | undefined;
+  let pendingReferences = 0;
   let returnedDashboardReceipt: Record<string, unknown> | undefined;
   const response = (snapshot: IDraftCasefileSnapshot, statusCode = 200) => ({
     statusCode,
@@ -582,12 +584,30 @@ function harness(kind: RejectedAmendmentKind, faults: Faults = {}) {
         return { response: detailResponse };
       }
       if (alias === '@amendmentSavedDetail') {
+        // All three terms use MAT. Cached countries and creditors issue no requests on a warm visit.
+        const resources = ['results/MAT', 'maintenance-applications'];
+        if (!faults.cachedSavedRead) resources.push('countries', 'major-creditors');
+        pendingSavedPath = state.path;
+        state.path = state.path.includes('/review/') ? CHECKER : DASHBOARD;
+        pendingReferences = resources.length;
+        for (const resource of resources)
+          emit('GET', `/opal-maintenance-service/${resource}`, {}, undefined, { statusCode: 200 });
         if (faults.cachedSavedRead) {
           awaitingCachedProof = true;
           state.events.push('cached-browser-read');
           return { response: { ...detailResponse, statusCode: 304, body: '' } };
         }
         return { response: detailResponse };
+      }
+      if (alias.startsWith('@amendmentSavedReference-')) {
+        const observed = collectionReceipts.get(alias.slice(1))?.shift();
+        if (!observed || !pendingSavedPath) throw new Error('Missing controlled saved reference');
+        if (--pendingReferences === 0) {
+          state.path = pendingSavedPath;
+          pendingSavedPath = undefined;
+          state.events.push('saved-references-ready');
+        }
+        return observed;
       }
       if (alias === '@amendmentReturnedDashboard') {
         if (!returnedDashboardReceipt) throw new Error('Missing controlled personal dashboard return');
@@ -814,6 +834,7 @@ describe('PO-10623 real journey orchestration (controlled support only)', { retr
             expect(state.submissions).to.equal(kind === 'retry' ? 2 : 1);
           }
           if (kind === 'stale') {
+            expect(state.events.filter((event) => event === 'saved-references-ready')).to.have.length(1);
             expect(state.events.filter((event) => event.startsWith('auth:'))).to.deep.equal(['auth:synthetic-A']);
             expect(
               state.saved.draft.casefile.respondent_account.respondent.party_details.individual_details!.forenames,

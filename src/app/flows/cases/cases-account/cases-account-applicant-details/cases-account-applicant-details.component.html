@@ -31,7 +31,7 @@
         [warning]="false"
         [confirmed]="savedConfirmation()"
         [refreshDisabled]="false"
-        confirmationMessage="Applicant details updated."
+        [confirmationMessage]="savedMessage"
         (dismissConfirmation)="dismissSaved()"
       />
       <app-applicant-account-header

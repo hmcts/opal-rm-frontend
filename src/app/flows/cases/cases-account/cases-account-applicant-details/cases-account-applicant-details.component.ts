@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
+import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../routing/cases-account-details-root.constant';
@@ -38,6 +39,8 @@ export class CasesAccountApplicantDetailsComponent extends AccountDetailsBaseCom
   ApplicantAccountHeaderSummary,
   ApplicantAccountAtAGlance
 > {
+  protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.applicantUpdated;
+
   protected readonly accountRoute = APPLICANT_ACCOUNT_ROUTE;
   constructor() {
     super(

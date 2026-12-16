@@ -282,7 +282,7 @@ describe('Applicant Change through real routes and HTTP errors', () => {
     expect(unload.defaultPrevented).toBe(true);
     expect(await router.navigateByUrl('/destination')).toBe(false);
     expect(confirm).toHaveBeenCalledWith(
-      'WARNING: You have unsaved changes. Press Cancel to go back and save these changes, or OK to lose these changes.',
+      'WARNING: Are you sure you want to leave this page? Any information you entered will be lost.',
     );
     expect(harness.routeNativeElement!.querySelector('form')).not.toBeNull();
   });

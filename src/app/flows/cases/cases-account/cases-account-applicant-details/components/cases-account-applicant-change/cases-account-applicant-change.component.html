@@ -4,7 +4,7 @@
   heading="Applicant details"
   alertId="applicant-change-error"
   savedPrefix="applicant-saved"
-  savedMessage="Applicant details updated."
+  [savedMessage]="savedMessage"
   [returnPath]="returnPath"
   [formTemplate]="formTemplate"
   (returnToAccount)="returnToAccount($event)"

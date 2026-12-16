@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CasesApplicantIndividualFormComponent } from '../../../../components/cases-applicant-individual-form/cases-applicant-individual-form.component';
 import { CasesApplicantOrganisationFormComponent } from '../../../../components/cases-applicant-organisation-form/cases-applicant-organisation-form.component';
 import { AccountEditorBaseComponent } from '../../../components/abstract/account-editor-base/account-editor-base.component';
+import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../../../constants/account-details-banner-messages.constant';
 import { AccountEditorShellComponent } from '../../../components/account-editor-shell/account-editor-shell.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';
 import { ApplicantAccountChangeStore } from '../../stores/applicant-account-change.store';
@@ -23,6 +24,8 @@ export class CasesAccountApplicantChangeComponent extends AccountEditorBaseCompo
   ApplicantAccountChangeEntry,
   ApplicantAccountChangeForm
 > {
+  protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.applicantUpdated;
+
   public constructor() {
     const state = inject(ApplicantAccountChangeStore);
     super(state, {

@@ -1,3 +1,4 @@
+import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefile-test-copy.constant';
 import { ApplicantAccountDetailsSelectors as S } from '../../../shared/selectors/applicant-account-details.selectors';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import type { Router } from '@angular/router';
@@ -305,12 +306,23 @@ describe('PO-11765 Change Applicant details', () => {
     () => {
       setupApplicantChange();
       cy.get(S.field('first_names')).should('be.visible').clear().type('Retained');
-      cy.on('window:confirm', () => false);
+      cy.window().then((window) => {
+        const confirm = cy.stub(window, 'confirm').as('confirm');
+        confirm.onFirstCall().returns(false);
+        confirm.onSecondCall().returns(true);
+      });
       cy.get(S.cancel).click();
+      cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
       cy.get('@applicantRouter')
         .its('url')
         .should('eq', editor + '#party-details');
       cy.get(S.field('first_names')).should('have.value', 'Retained');
+      cy.get(S.cancel).click();
+      cy.get('@applicantRouter')
+        .its('url')
+        .should('eq', detailsPath + '#applicant');
+      cy.get('#applicant-details-heading').should('be.visible');
+      cy.get('@confirm').should('have.been.calledTwice');
       cy.get('@patch.all').should('have.length', 0);
     },
   );

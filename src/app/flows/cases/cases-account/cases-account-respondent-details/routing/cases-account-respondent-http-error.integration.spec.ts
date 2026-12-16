@@ -45,7 +45,6 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
   const permissionDeniedUrl = '/error/permission-denied';
 
   function finishEditorLoad(http: HttpTestingController): void {
-    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
     http
       .expectOne(reads + '/respondent-account-party')
       .flush(RESPONDENT_EDIT_PARTY_MOCK, { headers: { ETag: '"v1"' } });

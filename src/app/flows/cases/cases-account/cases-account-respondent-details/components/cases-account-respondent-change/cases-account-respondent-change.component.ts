@@ -11,17 +11,11 @@ import {
   Injector,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import {
-  ActivatedRoute,
-  NavigationStart,
-  NavigationEnd,
-  NavigationCancel,
-  NavigationCancellationCode,
-  NavigationError,
-  NavigationSkipped,
-  Router,
-  type Event as RouterNavigationEvent,
-} from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
+import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
+import type { AccountEditorSetupResult } from '../../../types/account-editor-setup-result.type';
+import type { RespondentAccountChangeEntry } from '../../interfaces/respondent-account-change-entry.interface';
 import { CasesRespondentDetailsFormComponent } from '../../../../components/cases-respondent-details-form/cases-respondent-details-form.component';
 import type { ICasesRespondentDetailsForm } from '../../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form.interface';
 import { AccountDetailsReadErrorComponent } from '../../../components/account-details-read-error/account-details-read-error.component';
@@ -49,6 +43,7 @@ export class CasesAccountRespondentChangeComponent {
   private readonly injector = inject(Injector);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
   private accountId = 0;
+  protected readonly routeReads = new AccountDetailsRouteReads();
   protected readonly state = inject(RespondentAccountChangeStore);
   protected readonly entries = computed(() => {
     const entry = this.state.entry();
@@ -57,8 +52,22 @@ export class CasesAccountRespondentChangeComponent {
   protected returnPath = '';
 
   public constructor() {
-    this.loadCommittedAccount();
-    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => this.handleNavigation(event));
+    this.routeReads.connectEditor(
+      this.route.data.pipe(
+        map(
+          (data) =>
+            data['respondentChange'] as AccountDetailsRouteLoad<AccountEditorSetupResult<RespondentAccountChangeEntry>>,
+        ),
+      ),
+      {
+        begin: (id) => {
+          this.accountId = id;
+          this.returnPath = `${RESPONDENT_ACCOUNT_ROUTE}/${id}/details#respondent`;
+          this.state.begin(id);
+        },
+        initialise: (result) => this.state.initialise(result),
+      },
+    );
     effect((onCleanup) => {
       const entry = this.state.entry();
       const fragment = this.fragment();
@@ -87,29 +96,6 @@ export class CasesAccountRespondentChangeComponent {
       const returningToAccount = destination !== undefined && this.router.serializeUrl(destination) === this.returnPath;
       this.state.close(returningToAccount);
     });
-  }
-
-  private handleNavigation(event: RouterNavigationEvent): void {
-    if (event instanceof NavigationStart) this.state.suspendRead();
-    if (event instanceof NavigationEnd) this.loadCommittedAccount();
-    if (
-      event instanceof NavigationEnd ||
-      event instanceof NavigationError ||
-      event instanceof NavigationSkipped ||
-      (event instanceof NavigationCancel &&
-        event.code !== NavigationCancellationCode.Redirect &&
-        event.code !== NavigationCancellationCode.SupersededByNewNavigation)
-    ) {
-      this.state.resumeRead();
-    }
-  }
-
-  private loadCommittedAccount(): void {
-    const id = Number(this.route.snapshot.parent!.paramMap.get('respondentAccountId'));
-    if (id === this.accountId) return;
-    this.accountId = id;
-    this.returnPath = `${RESPONDENT_ACCOUNT_ROUTE}/${id}/details#respondent`;
-    this.state.load(id);
   }
 
   private focusSaveError(): void {

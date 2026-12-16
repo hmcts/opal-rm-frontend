@@ -70,7 +70,6 @@ describe('Respondent Change routed editor', () => {
     const nav = harness.navigateByUrl(root + '/respondent/change#' + fragment);
     (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
     await nav;
-    http.expectOne(api + '/header-summary').flush(header);
     http.expectOne(api + '/respondent-account-party').flush(response, { headers: { ETag: '"original"' } });
     http
       .expectOne((req) => req.url === '/opal-maintenance-service/countries')
@@ -95,6 +94,32 @@ describe('Respondent Change routed editor', () => {
       .dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     harness.detectChanges();
   }
+
+  it.each(['party', 'countries'])(
+    'mounts the loading announcement while %s is held, without a second Header',
+    async (held) => {
+      const navigation = harness.navigateByUrl(root + '/respondent/change#party-details');
+      (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
+      await navigation;
+      harness.detectChanges();
+      const details = http.expectOne(api + '/respondent-account-party');
+      const countries = http.expectOne((request) => request.url === '/opal-maintenance-service/countries');
+      http.expectNone(api + '/header-summary');
+      const finishDetails = () => details.flush(party, { headers: { ETag: '"original"' } });
+      const finishCountries = () =>
+        countries.flush({ count: 1, refData: [{ country_id: 1, country_name: 'Poland', active: true }] });
+      if (held === 'party') finishCountries();
+      else finishDetails();
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('output')?.textContent).toContain('Loading Respondent details');
+      expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+      if (held === 'party') finishDetails();
+      else finishCountries();
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('form')).not.toBeNull();
+      http.verify();
+    },
+  );
 
   it('retains the form on rejected Cancel and protects native unload with the required warning', async () => {
     await open('contact-details');
@@ -441,7 +466,6 @@ describe('Respondent Change routed editor', () => {
     await navigation;
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
-    http.expectOne(nextApi + '/header-summary').flush(nextHeader);
     http.expectOne(nextApi + '/respondent-account-party').flush(nextParty, { headers: { ETag: '"next"' } });
     harness.detectChanges();
     TestBed.tick();
@@ -462,14 +486,14 @@ describe('Respondent Change routed editor', () => {
     const navigation = harness.navigateByUrl(root + '/respondent/change#party-details');
     (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
     await navigation;
-    const oldRead = http.expectOne(api + '/header-summary');
+    const oldRead = http.expectOne(api + '/respondent-account-party');
+    http.expectOne((req) => req.url === '/opal-maintenance-service/countries');
     const departure = router.navigateByUrl('/destination');
     await vi.waitFor(() => expect(destinationGuard.observers).toHaveLength(1));
     expect(oldRead.cancelled).toBe(true);
     destinationGuard.next(false);
     destinationGuard.complete();
     expect(await departure).toBe(false);
-    (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
     http.expectOne(api + '/respondent-account-party').flush(party, { headers: { ETag: '"original"' } });
     http
       .expectOne((req) => req.url === '/opal-maintenance-service/countries')
@@ -483,10 +507,10 @@ describe('Respondent Change routed editor', () => {
     const nav = harness.navigateByUrl(root + '/respondent/change#party-details');
     (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
     await nav;
-    const old = http.expectOne(api + '/header-summary');
+    const old = http.expectOne(api + '/respondent-account-party');
+    http.expectOne((req) => req.url === '/opal-maintenance-service/countries');
     await expect(router.navigateByUrl('/missing-editor-destination')).rejects.toThrow();
     expect(old.cancelled).toBe(true);
-    (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
     http.expectOne(api + '/respondent-account-party').flush(party, { headers: { ETag: '"original"' } });
     http
       .expectOne((req) => req.url === '/opal-maintenance-service/countries')
@@ -501,7 +525,8 @@ describe('Respondent Change routed editor', () => {
     const nav = harness.navigateByUrl(root + '/respondent/change#party-details');
     (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
     await nav;
-    const old = http.expectOne(api + '/header-summary');
+    const old = http.expectOne(api + '/respondent-account-party');
+    http.expectOne((req) => req.url === '/opal-maintenance-service/countries');
     const departure = router.navigateByUrl('/destination');
     await vi.waitFor(() => expect(destinationGuard.observers).toHaveLength(1));
     expect(await router.navigateByUrl('/error/permission-denied')).toBe(true);
@@ -515,7 +540,8 @@ describe('Respondent Change routed editor', () => {
     const nav = harness.navigateByUrl(root + '/respondent/change#party-details');
     (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
     await nav;
-    const old = http.expectOne(api + '/header-summary');
+    const old = http.expectOne(api + '/respondent-account-party');
+    http.expectOne((req) => req.url === '/opal-maintenance-service/countries');
     expect(await router.navigateByUrl('/redirecting')).toBe(true);
     expect(router.url).toBe('/error/permission-denied');
     expect(old.cancelled).toBe(true);
@@ -526,7 +552,6 @@ describe('Respondent Change routed editor', () => {
     const nav = harness.navigateByUrl(root + '/respondent/change#party-details');
     (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header);
     await nav;
-    http.expectOne(api + '/header-summary').flush(header);
     http.expectOne(api + '/respondent-account-party').flush(party, { headers: { ETag: '"original"' } });
     const countries = http.expectOne((req) => req.url === '/opal-maintenance-service/countries');
     const departure = router.navigateByUrl('/destination');

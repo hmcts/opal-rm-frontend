@@ -215,7 +215,8 @@ describe('PO-11755 Respondent tab', () => {
       if (access === 'owning') {
         cy.get('@respondentRouter').its('url').should('eq', url);
         cy.contains('h1', /^Respondent details$/).should('be.visible');
-        cy.get('@accountHeader.all').should('have.length', 2);
+        cy.get('@accountHeader.all').should('have.length', 1);
+        cy.get('#create_casefile_respondent_details_first_names').should('be.visible');
         cy.contains('a', 'Cancel').click();
         cy.get('@respondentRouter').its('url').should('eq', tabUrl);
       } else {

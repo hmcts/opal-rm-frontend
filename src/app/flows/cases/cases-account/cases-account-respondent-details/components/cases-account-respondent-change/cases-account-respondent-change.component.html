@@ -4,7 +4,7 @@
     label="Respondent details"
     alertId="respondent-change-error"
   />
-  @if (state.loading()) {
+  @if (routeReads.opening()) {
     <h1 class="govuk-heading-l">Respondent details</h1>
     <output class="govuk-body govuk-!-display-block">Loading Respondent details</output>
   } @else if (state.phase() === 'saved') {

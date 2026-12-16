@@ -1,9 +1,17 @@
+import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import {
+  Router,
+  RedirectCommand,
+  UrlTree,
+  convertToParamMap,
+  type ActivatedRouteSnapshot,
+  type RouterStateSnapshot,
+} from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { EMPTY, firstValueFrom, of, Subject, throwError } from 'rxjs';
+import { EMPTY, firstValueFrom, of, Subject, throwError, type Observable } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
@@ -11,9 +19,17 @@ import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../../services/opal-main
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { RespondentAccountChangeMapperService } from '../services/respondent-account-change-mapper.service';
 import { RespondentAccountChangeStore } from './respondent-account-change.store';
+import { respondentAccountChangeResolver } from '../routing/respondent-account-change.resolver';
+import type { AccountDetailsRouteLoad } from '../../routing/account-details-route-reads';
+import type { AccountEditorSetupResult } from '../../types/account-editor-setup-result.type';
+import type { RespondentAccountChangeEntry } from '../interfaces/respondent-account-change-entry.interface';
 
 describe('Respondent account editor state', () => {
-  const permission = { hasPermissionAccess: vi.fn(), hasBusinessUnitPermissionAccess: vi.fn() };
+  const permission = {
+    getUniquePermissions: () => [PERMISSIONS['search-and-view-accounts']],
+    hasPermissionAccess: vi.fn(),
+    hasBusinessUnitPermissionAccess: vi.fn(),
+  };
   const navigation = vi.fn();
   const banner = { error: false, title: '', message: '', operationId: null };
   const api = {
@@ -23,6 +39,26 @@ describe('Respondent account editor state', () => {
     replaceRespondentAccountParty: vi.fn(),
   };
   let state: InstanceType<typeof RespondentAccountChangeStore>;
+  const setBannerError = vi.fn();
+  function load(id: number): void {
+    state.begin(id);
+    const result = TestBed.runInInjectionContext(() =>
+      respondentAccountChangeResolver(
+        {
+          paramMap: convertToParamMap({}),
+          parent: { paramMap: convertToParamMap({ respondentAccountId: String(id) }) },
+        } as ActivatedRouteSnapshot,
+        {} as RouterStateSnapshot,
+      ),
+    ) as Observable<AccountDetailsRouteLoad<AccountEditorSetupResult<RespondentAccountChangeEntry>> | RedirectCommand>;
+    result.subscribe((resolved) => {
+      if (resolved instanceof RedirectCommand) {
+        navigation(resolved.redirectTo);
+        return;
+      }
+      resolved.reads(false).subscribe((entry) => state.initialise(entry));
+    });
+  }
   beforeEach(() => {
     vi.resetAllMocks();
     permission.hasPermissionAccess.mockReturnValue(true);
@@ -44,13 +80,24 @@ describe('Respondent account editor state', () => {
           provide: PermissionsService,
           useValue: permission,
         },
-        { provide: Router, useValue: { navigate: navigation } },
+        {
+          provide: Router,
+          useValue: {
+            navigate: navigation,
+            createUrlTree: (commands: string[]) => {
+              const tree = new UrlTree();
+              Object.assign(tree, { commands });
+              return tree;
+            },
+          },
+        },
         {
           provide: GlobalStore,
           useValue: {
             userState: () => ({ business_unit_users: [{}] }),
             bannerError: () => banner,
             resetBannerError: vi.fn(),
+            setBannerError,
           },
         },
       ],
@@ -61,17 +108,16 @@ describe('Respondent account editor state', () => {
   it('opens Header first and only publishes a complete form', () => {
     const held = new Subject<{ body: typeof header; etag: string }>();
     api.getRespondentAccountHeaderSummary.mockReturnValue(held);
-    state.load(header.respondentAccountId);
-    expect(state.loading()).toBe(true);
+    load(header.respondentAccountId);
+    expect(state.entry()).toBeNull();
     expect(api.getRespondentDetails).not.toHaveBeenCalled();
     held.next({ body: header, etag: 'header' });
     held.complete();
     expect(state.entry()?.form.create_casefile_respondent_details_first_names).toBe('Synthetic');
-    expect(state.loading()).toBe(false);
   });
 
   it('retains original version and edits during an unconfirmed empty response, allowing deliberate retry', async () => {
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     state.setDirty(true);
     api.replaceRespondentAccountParty.mockReturnValueOnce(EMPTY);
     const form = state.entry()!.form;
@@ -88,7 +134,7 @@ describe('Respondent account editor state', () => {
   });
 
   it.each([409, 403, 500])('allows a genuine terminal %s redirect and discards dirty state', async (status) => {
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     state.setDirty(true);
     api.replaceRespondentAccountParty.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status, error: { retriable: false } })),
@@ -100,7 +146,7 @@ describe('Respondent account editor state', () => {
   });
 
   it('prevents duplicate writes and ignores late completions from an earlier account', () => {
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     state.setDirty(true);
     const held = new Subject<HttpResponse<unknown>>();
     api.replaceRespondentAccountParty.mockReturnValue(held);
@@ -108,7 +154,7 @@ describe('Respondent account editor state', () => {
     state.save(state.entry()!.form).subscribe();
     expect(api.replaceRespondentAccountParty).toHaveBeenCalledOnce();
     state.close();
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     held.next(new HttpResponse({ body: party }));
     held.complete();
     expect(state.phase()).toBe('editing');
@@ -120,19 +166,17 @@ describe('Respondent account editor state', () => {
     api.getRespondentDetails.mockReturnValue(
       of({ body: { ...party, address: { lines: ['1 Example Road'] } }, etag: 'version' }),
     );
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     expect(state.entry()).toBeNull();
     expect(state.error()).not.toBeNull();
-    expect(state.loading()).toBe(false);
   });
-  it.each([503, 409])('keeps a Header %s failure local and does not open blank editable data', (status) => {
+  it.each([503, 409])('keeps a Header %s failure on the origin and does not open blank editable data', (status) => {
     api.getRespondentAccountHeaderSummary.mockReturnValue(
       status === 409 ? EMPTY : throwError(() => new HttpErrorResponse({ status, error: { retriable: true } })),
     );
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     expect(state.entry()).toBeNull();
-    expect(state.error()).not.toBeNull();
-    expect(state.loading()).toBe(false);
+    expect(setBannerError).toHaveBeenCalled();
     expect(api.getRespondentDetails).not.toHaveBeenCalled();
   });
 
@@ -140,8 +184,7 @@ describe('Respondent account editor state', () => {
     api.getRespondentAccountHeaderSummary.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 403, error: { retriable: false } })),
     );
-    state.load(header.respondentAccountId);
-    expect(state.phase()).toBe('terminal');
+    load(header.respondentAccountId);
     expect(state.entry()).toBeNull();
     expect(api.getRespondentDetails).not.toHaveBeenCalled();
   });
@@ -150,10 +193,9 @@ describe('Respondent account editor state', () => {
     'does not publish incomplete data after %s fails',
     (method) => {
       api[method].mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503, error: { retriable: true } })));
-      state.load(header.respondentAccountId);
+      load(header.respondentAccountId);
       expect(state.entry()).toBeNull();
       expect(state.error()).not.toBeNull();
-      expect(state.loading()).toBe(false);
     },
   );
 
@@ -161,7 +203,7 @@ describe('Respondent account editor state', () => {
     'rejects missing or unrelated authoritative countries %s',
     ({ refData }) => {
       api.getCountries.mockReturnValue(of({ count: refData.length, refData }));
-      state.load(header.respondentAccountId);
+      load(header.respondentAccountId);
       expect(state.entry()).toBeNull();
       expect(state.error()).not.toBeNull();
     },
@@ -183,22 +225,17 @@ describe('Respondent account editor state', () => {
         ],
       }),
     );
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     expect(state.entry()?.context).toMatchObject({ age: null });
     expect(state.entry()?.countries).toHaveLength(1);
   });
 
-  it('cancels a pending initial read before another session starts', () => {
-    const held = new Subject<{ body: typeof header; etag: string }>();
-    api.getRespondentAccountHeaderSummary.mockReturnValueOnce(held);
-    state.load(header.respondentAccountId);
-    state.close();
-    state.load(header.respondentAccountId);
-    held.next({ body: header, etag: 'late' });
-    held.complete();
-    expect(state.entry()?.key).toBe(3);
-    expect(state.loading()).toBe(false);
-    expect(api.getRespondentDetails).toHaveBeenCalledOnce();
+  it('clears a previous entry synchronously before the next resolved data arrives', () => {
+    load(header.respondentAccountId);
+    expect(state.entry()).not.toBeNull();
+    state.begin(header.respondentAccountId);
+    expect(state.entry()).toBeNull();
+    expect(state.error()).toBeNull();
   });
 
   it.each([
@@ -206,7 +243,7 @@ describe('Respondent account editor state', () => {
     new HttpErrorResponse({ status: 0 }),
     new Error('Malformed response'),
   ])('retains edits and the original token after recoverable or unknown failure', async (error) => {
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     state.setDirty(true);
     api.replaceRespondentAccountParty.mockReturnValue(throwError(() => error));
     expect(await firstValueFrom(state.save(state.entry()!.form))).toBe(false);
@@ -219,7 +256,7 @@ describe('Respondent account editor state', () => {
 
   it('refuses writes outside an editable session and ignores dirty emissions after confirmation', async () => {
     expect(await firstValueFrom(state.save({} as never))).toBe(false);
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     expect(await firstValueFrom(state.save(state.entry()!.form))).toBe(true);
     state.setDirty(true);
     expect(state.dirty()).toBe(false);
@@ -228,7 +265,7 @@ describe('Respondent account editor state', () => {
   });
 
   it('does not clear pending when a child clean emission occurs during a save', () => {
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     state.setDirty(true);
     const held = new Subject<HttpResponse<unknown>>();
     api.replaceRespondentAccountParty.mockReturnValue(held);
@@ -243,7 +280,7 @@ describe('Respondent account editor state', () => {
   });
 
   it('waits for the current write even when the pending stream last reported an idle editor', () => {
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     TestBed.tick();
     const held = new Subject<HttpResponse<unknown>>();
     api.replaceRespondentAccountParty.mockReturnValue(held);
@@ -264,7 +301,7 @@ describe('Respondent account editor state', () => {
   it.each(['respondentAccountId', 'respondentAccountPartyId', 'partyId'] as const)(
     'validates the freshly read %s instead of using the saved response as editable data',
     async (key) => {
-      state.load(header.respondentAccountId);
+      load(header.respondentAccountId);
       state.setDirty(true);
       const other = { ...party, [key]: party[key] + 1 };
       api.replaceRespondentAccountParty.mockReturnValue(of(new HttpResponse({ body: other })));
@@ -274,14 +311,14 @@ describe('Respondent account editor state', () => {
       expect(api.replaceRespondentAccountParty).toHaveBeenCalledOnce();
 
       api.getRespondentDetails.mockReturnValue(of({ body: other, etag: '"saved"' }));
-      state.load(header.respondentAccountId);
+      load(header.respondentAccountId);
       expect(state.entry()).toBeNull();
       expect(state.error()).not.toBeNull();
     },
   );
 
   it.each([false, true])('preserves the saved receipt only for the immediate account return: %s', async (returning) => {
-    state.load(header.respondentAccountId);
+    load(header.respondentAccountId);
     expect(await firstValueFrom(state.save(state.entry()!.form))).toBe(true);
     if (returning) state.close(true);
     else state.close();
@@ -294,14 +331,13 @@ describe('Respondent account editor state', () => {
     (access) => {
       permission.hasBusinessUnitPermissionAccess.mockReturnValue(false);
       permission.hasPermissionAccess.mockReturnValue(access !== 'hidden');
-      state.load(header.respondentAccountId);
+      load(header.respondentAccountId);
       expect(state.entry()).toBeNull();
-      expect(state.phase()).toBe('terminal');
       expect(api.getRespondentDetails).not.toHaveBeenCalled();
-      expect(navigation).toHaveBeenCalledWith(
+      expect(navigation.mock.calls[0][0].commands).toEqual(
         access === 'denied'
           ? ['/cases/account/respondent', header.respondentAccountId, 'respondent', 'change', 'permission-denied']
-          : ['/error/permission-denied'],
+          : ['error/permission-denied'],
       );
     },
   );

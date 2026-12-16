@@ -1,14 +1,25 @@
 import { casesApplicantAccountFieldErrors } from '../../utils/cases-applicant-account-field-errors';
 import { casesApplicantNonUkAccountNumberValidator } from '../../validators/cases-applicant-bank.validator';
-import { DestroyRef, signal, type Signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  input,
+  Input,
+  OnInit,
+  Output,
+  signal,
+  type Signal,
+} from '@angular/core';
 import { CasesFormAliasIdentities } from '../../utils/cases-form-alias-identities';
 import { connectCasesSuppliedAge } from '../../utils/cases-supplied-age';
 import { casesAccountDateOfBirthValidator } from '../../validators/cases-account-date-of-birth.validator';
 import type { ICasesAccountFormAlias } from '../../interfaces/cases-account-form-alias.interface';
-import { computed, input } from '@angular/core';
 import type { CasesApplicantFormContext } from '../../types/cases-applicant-form-context.type';
 import { casesUnavailableCountryMessage } from '../../utils/cases-unavailable-country-message';
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { IAlphagovAccessibleAutocompleteItem } from '@hmcts/opal-frontend-common/components/alphagov/alphagov-accessible-autocomplete/interfaces';
 import { GovukButtonComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-button';

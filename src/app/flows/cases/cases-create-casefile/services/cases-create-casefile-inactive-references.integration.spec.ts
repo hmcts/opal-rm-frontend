@@ -1,4 +1,4 @@
-import { CasesCreateCasefileApplicantIndividualFormComponent } from '../cases-create-casefile-applicant-individual/cases-create-casefile-applicant-individual-form/cases-create-casefile-applicant-individual-form.component';
+import { CasesApplicantIndividualFormComponent } from '../../components/cases-applicant-individual-form/cases-applicant-individual-form.component';
 import { CasesCreateCasefileMinorCreditorDetailsFormComponent } from '../cases-create-casefile-minor-creditor-details/cases-create-casefile-minor-creditor-details-form/cases-create-casefile-minor-creditor-details-form.component';
 import { MINOR_CREDITOR_DETAILS_MOCK } from '../cases-create-casefile-minor-creditor-details/mocks/cases-create-casefile-minor-creditor.mock';
 import { CasesCreateCasefileCentralAuthorityFormComponent } from '../cases-create-casefile-central-authority/cases-create-casefile-central-authority-form/cases-create-casefile-central-authority-form.component';
@@ -204,8 +204,8 @@ describe('saved inactive references in real amendment editors', () => {
     const before = structuredClone(store.applicantDetails());
     await router.navigateByUrl('/cases/create-casefile/applicant-details/individual');
     await settle();
-    const child = fixture.debugElement.query(By.directive(CasesCreateCasefileApplicantIndividualFormComponent))
-      .componentInstance as CasesCreateCasefileApplicantIndividualFormComponent;
+    const child = fixture.debugElement.query(By.directive(CasesApplicantIndividualFormComponent))
+      .componentInstance as CasesApplicantIndividualFormComponent;
     await vi.waitFor(() =>
       expect(
         (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(

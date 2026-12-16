@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
-import type { ICasesCreateCasefileApplicantOrganisationFormData } from '../interfaces/cases-create-casefile-applicant-organisation-form-data.interface';
+import type { ICasesApplicantOrganisationFormData } from '../../../components/cases-applicant-organisation-form/interfaces/cases-applicant-organisation-form-data.interface';
 import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS } from '../../cases-create-casefile-applicant-individual/mocks/cases-create-casefile-applicant-individual.mock';
 import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_MOCKS } from '../mocks/cases-create-casefile-applicant-organisation.mock';
 import { CasesCreateCasefileApplicantOrganisationMapperService } from './cases-create-casefile-applicant-organisation-mapper.service';
@@ -78,7 +78,7 @@ describe('CasesCreateCasefileApplicantOrganisationMapperService', () => {
 
   it.each<{
     description: string;
-    formData: ICasesCreateCasefileApplicantOrganisationFormData;
+    formData: ICasesApplicantOrganisationFormData;
   }>([
     {
       description: 'organisation name',

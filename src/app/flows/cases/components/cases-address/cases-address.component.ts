@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, input } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { AbstractNestedFormBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-nested-form-base';
 import type { IAbstractFormControlErrorMessage } from '@hmcts/opal-frontend-common/components/abstract/interfaces';
@@ -14,6 +14,7 @@ import type { ICasesAddressFieldNames } from './interfaces/cases-address-field-n
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesAddressComponent extends AbstractNestedFormBaseComponent {
+  public readonly countryHint = input('');
   @Input({ required: true }) public override form!: FormGroup;
   @Input({ required: true }) public override formControlErrorMessages!: IAbstractFormControlErrorMessage;
   @Input({ required: true }) public fieldNames!: ICasesAddressFieldNames;

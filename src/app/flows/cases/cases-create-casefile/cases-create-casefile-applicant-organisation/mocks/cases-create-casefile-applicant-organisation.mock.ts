@@ -1,8 +1,8 @@
 import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantOrganisation } from '../../interfaces/cases-create-casefile-applicant-organisation.interface';
-import type { ICasesCreateCasefileApplicantOrganisationFormData } from '../interfaces/cases-create-casefile-applicant-organisation-form-data.interface';
+import type { ICasesApplicantOrganisationFormData } from '../../../components/cases-applicant-organisation-form/interfaces/cases-applicant-organisation-form-data.interface';
 
-const emptyFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
+const emptyFormData: ICasesApplicantOrganisationFormData = {
   create_casefile_applicant_organisation_name: null,
   create_casefile_applicant_organisation_foreign_authority_reference: null,
   create_casefile_applicant_organisation_main_email_address: null,
@@ -30,7 +30,7 @@ const emptyFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
   create_casefile_applicant_organisation_non_uk_bank_account_number: null,
 };
 
-const validUkFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
+const validUkFormData: ICasesApplicantOrganisationFormData = {
   ...emptyFormData,
   create_casefile_applicant_organisation_name: 'Example Organisation',
   create_casefile_applicant_organisation_foreign_authority_reference: 'FA9803',
@@ -79,7 +79,7 @@ const savedUk: ICasesCreateCasefileApplicantOrganisation = {
   },
 };
 
-const validNonUkFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
+const validNonUkFormData: ICasesApplicantOrganisationFormData = {
   ...validUkFormData,
   create_casefile_applicant_organisation_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
   create_casefile_applicant_organisation_uk_bank_name_on_account: null,
@@ -109,7 +109,7 @@ const savedNonUk: ICasesCreateCasefileApplicantOrganisation = {
   },
 };
 
-const validNoneFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
+const validNoneFormData: ICasesApplicantOrganisationFormData = {
   ...validUkFormData,
   create_casefile_applicant_organisation_bank_type: CASES_APPLICANT_BANK_TYPES.NONE,
   create_casefile_applicant_organisation_uk_bank_name_on_account: null,

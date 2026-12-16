@@ -1,4 +1,4 @@
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS } from '../constants/cases-create-casefile-applicant-bank-options.constant';
+import { CASES_APPLICANT_BANK_OPTIONS } from '../../constants/cases-applicant-bank-options.constant';
 import type { ICasesCreateCasefileMinorCreditor } from '../interfaces/cases-create-casefile-minor-creditor.interface';
 import { DateTime } from 'luxon';
 import type { IOpalMaintenanceCountryReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
@@ -108,7 +108,7 @@ function bankRows(bank: CasesCreateCasefileApplicantBankDetails): ReviewRow[] {
   const type = row(
     'bankType',
     'Type of bank account',
-    CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS.find((option) => option.value === bank.type)?.key ?? '',
+    CASES_APPLICANT_BANK_OPTIONS.find((option) => option.value === bank.type)?.key ?? '',
   );
   if (bank.type === 'none') return [type];
   const name = row('nameOnAccount', 'Name on account', bank.nameOnAccount);

@@ -42,6 +42,12 @@ yarn
 
 ```
 
+Angular 21 bundles a second copy of Beasties in `@angular/ssr`. The install hook applies
+[the SSR patch](patches/@angular+ssr+21.2.33.patch) so the server and the Angular build use the same
+Beasties release and patched `css-what` parser. Keep the hook enabled on the full install before production
+pruning. When upgrading Angular, check both processors and remove the patch and direct Beasties dependency
+once SSR supplies a fixed parser itself.
+
 ### Shared Codex Skills
 
 Shared Codex skills for Opal frontend work live in the sibling `opal-dev-agent-skills` repository. After cloning or updating this repository, run:
@@ -314,7 +320,9 @@ There is a custom lint rule for member ordering to ensure members in the code ar
 
 ## Running unit tests
 
-Run `yarn test` to execute the unit tests via [Vitest](https://vitest.dev/).
+Run `yarn test` to check critical CSS inlining and CSP nonce handling in the build and SSR processors,
+then run the Angular unit tests via [Vitest](https://vitest.dev/). To run just the CSS checks, use
+`node --test scripts/critical-css.test.mjs`.
 
 Run `yarn test:watch` to execute unit tests in watch mode.
 

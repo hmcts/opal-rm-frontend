@@ -314,9 +314,7 @@ There is a custom lint rule for member ordering to ensure members in the code ar
 
 ## Running unit tests
 
-Run `yarn test` to check critical CSS inlining and CSP nonce handling in the Angular build,
-then run the Angular unit tests via [Vitest](https://vitest.dev/). To run just the CSS checks, use
-`node --test scripts/critical-css.test.mjs`.
+Run `yarn test` to execute the unit tests via [Vitest](https://vitest.dev/).
 
 Run `yarn test:watch` to execute unit tests in watch mode.
 

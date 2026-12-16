@@ -156,26 +156,43 @@ describe('Respondent Change routed editor', () => {
     http.verify();
   });
 
-  it('keeps the saved result if the return Header fails, without writing twice', async () => {
-    await open('not-a-section');
-    enter('first_names', 'Saved');
-    submit();
-    const put = http.expectOne(api + '/respondent-account-party');
-    expect(put.request.headers.get('If-Match')).toBe('"original"');
-    put.flush({ ...party, name: { ...party.name, forenames: 'Saved' } }, { headers: { ETag: '"saved"' } });
-    (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(
-      { retriable: true, operation_id: 'RETURN-READ' },
-      { status: 503, statusText: 'Unavailable' },
-    );
-    await vi.waitFor(() => {
-      harness.detectChanges();
-      expect(harness.routeNativeElement!.textContent).toContain('Respondent details updated.');
-    });
-    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
-    expect(TestBed.inject(GlobalStore).bannerError().operationId).toBe('RETURN-READ');
-    http.expectNone((req) => req.method === 'PUT');
-    http.verify();
-  });
+  it.each([false, true])(
+    'keeps the saved result and restores Return focus only when focus fell back to the body: %s',
+    async (outsideFocus) => {
+      await open('not-a-section');
+      enter('first_names', 'Saved');
+      submit();
+      const outside = document.createElement('button');
+      document.body.append(outside);
+      outside.focus();
+      if (!outsideFocus) outside.remove();
+      try {
+        const put = http.expectOne(api + '/respondent-account-party');
+        expect(put.request.headers.get('If-Match')).toBe('"original"');
+        put.flush({ ...party, name: { ...party.name, forenames: 'Saved' } }, { headers: { ETag: '"saved"' } });
+        (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(
+          { retriable: true, operation_id: 'RETURN-READ' },
+          { status: 503, statusText: 'Unavailable' },
+        );
+        await vi.waitFor(() => expect(router.currentNavigation()).toBeNull());
+        await harness.fixture.whenStable();
+        await vi.waitFor(() => {
+          harness.detectChanges();
+          TestBed.tick();
+          expect(harness.routeNativeElement!.textContent).toContain('Respondent details updated.');
+          const returnLink = harness.routeNativeElement!.querySelector('#account-editor-return');
+          expect(returnLink).not.toBeNull();
+          expect(document.activeElement).toBe(outsideFocus ? outside : returnLink);
+        });
+        expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+        expect(TestBed.inject(GlobalStore).bannerError().operationId).toBe('RETURN-READ');
+        http.expectNone((req) => req.method === 'PUT');
+        http.verify();
+      } finally {
+        outside.remove();
+      }
+    },
+  );
 
   it('confirms the successful PUT without a response ETag and validates freshly read details', async () => {
     await open();

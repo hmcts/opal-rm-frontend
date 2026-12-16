@@ -16,7 +16,9 @@
       [refreshDisabled]="false"
       confirmationMessage="Respondent details updated."
     />
-    <a class="govuk-link" [href]="returnPath" (click)="returnToAccount($event)">Return to Respondent details</a>
+    <a id="account-editor-return" class="govuk-link" [href]="returnPath" (click)="returnToAccount($event)"
+      >Return to Respondent details</a
+    >
   } @else {
     @if (state.pending()) {
       <output class="govuk-body govuk-!-display-block">Saving Respondent details</output>

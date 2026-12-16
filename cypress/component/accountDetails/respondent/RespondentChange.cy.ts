@@ -1,4 +1,6 @@
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
+import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
+import type { Router } from '@angular/router';
 import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
 import {
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
@@ -12,7 +14,11 @@ import {
 } from './setup/respondent-overview.setup';
 import { respondentChangeCountries } from './mocks/respondent-change.mock';
 
-const tags = ['@JIRA-STORY:PO-11763', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
+const buildTags = (): string[] => [
+  '@JIRA-STORY:PO-11763',
+  '@JIRA-EPIC:PO-6507',
+  '@JIRA-LABEL:release-1c-rm-account-details',
+];
 const editor = accountPath + '/respondent/change';
 const partyUrl = `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-party`;
 const field = (name: string) => '#create_casefile_respondent_details_' + name;
@@ -30,9 +36,15 @@ describe('PO-11763 Change Respondent details', () => {
     cy.get(field('first_names')).should('be.visible').and('have.value', 'Synthetic');
   }
 
+  function replaceDateOfBirth(value: string) {
+    cy.get('.moj-js-datepicker-toggle').should('be.visible');
+    cy.get(field('date_of_birth')).should('not.be.disabled').clear();
+    cy.get(field('date_of_birth')).should('not.be.disabled').type(value);
+  }
+
   it(
     'AC1, AC2, AC6, AC9. opens the complete form with preserved IDs, supplied age and native keyboard order',
-    { tags },
+    { tags: buildTags() },
     () => {
       cy.intercept('PUT', partyUrl, { statusCode: 500 }).as('unexpectedWrite');
       open();
@@ -71,12 +83,10 @@ describe('PO-11763 Change Respondent details', () => {
       cy.get(field('title')).should('be.focused');
       cy.press(Cypress.Keyboard.Keys.TAB);
       cy.get(field('first_names')).should('be.focused');
-      cy.get(field('date_of_birth')).clear();
-      cy.get(field('date_of_birth')).type('09/06/1982');
+      replaceDateOfBirth('09/06/1982');
       cy.get(field('date_of_birth')).blur();
       cy.contains('Age: 43').should('not.exist');
-      cy.get(field('date_of_birth')).clear();
-      cy.get(field('date_of_birth')).type('08/06/1982');
+      replaceDateOfBirth('08/06/1982');
       cy.get(field('date_of_birth')).blur();
       cy.contains('Age: 43').should('be.visible');
       cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
@@ -89,69 +99,73 @@ describe('PO-11763 Change Respondent details', () => {
     },
   );
 
-  it('AC2, AC4, AC5. sends one complete PUT with the original token and shows changed data on return', { tags }, () => {
-    let saved = false;
-    const changed = {
-      ...party,
-      name: { ...party.name, forenames: 'Updated' },
-      mainEmail: 'updated@example.test',
-      version: 'saved',
-    };
-    interceptAccountRead('header-summary', (request) =>
-      request.reply({
-        body: saved ? { ...header, name: changed.name } : header,
-        headers: { ETag: saved ? '"saved"' : '"original"' },
-      }),
-    );
-    interceptAccountRead('at-a-glance', (request) =>
-      request.reply({
-        body: saved ? { ...summary, respondent: { ...summary.respondent, name: changed.name } } : summary,
-        headers: { ETag: saved ? '"saved"' : '"original"' },
-      }),
-    );
-    cy.intercept('GET', partyUrl, (request) =>
-      request.reply({ body: saved ? changed : party, headers: { ETag: saved ? '"saved"' : '"original"' } }),
-    );
-    cy.intercept('PUT', partyUrl, (request) => {
-      expect(request.query).to.deep.equal({});
-      expect(request.headers['if-match']).to.equal('"original"');
-      expect(request.headers['business-unit-id']).to.equal(String(header.businessUnitId));
-      expect(request.body.name.forenames).to.equal('Updated');
-      expect(request.body.mainEmail).to.equal('updated@example.test');
-      expect(request.body.aliases).to.deep.equal(
-        [...(party.aliases ?? [])].sort((left, right) => left.sequence - right.sequence),
+  it(
+    'AC2, AC4, AC5. sends one complete PUT with the original token and shows changed data on return',
+    { tags: buildTags() },
+    () => {
+      let saved = false;
+      const changed = {
+        ...party,
+        name: { ...party.name, forenames: 'Updated' },
+        mainEmail: 'updated@example.test',
+        version: 'saved',
+      };
+      interceptAccountRead('header-summary', (request) =>
+        request.reply({
+          body: saved ? { ...header, name: changed.name } : header,
+          headers: { ETag: saved ? '"saved"' : '"original"' },
+        }),
       );
-      expect(request.body.address.countryId).to.equal(1);
-      for (const key of ['age', 'version', 'respondentAccountId', 'respondentAccountPartyId'])
-        expect(request.body).not.to.have.property(key);
-      saved = true;
-      request.reply({ body: changed, headers: { ETag: '"saved"' } });
-    }).as('replace');
-    setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning' });
-    cy.wait('@accountSummary');
-    cy.get(S.tab('respondent')).click();
-    cy.get(S.respondentPartyDetails).should('be.visible');
-    cy.get(S.changeRespondentSection('party-details')).click();
-    cy.get(field('first_names')).should('be.visible').and('have.value', 'Synthetic');
-    cy.get(field('first_names')).clear().type('Updated');
-    cy.get(field('main_email_address')).clear().type('updated@example.test');
-    cy.get('#returnToCaseDetails').click();
-    cy.wait('@replace');
-    cy.get('@respondentRouter')
-      .its('url')
-      .should('eq', detailsPath + '#respondent');
-    cy.contains('Respondent details updated.').should('be.visible');
-    cy.get('app-cases-account-respondent-tab')
-      .should('contain.text', 'Updated')
-      .and('contain.text', 'updated@example.test');
-    cy.get('@replace.all').should('have.length', 1);
-    cy.get(S.tab('at-a-glance')).click();
-    cy.wait('@accountSummary');
-    cy.get(S.panel('at-a-glance')).should('contain.text', 'Updated');
-    cy.get('@accountSummary.all').should('have.length', 2);
-  });
+      interceptAccountRead('at-a-glance', (request) =>
+        request.reply({
+          body: saved ? { ...summary, respondent: { ...summary.respondent, name: changed.name } } : summary,
+          headers: { ETag: saved ? '"saved"' : '"original"' },
+        }),
+      );
+      cy.intercept('GET', partyUrl, (request) =>
+        request.reply({ body: saved ? changed : party, headers: { ETag: saved ? '"saved"' : '"original"' } }),
+      );
+      cy.intercept('PUT', partyUrl, (request) => {
+        expect(request.query).to.deep.equal({});
+        expect(request.headers['if-match']).to.equal('"original"');
+        expect(request.headers['business-unit-id']).to.equal(String(header.businessUnitId));
+        expect(request.body.name.forenames).to.equal('Updated');
+        expect(request.body.mainEmail).to.equal('updated@example.test');
+        expect(request.body.aliases).to.deep.equal(
+          [...(party.aliases ?? [])].sort((left, right) => left.sequence - right.sequence),
+        );
+        expect(request.body.address.countryId).to.equal(1);
+        for (const key of ['age', 'version', 'respondentAccountId', 'respondentAccountPartyId'])
+          expect(request.body).not.to.have.property(key);
+        saved = true;
+        request.reply({ body: changed, headers: { ETag: '"saved"' } });
+      }).as('replace');
+      setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning' });
+      cy.wait('@accountSummary');
+      cy.get(S.tab('respondent')).click();
+      cy.get(S.respondentPartyDetails).should('be.visible');
+      cy.get(S.changeRespondentSection('party-details')).click();
+      cy.get(field('first_names')).should('be.visible').and('have.value', 'Synthetic');
+      cy.get(field('first_names')).clear().type('Updated');
+      cy.get(field('main_email_address')).clear().type('updated@example.test');
+      cy.get('#returnToCaseDetails').click();
+      cy.wait('@replace');
+      cy.get('@respondentRouter')
+        .its('url')
+        .should('eq', detailsPath + '#respondent');
+      cy.contains('Respondent details updated.').should('be.visible');
+      cy.get('app-cases-account-respondent-tab')
+        .should('contain.text', 'Updated')
+        .and('contain.text', 'updated@example.test');
+      cy.get('@replace.all').should('have.length', 1);
+      cy.get(S.tab('at-a-glance')).click();
+      cy.wait('@accountSummary');
+      cy.get(S.panel('at-a-glance')).should('contain.text', 'Updated');
+      cy.get('@accountSummary.all').should('have.length', 2);
+    },
+  );
 
-  it('AC4, AC5. confirms the write without response metadata and renders the fresh read', { tags }, () => {
+  it('AC4, AC5. confirms the write without response metadata and renders the fresh read', { tags: buildTags() }, () => {
     let saved = false;
     const changed = { ...party, name: { ...party.name, forenames: 'Saved' } };
     interceptAccountRead('header-summary', (request) =>
@@ -182,7 +196,7 @@ describe('PO-11763 Change Respondent details', () => {
     cy.get('@replace.all').should('have.length', 1);
   });
 
-  it('AC4. prevents later edits while a delayed Save completes', { tags }, () => {
+  it('AC4. prevents later edits while a delayed Save completes', { tags: buildTags() }, () => {
     let release: (() => void) | undefined;
     let saved = false;
     const changed = { ...party, name: { ...party.name, forenames: 'Submitted' } };
@@ -232,7 +246,7 @@ describe('PO-11763 Change Respondent details', () => {
   });
 
   for (const status of [409, 503]) {
-    it(`AC4. retains edits after retryable ${status} and only saves again deliberately`, { tags }, () => {
+    it(`AC4. retains edits after retryable ${status} and only saves again deliberately`, { tags: buildTags() }, () => {
       let attempts = 0;
       cy.intercept('PUT', partyUrl, (request) => {
         attempts++;
@@ -261,7 +275,7 @@ describe('PO-11763 Change Respondent details', () => {
   }
 
   for (const status of [409, 403, 500]) {
-    it(`AC4. lets the shared terminal ${status} destination open without a dirty prompt`, { tags }, () => {
+    it(`AC4. lets the shared terminal ${status} destination open without a dirty prompt`, { tags: buildTags() }, () => {
       cy.intercept('PUT', partyUrl, {
         statusCode: status,
         body: { retriable: false, operation_id: 'SYNTHETIC-TERMINAL' },
@@ -288,9 +302,73 @@ describe('PO-11763 Change Respondent details', () => {
   for (const keepOutsideFocus of [false, true]) {
     it(
       keepOutsideFocus
+        ? 'AC5, AC6. preserves chosen outside focus when the saved return Header fails'
+        : 'AC5, AC6. focuses Return after the saved return Header fails and retries with Enter without another PUT',
+      { tags: buildTags() },
+      () => {
+        let release: (() => void) | undefined;
+        let allowReturn = false;
+        let holdHeader = true;
+        const failure = { statusCode: 503, body: { retriable: true, operation_id: 'RETURN-READ' } };
+        open('restrictions');
+        cy.intercept('PUT', partyUrl, { body: party, headers: { ETag: '"saved"' } }).as('replace');
+        interceptAccountRead('header-summary', (request) => {
+          request.alias = 'returnHeader';
+          if (allowReturn) {
+            request.reply({ body: header, headers: { ETag: '"original"' } });
+            return;
+          }
+          if (!holdHeader) {
+            request.reply(failure);
+            return;
+          }
+          holdHeader = false;
+          return new Cypress.Promise<void>((resolve) => {
+            release = () => {
+              request.reply(failure);
+              resolve();
+            };
+          });
+        });
+        cy.get(field('restricted_information_reason')).clear().type('Updated restriction reason');
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        cy.get(S.saveRespondentChanges).should('be.focused');
+        pressDashboardEnter();
+        cy.wait('@replace');
+        cy.contains('Respondent details updated.').should('be.visible');
+        if (keepOutsideFocus) cy.get('header a').first().focus().should('be.focused').as('outsideFocus');
+        cy.wrap(null)
+          .should(() => expect(release, 'the pending return Header').to.be.a('function'))
+          .then(() => release!());
+        cy.wait('@returnHeader');
+        cy.get<Router>('@respondentRouter').should((router) => expect(router.currentNavigation()).to.equal(null));
+        cy.get(S.respondentChangeReturn)
+          .should('be.visible')
+          .and('have.attr', 'href', detailsPath + '#respondent');
+        cy.contains('Respondent details updated.').should('be.visible');
+        if (keepOutsideFocus) cy.get('@outsideFocus').should('be.focused');
+        else {
+          cy.get(S.respondentChangeReturn).should('be.focused');
+          cy.then(() => {
+            allowReturn = true;
+          });
+          pressDashboardEnter();
+          cy.get(S.respondentPartyHeading).should('be.visible');
+          cy.get('@respondentRouter')
+            .its('url')
+            .should('eq', detailsPath + '#respondent');
+        }
+        cy.get('@replace.all').should('have.length', 1);
+      },
+    );
+  }
+
+  for (const keepOutsideFocus of [false, true]) {
+    it(
+      keepOutsideFocus
         ? 'AC4, AC6. should preserve chosen focus outside the form after Save fails'
         : 'AC4, AC6. should focus the failed Save error and bring it into view after keyboard submission',
-      { tags },
+      { tags: buildTags() },
       () => {
         let release: (() => void) | undefined;
         cy.viewport(1000, 660);
@@ -338,7 +416,7 @@ describe('PO-11763 Change Respondent details', () => {
 
   it(
     'AC5. Cancel keeps edits when departure is rejected, then returns to the current account after discard',
-    { tags },
+    { tags: buildTags() },
     () => {
       open('employment-details');
       cy.get(field('employment_details')).should('be.focused');
@@ -362,25 +440,29 @@ describe('PO-11763 Change Respondent details', () => {
     },
   );
 
-  it('AC7. accepts today but rejects a future DOB with errors connected to the existing control', { tags }, () => {
-    open();
-    const today = new Date();
-    const format = (date: Date) =>
-      `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
-    cy.get(field('date_of_birth')).clear().type(format(today));
-    cy.get(field('first_names')).clear();
-    cy.get('#returnToCaseDetails').click();
-    cy.get('.govuk-error-summary').should('contain.text', 'Enter respondent’s first name(s)');
-    cy.get(field('date_of_birth')).should('not.have.attr', 'aria-invalid', 'true');
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-    cy.get(field('date_of_birth')).clear().type(format(tomorrow));
-    cy.get('#returnToCaseDetails').click();
-    cy.contains('.govuk-error-summary a', 'Date must be in the past').should('be.visible').click();
-    cy.get(field('date_of_birth')).should('be.focused');
-  });
+  it(
+    'AC7. accepts today but rejects a future DOB with errors connected to the existing control',
+    { tags: buildTags() },
+    () => {
+      open();
+      const today = new Date();
+      const format = (date: Date) =>
+        `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+      replaceDateOfBirth(format(today));
+      cy.get(field('first_names')).clear();
+      cy.get('#returnToCaseDetails').click();
+      cy.get('.govuk-error-summary').should('contain.text', 'Enter respondent’s first name(s)');
+      cy.get(field('date_of_birth')).should('not.have.attr', 'aria-invalid', 'true');
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      replaceDateOfBirth(format(tomorrow));
+      cy.get('#returnToCaseDetails').click();
+      cy.contains('.govuk-error-summary a', 'Date must be in the past').should('be.visible').click();
+      cy.get(field('date_of_birth')).should('be.focused');
+    },
+  );
 
-  it('AC4. prevents duplicate rapid form submissions', { tags }, () => {
+  it('AC4. prevents duplicate rapid form submissions', { tags: buildTags() }, () => {
     cy.intercept('PUT', partyUrl, { body: party, headers: { ETag: '"saved"' } }).as('replace');
     open();
     cy.get('form').then(($form) => {

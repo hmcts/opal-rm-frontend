@@ -122,12 +122,23 @@ export class CasesAccountRespondentChangeComponent {
       });
   }
 
-  protected returnToAccount(event?: Event): Promise<boolean> {
+  protected async returnToAccount(event?: Event): Promise<boolean> {
     event?.preventDefault();
-    return this.router.navigate([RESPONDENT_ACCOUNT_ROUTE, this.accountId, 'details'], {
+    const navigated = await this.router.navigate([RESPONDENT_ACCOUNT_ROUTE, this.accountId, 'details'], {
       fragment: 'respondent',
       info: RESPONDENT_ACTION_CANCEL_INFO,
     });
+    if (!navigated) {
+      afterNextRender(
+        () => {
+          if (this.state.phase() === 'saved' && this.document.activeElement === this.document.body) {
+            this.element.nativeElement.querySelector<HTMLAnchorElement>('#account-editor-return')!.focus();
+          }
+        },
+        { injector: this.injector },
+      );
+    }
+    return navigated;
   }
 
   protected beforeUnload(event: BeforeUnloadEvent): void {

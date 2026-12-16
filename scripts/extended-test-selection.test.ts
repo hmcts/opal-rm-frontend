@@ -10,7 +10,7 @@ test('pipeline entry points allow only labelled PRs to opt in and always include
     cnp,
     /env\.EXCLUDE_EXTENDED_TESTS = extendedTestsEnabled \? stringFalse : stringTrue[\s\S]*withPipeline\(/,
   );
-  assert.match(nightly, /env\.EXCLUDE_EXTENDED_TESTS = 'false'[\s\S]*withNightlyPipeline\(/);
+  assert.match(nightly, /env\.EXCLUDE_EXTENDED_TESTS = 'false'[\s\S]*withReportedNightlyPipeline\(/);
 });
 
 test('direct Cypress config does not interpret the pipeline extended-test exclusion flag', () => {

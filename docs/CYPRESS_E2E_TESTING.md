@@ -415,6 +415,10 @@ Jenkins includes the `worker-N/` screenshot directories under `functional-output
 existing archives. When Cypress asset cleanup is enabled, the functional runner removes stale screenshot PNGs
 from earlier serial or inactive workers. If cleanup fails it logs a warning and preserves the suite’s exit status.
 
+The nightly **Functional Tests** stage runs one Cypress process to investigate agent disconnects under parallel load.
+It uses `test:functional:serial` by default. On Fridays or when `ZephyrExecution` is enabled, it runs
+`zephyr:test:functional --serial`, which forwards the flag to the functional runner before publishing the Cucumber report.
+
 Jenkins restores functional scheduling weights from the last successful default selection. Tagged, directory-filtered
 and extended runs keep those weights for the next build. A fresh checkout uses the scheduler defaults until a full
 default run produces weights. Jenkins also publishes the original artifact filename for older consumers.

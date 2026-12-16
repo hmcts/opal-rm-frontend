@@ -565,7 +565,7 @@ void runFunctionalStage(
               functional-output/prod/${browserToRun}/opal-mode-test-output-*.xml \\
               functional-output/prod/${browserToRun}/${browserToRun}-test-result.xml
       """
-      builder.yarn(shouldRunWithZephyr ? 'zephyr:test:functional' : 'test:functional')
+      builder.yarn(shouldRunWithZephyr ? 'zephyr:test:functional --serial' : 'test:functional:serial')
     } finally {
       snapshotZephyrReports('functional-output', "functional-output/prod/${browserToRun}")
       archiveArtifact('functional-output/draft-casefile-cleanup/**')

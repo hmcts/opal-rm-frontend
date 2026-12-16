@@ -1,9 +1,33 @@
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+
+test('functional Zephyr runs forward serial mode and publish even after a test failure', (t) => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rm-zephyr-functional-'));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  const { packageManager, scripts } = require('../package.json');
+  const fixture = {
+    packageManager,
+    scripts: {
+      'zephyr:test:functional': scripts['zephyr:test:functional'],
+      'test:functional': 'echo "$@" && exit 7',
+      'zephyr:cucumber:functional:jira-execute': 'echo publish',
+    },
+  };
+  fs.writeFileSync(path.join(temp, 'package.json'), JSON.stringify(fixture));
+  const options = { cwd: temp, encoding: 'utf8', env: { ...process.env, YARN_ENABLE_NETWORK: 'false' } };
+  execFileSync('corepack', ['yarn', 'install', '--no-immutable'], options);
+
+  for (const args of [[], ['--serial']]) {
+    const result = spawnSync('corepack', ['yarn', 'zephyr:test:functional', ...args], options);
+    assert.ifError(result.error);
+    assert.equal(result.status, 7, result.stdout + result.stderr);
+    assert.deepEqual(result.stdout.trim().split(/\r?\n/), [['--reset', ...args].join(' '), 'publish']);
+  }
+});
 
 test('Zephyr v2 receives the RM Cloud configuration and its exit status reaches the caller', (t) => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rm-zephyr-'));

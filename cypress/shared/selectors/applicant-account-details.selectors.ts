@@ -6,4 +6,5 @@ export const ApplicantAccountDetailsSelectors = {
   cancel: '#cancelApplicantDetails a',
   error: '#applicant-change-error',
   saved: '#applicant-saved-freshness-confirmation',
+  savedReturn: '#account-editor-return',
 } as const;

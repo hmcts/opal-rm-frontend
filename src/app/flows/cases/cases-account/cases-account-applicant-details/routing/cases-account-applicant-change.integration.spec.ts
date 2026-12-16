@@ -182,22 +182,39 @@ describe('Applicant Change through real routes and HTTP errors', () => {
     expect(harness.routeNativeElement!.textContent).not.toContain('Applicant details updated.');
     http.expectNone((request) => request.method === 'PATCH');
   });
-  it('retains confirmation after a failed return without offering a second write', async () => {
-    await open();
-    enter('first_names', 'Saved');
-    save();
-    patch().flush({});
-    (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(
-      { retriable: true, operation_id: 'RETURN-FAILED' },
-      { status: 503, statusText: 'Unavailable' },
-    );
-    await vi.waitFor(() => {
-      harness.detectChanges();
-      expect(harness.routeNativeElement!.textContent).toContain('Applicant details updated.');
-    });
-    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
-    http.expectNone((request) => request.method === 'PATCH');
-  });
+  it.each([false, true])(
+    'retains confirmation and restores Return focus only when focus fell back to the body: %s',
+    async (outsideFocus) => {
+      await open();
+      enter('first_names', 'Saved');
+      save();
+      const outside = document.createElement('button');
+      document.body.append(outside);
+      outside.focus();
+      if (!outsideFocus) outside.remove();
+      try {
+        patch().flush({});
+        (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(
+          { retriable: true, operation_id: 'RETURN-FAILED' },
+          { status: 503, statusText: 'Unavailable' },
+        );
+        await vi.waitFor(() => expect(router.currentNavigation()).toBeNull());
+        await harness.fixture.whenStable();
+        await vi.waitFor(() => {
+          harness.detectChanges();
+          TestBed.tick();
+          expect(harness.routeNativeElement!.textContent).toContain('Applicant details updated.');
+          const returnLink = harness.routeNativeElement!.querySelector('#account-editor-return');
+          expect(returnLink).not.toBeNull();
+          expect(document.activeElement).toBe(outsideFocus ? outside : returnLink);
+        });
+        expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+        http.expectNone((request) => request.method === 'PATCH');
+      } finally {
+        outside.remove();
+      }
+    },
+  );
   it.each([409, 503])(
     'retains edits, version and focus after recoverable %s, including empty completion',
     async (status) => {

@@ -131,7 +131,7 @@ describe('Respondent Change routed editor', () => {
     harness.routeNativeElement!.querySelector<HTMLAnchorElement>('#cancelRespondentDetails a')!.click();
     await vi.waitFor(() => expect(confirm).toHaveBeenCalledOnce());
     expect(confirm).toHaveBeenCalledWith(
-      'WARNING: You have unsaved changes. Press Cancel to go back and save these changes, or OK to lose these changes.',
+      'WARNING: Are you sure you want to leave this page? Any information you entered will be lost.',
     );
     expect(router.url).toContain('/respondent/change#contact-details');
     expect(

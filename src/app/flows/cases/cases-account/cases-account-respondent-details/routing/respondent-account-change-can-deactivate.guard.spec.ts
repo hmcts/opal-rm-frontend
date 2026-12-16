@@ -1,18 +1,21 @@
-import { DOCUMENT, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { firstValueFrom, type Observable, Subject } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RespondentAccountChangeStore } from '../stores/respondent-account-change.store';
 import { respondentAccountChangeCanDeactivateGuard } from './respondent-account-change-can-deactivate.guard';
 
 describe('Respondent Change departure protection', () => {
-  it('does not discard dirty data if no native confirmation window is available', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([true, false])('only allows clean departures without a native confirmation window (dirty: %s)', (dirty) => {
+    vi.stubGlobal('confirm', undefined);
     TestBed.configureTestingModule({
-      providers: [
-        { provide: RespondentAccountChangeStore, useValue: { dirty: () => true, pending: () => false } },
-        { provide: DOCUMENT, useValue: { defaultView: null } },
-      ],
+      providers: [{ provide: RespondentAccountChangeStore, useValue: { dirty: () => dirty, pending: () => false } }],
     });
     const result = TestBed.runInInjectionContext(() =>
       respondentAccountChangeCanDeactivateGuard(
@@ -22,7 +25,7 @@ describe('Respondent Change departure protection', () => {
         {} as RouterStateSnapshot,
       ),
     );
-    expect(result).toBe(false);
+    expect(result).toBe(!dirty);
   });
 
   it.each([
@@ -35,14 +38,13 @@ describe('Respondent Change departure protection', () => {
     const dirty = signal(true);
     const phase = signal('editing');
     const settled = new Subject<boolean>();
-    const confirm = vi.fn(() => outcome.discard);
+    const confirm = vi.spyOn(globalThis, 'confirm').mockReturnValue(outcome.discard);
     TestBed.configureTestingModule({
       providers: [
         {
           provide: RespondentAccountChangeStore,
           useValue: { pending, dirty, phase, whenSaveSettled: () => settled },
         },
-        { provide: DOCUMENT, useValue: { defaultView: { confirm } } },
       ],
     });
     const result = TestBed.runInInjectionContext(() =>
@@ -67,6 +69,11 @@ describe('Respondent Change departure protection', () => {
     settled.next(false);
     expect(await decision).toBe(outcome.allowed);
     expect(confirm).toHaveBeenCalledTimes(outcome.dirty ? 1 : 0);
+    if (outcome.dirty) {
+      expect(confirm).toHaveBeenCalledWith(
+        'WARNING: Are you sure you want to leave this page? Any information you entered will be lost.',
+      );
+    }
     expect(settled.observed).toBe(false);
   });
 });

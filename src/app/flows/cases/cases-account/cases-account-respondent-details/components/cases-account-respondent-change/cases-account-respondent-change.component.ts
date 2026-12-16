@@ -20,6 +20,7 @@ import { CasesRespondentDetailsFormComponent } from '../../../../components/case
 import type { ICasesRespondentDetailsForm } from '../../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form.interface';
 import { AccountDetailsReadErrorComponent } from '../../../components/account-details-read-error/account-details-read-error.component';
 import { AccountDetailsFreshnessComponent } from '../../../components/account-details-freshness/account-details-freshness.component';
+import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../../../constants/account-details-banner-messages.constant';
 import {
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACTION_CANCEL_INFO,
@@ -43,6 +44,7 @@ export class CasesAccountRespondentChangeComponent {
   private readonly injector = inject(Injector);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
   private accountId = 0;
+  protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.respondentUpdated;
   protected readonly routeReads = new AccountDetailsRouteReads();
   protected readonly state = inject(RespondentAccountChangeStore);
   protected readonly entries = computed(() => {

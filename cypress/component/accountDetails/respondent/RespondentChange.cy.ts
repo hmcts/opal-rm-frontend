@@ -1,3 +1,4 @@
+import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefile-test-copy.constant';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import type { Router } from '@angular/router';
@@ -418,6 +419,7 @@ describe('PO-11763 Change Respondent details', () => {
     'AC5. Cancel keeps edits when departure is rejected, then returns to the current account after discard',
     { tags: buildTags() },
     () => {
+      cy.intercept('PUT', partyUrl, { statusCode: 500 }).as('replace');
       open('employment-details');
       cy.get(field('employment_details')).should('be.focused');
       cy.window().then((window) => {
@@ -428,15 +430,14 @@ describe('PO-11763 Change Respondent details', () => {
       cy.get(field('first_names')).clear().type('Retained');
       cy.contains('a', 'Cancel').click();
       cy.get(field('first_names')).should('have.value', 'Retained');
-      cy.get('@confirm').should(
-        'have.been.calledWith',
-        'WARNING: You have unsaved changes. Press Cancel to go back and save these changes, or OK to lose these changes.',
-      );
+      cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
       cy.contains('a', 'Cancel').click();
       cy.get('@respondentRouter')
         .its('url')
         .should('eq', detailsPath + '#respondent');
       cy.get('app-cases-account-respondent-tab').should('be.visible');
+      cy.get('@confirm').should('have.been.calledTwice');
+      cy.get('@replace.all').should('have.length', 0);
     },
   );
 

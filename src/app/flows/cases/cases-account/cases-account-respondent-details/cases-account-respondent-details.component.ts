@@ -1,5 +1,6 @@
 import { RespondentAccountChangeStore } from './stores/respondent-account-change.store';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { CasesAccountAuthorityTabComponent } from './components/cases-account-authority-tab/cases-account-authority-tab.component';
 import { NgTemplateOutlet } from '@angular/common';
@@ -99,6 +100,7 @@ export class CasesAccountRespondentDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
+  protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.respondentUpdated;
   protected readonly savedConfirmation = signal(false);
 
   protected readonly state = inject(RespondentAccountDetailsStore);

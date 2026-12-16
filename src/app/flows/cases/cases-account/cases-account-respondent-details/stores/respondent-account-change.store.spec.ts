@@ -1,3 +1,4 @@
+import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import {
@@ -41,7 +42,7 @@ describe('Respondent account editor state', () => {
   let state: InstanceType<typeof RespondentAccountChangeStore>;
   const setBannerError = vi.fn();
   function load(id: number): void {
-    state.begin();
+    state.begin(id);
     const result = TestBed.runInInjectionContext(() =>
       respondentAccountChangeResolver(
         {
@@ -190,21 +191,6 @@ describe('Respondent account editor state', () => {
   });
 
   it.each(['getRespondentDetails', 'getCountries'] as const)(
-    'prevents editing and saving after a terminal %s setup failure',
-    async (method) => {
-      api[method].mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 403, error: { retriable: false } })),
-      );
-      load(header.respondentAccountId);
-      expect(state.entry()).toBeNull();
-      expect(state.phase()).toBe('terminal');
-      expect(state.dirty()).toBe(false);
-      expect(await firstValueFrom(state.save({} as never))).toBe(false);
-      expect(api.replaceRespondentAccountParty).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each(['getRespondentDetails', 'getCountries'] as const)(
     'does not publish incomplete data after %s fails',
     (method) => {
       api[method].mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503, error: { retriable: true } })));
@@ -248,7 +234,7 @@ describe('Respondent account editor state', () => {
   it('clears a previous entry synchronously before the next resolved data arrives', () => {
     load(header.respondentAccountId);
     expect(state.entry()).not.toBeNull();
-    state.begin();
+    state.begin(header.respondentAccountId);
     expect(state.entry()).toBeNull();
     expect(state.error()).toBeNull();
   });
@@ -356,4 +342,32 @@ describe('Respondent account editor state', () => {
       );
     },
   );
+  it.each(['getRespondentDetails', 'getCountries'] as const)(
+    'does not expose an editor after terminal %s setup failure',
+    async (method) => {
+      api[method].mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 403, error: { retriable: false } })),
+      );
+      load(header.respondentAccountId);
+      expect(state.phase()).toBe('terminal');
+      expect(state.entry()).toBeNull();
+      expect(state.error()).toBeNull();
+      expect(state.dirty()).toBe(false);
+      expect(await firstValueFrom(state.save({} as never))).toBe(false);
+      expect(api.replaceRespondentAccountParty).not.toHaveBeenCalled();
+    },
+  );
+  it('keeps each feature-scoped editor instance independent through close and destruction', () => {
+    load(header.respondentAccountId);
+    state.setDirty(true);
+    const child = createEnvironmentInjector([RespondentAccountChangeStore], TestBed.inject(EnvironmentInjector));
+    const separate = child.get(RespondentAccountChangeStore);
+    separate.begin(header.respondentAccountId + 1);
+    expect(separate.entry()).toBeNull();
+    expect(separate.dirty()).toBe(false);
+    separate.close();
+    child.destroy();
+    expect(state.entry()).not.toBeNull();
+    expect(state.dirty()).toBe(true);
+  });
 });

@@ -19,9 +19,9 @@ import type { IGovUkSelectOptions } from '@hmcts/opal-frontend-common/components
 import { GovukTextInputComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-text-input';
 import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
 import type { ICasesAddressFieldNames } from '../../../components/cases-address/interfaces/cases-address-field-names.interface';
-import { CasesCreateCasefileBankDetailsComponent } from '../../components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component';
-import type { ICasesCreateCasefileBankDetailsFieldNames } from '../../components/cases-create-casefile-bank-details/interfaces/cases-create-casefile-bank-details-field-names.interface';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS } from '../../constants/cases-create-casefile-applicant-bank-options.constant';
+import { CasesBankDetailsComponent } from '../../../components/cases-bank-details/cases-bank-details.component';
+import type { ICasesBankDetailsFieldNames } from '../../../components/cases-bank-details/interfaces/cases-bank-details-field-names.interface';
+import { CASES_APPLICANT_BANK_OPTIONS } from '../../../constants/cases-applicant-bank-options.constant';
 import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_ERRORS } from '../constants/cases-create-casefile-minor-creditor-field-errors.constant';
 import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
@@ -43,7 +43,7 @@ import { toMinorCreditorDetails, toMinorCreditorFormData } from '../utils/cases-
     GovukRadiosItemComponent,
     GovukTextInputComponent,
     CasesAddressComponent,
-    CasesCreateCasefileBankDetailsComponent,
+    CasesBankDetailsComponent,
   ],
   templateUrl: './cases-create-casefile-minor-creditor-details-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,7 +90,7 @@ export class CasesCreateCasefileMinorCreditorDetailsFormComponent extends Abstra
     postalOrZipCode: F.postalOrZipCode,
     countryId: F.countryId,
   };
-  public readonly bankFieldNames: ICasesCreateCasefileBankDetailsFieldNames = {
+  public readonly bankFieldNames: ICasesBankDetailsFieldNames = {
     bankType: F.bankType,
     ukNameOnAccount: F.ukNameOnAccount,
     ukSortCode: F.ukSortCode,
@@ -104,7 +104,7 @@ export class CasesCreateCasefileMinorCreditorDetailsFormComponent extends Abstra
     nonUkBankName: F.nonUkBankName,
     nonUkBranchSortCode: F.nonUkBranchSortCode,
   };
-  public readonly bankOptions = CASES_CREATE_CASEFILE_APPLICANT_BANK_OPTIONS;
+  public readonly bankOptions = CASES_APPLICANT_BANK_OPTIONS;
   public readonly bankTypes = CASES_APPLICANT_BANK_TYPES;
   public readonly ukBankConditionalId = 'create_casefile_minor_creditor_uk_bank';
   public readonly nonUkBankConditionalId = 'create_casefile_minor_creditor_non_uk_bank';

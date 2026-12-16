@@ -1,10 +1,10 @@
 import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantIndividual } from '../../interfaces/cases-create-casefile-applicant-individual.interface';
-import type { ICasesCreateCasefileApplicantIndividualFormData } from '../interfaces/cases-create-casefile-applicant-individual-form-data.interface';
+import type { ICasesApplicantIndividualFormData } from '../../../components/cases-applicant-individual-form/interfaces/cases-applicant-individual-form-data.interface';
 
 export const CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS: {
   saved: ICasesCreateCasefileApplicantIndividual;
-  validFormData: ICasesCreateCasefileApplicantIndividualFormData;
+  validFormData: ICasesApplicantIndividualFormData;
 } = {
   saved: {
     title: 'Mr',

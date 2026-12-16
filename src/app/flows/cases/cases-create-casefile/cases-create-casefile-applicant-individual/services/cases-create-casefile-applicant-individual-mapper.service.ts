@@ -5,7 +5,7 @@ import type { ICasesCreateCasefileApplicantIndividual } from '../../interfaces/c
 import type { CasesCreateCasefileApplicantBankDetails } from '../../types/cases-create-casefile-applicant-bank-details.type';
 import type { CasesCreateCasefileApplicantDetails } from '../../types/cases-create-casefile-applicant-details.type';
 import { mapCasesCreateCasefileAddress } from '../../utils/cases-create-casefile-address-mapper';
-import type { ICasesCreateCasefileApplicantIndividualFormData } from '../interfaces/cases-create-casefile-applicant-individual-form-data.interface';
+import type { ICasesApplicantIndividualFormData } from '../../../components/cases-applicant-individual-form/interfaces/cases-applicant-individual-form-data.interface';
 
 const optional = (value: string | null): string | null => {
   const trimmed = value?.trim() ?? '';
@@ -20,7 +20,7 @@ const requiredString = (value: string | null, description: string): string => {
   return trimmed;
 };
 
-const EMPTY_FORM_DATA: ICasesCreateCasefileApplicantIndividualFormData = {
+const EMPTY_FORM_DATA: ICasesApplicantIndividualFormData = {
   create_casefile_applicant_individual_title: null,
   create_casefile_applicant_individual_first_names: null,
   create_casefile_applicant_individual_last_name: null,
@@ -69,9 +69,7 @@ const EMPTY_FORM_DATA: ICasesCreateCasefileApplicantIndividualFormData = {
 export class CasesCreateCasefileApplicantIndividualMapperService {
   private readonly dateService = inject(DateService);
 
-  private buildBankDetails(
-    formData: ICasesCreateCasefileApplicantIndividualFormData,
-  ): CasesCreateCasefileApplicantBankDetails {
+  private buildBankDetails(formData: ICasesApplicantIndividualFormData): CasesCreateCasefileApplicantBankDetails {
     switch (formData.create_casefile_applicant_individual_bank_type) {
       case CASES_APPLICANT_BANK_TYPES.UK:
         return {
@@ -127,9 +125,7 @@ export class CasesCreateCasefileApplicantIndividualMapperService {
     }
   }
 
-  public toFormData(
-    saved: CasesCreateCasefileApplicantDetails | null,
-  ): ICasesCreateCasefileApplicantIndividualFormData {
+  public toFormData(saved: CasesCreateCasefileApplicantDetails | null): ICasesApplicantIndividualFormData {
     if (saved === null || 'organisationName' in saved) {
       return { ...EMPTY_FORM_DATA, create_casefile_applicant_individual_aliases: [] };
     }
@@ -189,9 +185,7 @@ export class CasesCreateCasefileApplicantIndividualMapperService {
     };
   }
 
-  public toApplicantDetails(
-    formData: ICasesCreateCasefileApplicantIndividualFormData,
-  ): ICasesCreateCasefileApplicantIndividual {
+  public toApplicantDetails(formData: ICasesApplicantIndividualFormData): ICasesCreateCasefileApplicantIndividual {
     const dateOfBirth = optional(formData.create_casefile_applicant_individual_date_of_birth);
     const thirdParty = formData.create_casefile_applicant_individual_send_correspondence_to_third_party
       ? {

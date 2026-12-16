@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
-import { CasesCreateCasefileBankDetailsComponent } from '../../components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component';
+import { CasesBankDetailsComponent } from '../../../components/cases-bank-details/cases-bank-details.component';
 import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
 import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
 import { toMinorCreditorFormData } from '../utils/cases-create-casefile-minor-creditor-mapper';
@@ -75,8 +75,8 @@ describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
     });
     expect(address.countryAutocompleteItems).toBe(countries);
 
-    const bank = fixture.debugElement.query(By.directive(CasesCreateCasefileBankDetailsComponent))
-      .componentInstance as CasesCreateCasefileBankDetailsComponent;
+    const bank = fixture.debugElement.query(By.directive(CasesBankDetailsComponent))
+      .componentInstance as CasesBankDetailsComponent;
     expect(bank.form).toBe(component.form);
     expect(bank.layout).toEqual({
       headingMode: 'fieldset',

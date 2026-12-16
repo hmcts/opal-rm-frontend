@@ -1,4 +1,4 @@
-import type { ICasesCreateCasefileApplicantOrganisationFormData } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-applicant-organisation/interfaces/cases-create-casefile-applicant-organisation-form-data.interface';
+import type { ICasesApplicantOrganisationFormData } from 'src/app/flows/cases/components/cases-applicant-organisation-form/interfaces/cases-applicant-organisation-form-data.interface';
 import { CASES_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantOrganisation } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-applicant-organisation.interface';
 
@@ -121,4 +121,4 @@ export const STALE_NON_UK_ORGANISATION_FORM = {
   create_casefile_applicant_organisation_non_uk_bank_name: 'Stale Bank',
   create_casefile_applicant_organisation_non_uk_bank_branch_sort_code: '123456',
   create_casefile_applicant_organisation_non_uk_bank_account_number: 'STALE123',
-} satisfies Partial<ICasesCreateCasefileApplicantOrganisationFormData>;
+} satisfies Partial<ICasesApplicantOrganisationFormData>;

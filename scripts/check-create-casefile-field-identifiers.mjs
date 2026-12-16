@@ -34,17 +34,19 @@ const pageDefinitions = [
   },
   {
     directory: 'cases-create-casefile-applicant-individual',
+    additionalDirectories: ['cases-applicant-individual-form'],
     prefix: 'create_casefile_applicant_individual_',
-    constantName: 'CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES',
+    constantName: 'CASES_APPLICANT_INDIVIDUAL_FIELD_NAMES',
     fieldNamesFile:
-      'cases-create-casefile-applicant-individual/constants/cases-create-casefile-applicant-individual-field-names.constant.ts',
+      '../components/cases-applicant-individual-form/constants/cases-applicant-individual-field-names.constant.ts',
   },
   {
     directory: 'cases-create-casefile-applicant-organisation',
+    additionalDirectories: ['cases-applicant-organisation-form'],
     prefix: 'create_casefile_applicant_organisation_',
-    constantName: 'CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES',
+    constantName: 'CASES_APPLICANT_ORGANISATION_FIELD_NAMES',
     fieldNamesFile:
-      'cases-create-casefile-applicant-organisation/constants/cases-create-casefile-applicant-organisation-field-names.constant.ts',
+      '../components/cases-applicant-organisation-form/constants/cases-applicant-organisation-field-names.constant.ts',
   },
   {
     directory: 'cases-create-casefile-interest-indexation',
@@ -92,11 +94,10 @@ const templatePaths = {
   reviewSection: 'components/cases-create-casefile-review-section/cases-create-casefile-review-section.component.html',
   orderTermCard:
     'components/cases-create-casefile-order-term-card/cases-create-casefile-order-term-card.component.html',
-  applicantIndividual:
-    'cases-create-casefile-applicant-individual/cases-create-casefile-applicant-individual-form/cases-create-casefile-applicant-individual-form.component.html',
+  applicantIndividual: '../components/cases-applicant-individual-form/cases-applicant-individual-form.component.html',
   applicantOrganisation:
-    'cases-create-casefile-applicant-organisation/cases-create-casefile-applicant-organisation-form/cases-create-casefile-applicant-organisation-form.component.html',
-  bankDetails: 'components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component.html',
+    '../components/cases-applicant-organisation-form/cases-applicant-organisation-form.component.html',
+  bankDetails: '../components/cases-bank-details/cases-bank-details.component.html',
   caseType:
     'cases-create-casefile-case-type/cases-create-casefile-case-type-form/cases-create-casefile-case-type-form.component.html',
   commentsNotes:
@@ -844,7 +845,7 @@ const acceptedPrefixesFor = (templatePath) => {
   if (templatePath.includes('/cases-create-casefile-order-term-creditor/')) {
     return ['create_casefile_order_term_creditor_'];
   }
-  if (templatePath.includes('/cases-create-casefile-bank-details/')) {
+  if (templatePath.includes('/cases-bank-details/')) {
     return ['create_casefile_applicant_individual_', 'create_casefile_applicant_organisation_'];
   }
   if (

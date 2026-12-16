@@ -1,0 +1,48 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { CasesApplicantIndividualFormComponent } from '../../../../components/cases-applicant-individual-form/cases-applicant-individual-form.component';
+import { CasesApplicantOrganisationFormComponent } from '../../../../components/cases-applicant-organisation-form/cases-applicant-organisation-form.component';
+import { AccountEditorBaseComponent } from '../../../components/abstract/account-editor-base/account-editor-base.component';
+import { AccountEditorShellComponent } from '../../../components/account-editor-shell/account-editor-shell.component';
+import { APPLICANT_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';
+import { ApplicantAccountChangeStore } from '../../stores/applicant-account-change.store';
+import type { ApplicantAccountChangeEntry } from '../../types/applicant-account-change-entry.type';
+import type { ApplicantAccountChangeForm } from '../../types/applicant-account-change-form.type';
+import { APPLICANT_CHANGE_SECTIONS } from '../../routing/applicant-change-sections.constant';
+@Component({
+  selector: 'app-cases-account-applicant-change',
+  imports: [
+    CasesApplicantIndividualFormComponent,
+    CasesApplicantOrganisationFormComponent,
+    AccountEditorShellComponent,
+  ],
+  templateUrl: './cases-account-applicant-change.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
+})
+export class CasesAccountApplicantChangeComponent extends AccountEditorBaseComponent<
+  ApplicantAccountChangeEntry,
+  ApplicantAccountChangeForm
+> {
+  public constructor() {
+    const state = inject(ApplicantAccountChangeStore);
+    super(state, {
+      dataKey: 'applicantChange',
+      accountRoute: APPLICANT_ACCOUNT_ROUTE,
+      returnTab: 'applicant',
+      navigationInfo: { returnTab: 'applicant' },
+      alertId: 'applicant-change-error',
+      sectionTarget: (fragment) => {
+        const kind = state.entry()!.kind;
+        let section =
+          Object.values(APPLICANT_CHANGE_SECTIONS).find((candidate) => candidate === fragment) ??
+          APPLICANT_CHANGE_SECTIONS.party;
+        if (
+          kind === 'organisation' &&
+          (section === APPLICANT_CHANGE_SECTIONS.thirdParty || section === APPLICANT_CHANGE_SECTIONS.restrictions)
+        )
+          section = APPLICANT_CHANGE_SECTIONS.party;
+        return `#create_casefile_applicant_${kind}_${section.replaceAll('-', '_')}`;
+      },
+    });
+  }
+}

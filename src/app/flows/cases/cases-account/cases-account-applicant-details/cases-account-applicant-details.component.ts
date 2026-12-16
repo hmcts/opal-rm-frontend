@@ -1,3 +1,4 @@
+import { ApplicantAccountChangeStore } from './stores/applicant-account-change.store';
 import { CasesAccountApplicantTabComponent } from './components/cases-account-applicant-tab/cases-account-applicant-tab.component';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -39,6 +40,12 @@ export class CasesAccountApplicantDetailsComponent extends AccountDetailsBaseCom
 > {
   protected readonly accountRoute = APPLICANT_ACCOUNT_ROUTE;
   constructor() {
-    super(inject(ApplicantAccountDetailsStore), 'applicant', 'applicant', applicantRouteId);
+    super(
+      inject(ApplicantAccountDetailsStore),
+      'applicant',
+      'applicant',
+      applicantRouteId,
+      inject(ApplicantAccountChangeStore),
+    );
   }
 }

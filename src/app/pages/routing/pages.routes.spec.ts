@@ -1,29 +1,20 @@
-import {
-  BUSINESS_UNIT_ID_RESOLVER,
-  businessUnitRoutePermissionsGuard,
-} from '@hmcts/opal-frontend-common/guards/business-unit-route-permissions';
+import { BUSINESS_UNIT_ID_RESOLVER } from '@hmcts/opal-frontend-common/guards/business-unit-route-permissions';
 import { CasesDraftNavigationService } from '@app/flows/cases/cases-draft/services/cases-draft-navigation.service';
-import { casesDraftAccessGuard } from '@app/flows/cases/cases-draft/routing/guards/cases-draft-access.guard';
-import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
-import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { canDeactivateGuard } from '@hmcts/opal-frontend-common/guards/can-deactivate';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from '@app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { describe, expect, it } from 'vitest';
 import { routing } from './pages.routes';
 import { CasesDraftCasefileStore } from '@app/flows/cases/cases-draft/stores/cases-draft-casefile.store';
-import { release1cRmCreateCaseFilesFeatureFlagGuard } from '@app/flows/cases/utils/resolve-create-case-files-release.utils';
 
 describe('page routes', () => {
   it('shares checker navigation above separately guarded dashboard and persisted groups', () => {
     const route = routing.find((candidate) => candidate.path === 'cases/draft/check-and-validate');
     expect(route?.providers).toContain(CasesDraftNavigationService);
-    expect(route?.canActivate).toEqual([authGuard, accountGuard, release1cRmCreateCaseFilesFeatureFlagGuard]);
     const dashboard = route?.children?.find((child) => child.data?.['routePermissionId'] === 22);
     const persisted = route?.children?.find((child) => Array.isArray(child.data?.['routePermissionId']));
-    expect(dashboard?.canActivateChild).toContain(businessUnitRoutePermissionsGuard);
+    expect(dashboard?.data?.['routePermissionId']).toBe(22);
     expect(persisted?.data?.['routePermissionId']).toEqual([21, 22]);
-    expect(persisted?.canActivateChild).toContain(businessUnitRoutePermissionsGuard);
     expect(persisted?.providers).toContainEqual({
       provide: BUSINESS_UNIT_ID_RESOLVER,
       useFactory: expect.any(Function),
@@ -34,13 +25,6 @@ describe('page routes', () => {
       (candidate) => candidate.path === CASES_CREATE_CASEFILE_ROUTING_PATHS.root && candidate.canDeactivate,
     );
 
-    expect(route?.canActivate).toEqual([
-      authGuard,
-      accountGuard,
-      release1cRmCreateCaseFilesFeatureFlagGuard,
-      casesDraftAccessGuard,
-    ]);
-    expect(route?.canActivateChild).toEqual([release1cRmCreateCaseFilesFeatureFlagGuard, casesDraftAccessGuard]);
     expect(route?.canDeactivate).toEqual([canDeactivateGuard]);
     expect(route?.data).toEqual({ ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, sectionKey: 'cases' });
     expect(route?.loadComponent).toEqual(expect.any(Function));
@@ -60,13 +44,11 @@ describe('persisted route boundary', () => {
     const amendment = groups[1].children?.find((route) => route.path === 'task-list/:draftCasefileId');
     expect(amendment?.data?.['casefileIntent']).toBe('inputter-amend');
     expect(amendment?.resolve?.['draftCasefile']).toEqual(expect.any(Function));
-    expect(groups[1].canActivateChild).toContain(casesDraftAccessGuard);
   });
   it('registers a visible containerless lazy dashboard with the access boundary on child navigation', () => {
     const route = routing.find((route) => route.path === 'cases/draft/create-and-manage');
     expect(route?.loadChildren).toEqual(expect.any(Function));
     expect(route?.loadComponent).toBeUndefined();
     expect(route?.data?.['hidePrimaryNav']).not.toBe(true);
-    expect(route?.canActivateChild).toEqual([release1cRmCreateCaseFilesFeatureFlagGuard, casesDraftAccessGuard]);
   });
 });

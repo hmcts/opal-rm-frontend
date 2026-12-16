@@ -1,9 +1,18 @@
 import { casesApplicantAccountFieldErrors } from '../../utils/cases-applicant-account-field-errors';
 import { casesApplicantNonUkAccountNumberValidator } from '../../validators/cases-applicant-bank.validator';
-import { computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  EventEmitter,
+  input,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output,
+} from '@angular/core';
 import type { CasesApplicantFormContext } from '../../types/cases-applicant-form-context.type';
 import { casesUnavailableCountryMessage } from '../../utils/cases-unavailable-country-message';
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AbstractFormBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-form-base';
 import type { IAlphagovAccessibleAutocompleteItem } from '@hmcts/opal-frontend-common/components/alphagov/alphagov-accessible-autocomplete/interfaces';

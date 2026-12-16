@@ -1,4 +1,7 @@
-import type { RespondentAccountHeaderSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type {
+  RespondentAccountHeaderSummary,
+  RespondentAccountParty,
+} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import type { AccountDetailsRead } from '../../services/account-details-read.service';
 import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
 import { assertRespondentEditContext } from '../../../services/opal-maintenance-service/utils/opal-maintenance-respondent-edit-context';
@@ -9,7 +12,6 @@ import type { ICasesCreateCasefilePartyAddress } from '../../../cases-create-cas
 import type { ICasesCreateCasefileRespondentDetails } from '../../../cases-create-casefile/interfaces/cases-create-casefile-respondent-details.interface';
 import type { ICasesRespondentDetailsFormData } from '../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form-data.interface';
 import { CasesCreateCasefileRespondentDetailsMapperService } from '../../../cases-create-casefile/cases-create-casefile-respondent-details/services/cases-create-casefile-respondent-details-mapper.service';
-import type { RespondentAccountParty } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import type { RespondentPartyReplaceRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-party-replace-request.interface';
 import { retainRespondentValues } from '../utils/retain-respondent-values';
 

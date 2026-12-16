@@ -335,6 +335,28 @@ export class RejectedCasefileJourneyActions {
     const context = this.current();
     this.firstPage();
     this.entry.locateRejected(context.owned.id, this.session.keyboard);
+    const saved = this.session.saved;
+    if (!saved) throw new Error('Independent saved outcome missing');
+
+    // The resolver always fetches applications and each distinct result. The other reads can be cached.
+    const terms = saved.draft.casefile.respondent_account.order_details.order_terms;
+    const required = new Set([
+      'maintenance-applications',
+      ...terms.map(({ result_id }) => `results/${encodeURIComponent(result_id)}`),
+    ]);
+    const requiredReads: `@${string}`[] = [];
+    const uncachedReads: `@${string}`[] = [];
+    for (const resource of [...required, 'countries', 'major-creditors']) {
+      const alias = Cypress._.uniqueId('amendmentSavedReference-');
+      if (required.has(resource)) requiredReads.push(`@${alias}`);
+      cy.intercept(
+        { method: 'GET', pathname: `/opal-maintenance-service/${resource}`, times: 1, middleware: true },
+        (request) => {
+          request.alias = alias;
+          if (!required.has(resource)) uncachedReads.push(`@${alias}`);
+        },
+      );
+    }
     cy.intercept({
       method: 'GET',
       pathname: `/opal-maintenance-service/draft-casefiles/${context.owned.id}`,
@@ -342,8 +364,12 @@ export class RejectedCasefileJourneyActions {
     }).as('amendmentSavedDetail');
     this.activate(`${D.row(context.owned.id)} ${D.column('respondent')} a`);
     cy.wait('@amendmentSavedDetail').then(({ response }) => {
-      if (!response || !this.session.saved) throw new Error('Saved browser detail evidence missing');
-      return assertObservedUnchangedDraft(this.session.saved, response);
+      if (!response) throw new Error('Saved browser detail evidence missing');
+      return assertObservedUnchangedDraft(saved, response);
+    });
+    for (const alias of requiredReads) cy.wait(alias).its('response.statusCode').should('equal', 200);
+    cy.then(() => {
+      for (const alias of uncachedReads) cy.wait(alias).its('response.statusCode').should('equal', 200);
     });
     if (checker)
       cy.location('pathname').should('equal', `/${CHECKER.root}/${CHECKER.children.review}/${context.owned.id}`);
@@ -352,9 +378,7 @@ export class RejectedCasefileJourneyActions {
         'equal',
         `/${CREATE.root}/${CREATE.children.checkCaseDetails}/${context.owned.id}`,
       );
-    cy.then(() =>
-      (winning ? this.winnerReview : this.recovery).assertSavedPresentation(this.session.saved!, false, !checker),
-    );
+    cy.then(() => (winning ? this.winnerReview : this.recovery).assertSavedPresentation(saved, false, !checker));
     if (!checker) cy.get(C.review.submit).should('not.exist');
     this.scan();
   }

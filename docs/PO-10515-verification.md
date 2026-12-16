@@ -33,7 +33,7 @@ Tests were executed in an isolated checkout of the RM branch with its locked dep
 The tested source changes were then applied to the user's checkout.
 
 - `corepack yarn install --immutable`: passed.
-- `corepack yarn test:coverage`: 177 files / 3,797 tests passed.
+- `corepack yarn test:coverage`: 178 files / 3,803 tests passed after the cancellation follow-up.
 - `corepack yarn tsc --noEmit -p tsconfig.spec.json`: passed.
 - `corepack yarn lint:ng`: passed.
 - `corepack yarn lint:cypress`: passed.
@@ -54,6 +54,21 @@ The sequencing guard, redirect helper and interceptor have 100% statement, funct
 and branch coverage. Socket transport statement coverage is 35/36, function coverage
 11/12 and branch coverage 10/12. Its 30-second timeout callback and defensive
 response metadata fallbacks are not all exercised. No coverage exclusions were added.
+
+## Cancellation review follow-up (16 December 2026)
+
+Review reproduced two failures after authentication had succeeded and navigation was
+cancelled while user state was pending: a late 401 still invoked SSO logout, and a
+late successful response still invoked permission guards. The async adapter retained
+its own subscription through firstValueFrom after Angular unsubscribed.
+
+The adapter now returns an observable sequence with deferred guard invocation and
+first-result handling. Angular cancellation tears down its subscriptions. New routed
+HTTP tests cover both late user-state outcomes and a pending promise guard resolving
+after cancellation. Additional tests retain UrlTree/RedirectCommand results and only
+consume the first result of observable guards. All 3,803 unit tests passed with coverage.
+The first follow-up check found new unit tests outside their describe block; that test
+scoping error was corrected before the passing full run. No test assertions were relaxed.
 
 ## Remaining verification
 

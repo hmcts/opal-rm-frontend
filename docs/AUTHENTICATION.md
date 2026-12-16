@@ -8,7 +8,11 @@ before invoking feature-flag and permission guards. Separate entries in an Angul
 Use the adapter for page entry points and child boundaries whose permission checks
 load user state. Preserve existing route providers, permission data, flow guards and
 unsaved-change guards. The common library shares authentication within a navigation,
-rechecks on later navigations and isolates server application instances.
+rechecks on later navigations and isolates server application instances. The adapter
+returns an observable so router cancellation unsubscribes from pending guard results.
+A late user-state response cannot trigger session-mismatch recovery for a cancelled
+navigation. Already-running promises cannot be aborted, but their late results do not
+start subsequent guards.
 
 During SSR, the server supplies a session context for each render. Only the configured
 session cookie is forwarded, for approved local GET endpoints: authentication, logout,

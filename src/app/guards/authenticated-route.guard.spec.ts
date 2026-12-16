@@ -11,7 +11,7 @@ import {
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { Subject, of, throwError } from 'rxjs';
+import { firstValueFrom, Observable, Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authenticatedRouteGuard } from './authenticated-route.guard';
 
@@ -41,7 +41,9 @@ describe('authenticated RM guard sequence', () => {
 
   /** Invokes a composed route guard in Angular's injection context. */
   function run(...guards: CanActivateFn[]) {
-    return TestBed.runInInjectionContext(() => authenticatedRouteGuard(...guards)(route, state)) as Promise<unknown>;
+    return firstValueFrom(
+      TestBed.runInInjectionContext(() => authenticatedRouteGuard(...guards)(route, state)) as Observable<unknown>,
+    );
   }
 
   it('waits for authentication and account loading before invoking permission guards', async () => {
@@ -109,12 +111,31 @@ describe('authenticated RM guard sequence', () => {
     expect(seen).toEqual(['scope', 'scope']);
   });
 
-  it('propagates permission guard errors and redirects without running later guards', async () => {
+  it('propagates permission guard errors without running later guards', async () => {
     const permission = vi.fn(() => true);
     const result = run(() => throwError(() => new Error('permission unavailable')), permission);
     authentication.next(true);
     userState.next({ status: 'active' });
     await expect(result).rejects.toThrow('permission unavailable');
     expect(permission).not.toHaveBeenCalled();
+  });
+
+  it.each(['urlTree', 'redirectCommand'])('preserves a permission %s and stops the sequence', async (kind) => {
+    const tree = TestBed.inject(Router).createUrlTree(['/access-denied']);
+    const redirect = kind === 'urlTree' ? tree : new RedirectCommand(tree);
+    const later = vi.fn(() => true);
+    const result = run(() => of(redirect), later);
+    authentication.next(true);
+    userState.next({ status: 'active' });
+    await expect(result).resolves.toBe(redirect);
+    expect(later).not.toHaveBeenCalled();
+  });
+  it('uses only the first result from each observable guard', async () => {
+    const later = vi.fn(() => true);
+    const result = run(() => of(true, false), later);
+    authentication.next(true);
+    userState.next({ status: 'active' });
+    await expect(result).resolves.toBe(true);
+    expect(later).toHaveBeenCalledOnce();
   });
 });

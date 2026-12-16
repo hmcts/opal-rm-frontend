@@ -1,22 +1,30 @@
 import { inject, Injector, runInInjectionContext } from '@angular/core';
-import { CanActivateFn } from '@angular/router';
+import { CanActivateFn, GuardResult } from '@angular/router';
 import { authenticatedAccountGuard } from '@hmcts/opal-frontend-common/guards/account';
-import { firstValueFrom, isObservable } from 'rxjs';
+import { concatMap, defer, from, isObservable, Observable, of, take } from 'rxjs';
 
 /**
  * Completes authentication and account loading before invoking RM permission guards.
  * Angular subscribes to guards in the same array concurrently, so array order alone
- * cannot protect a permission guard that fetches user state. Capture the route injector
- * before awaiting so later guards retain their route-scoped providers.
+ * cannot protect a permission guard that fetches user state. Keep subscriptions owned
+ * by the router so cancellation stops observable guards and prevents later guards running.
+ * Capture the route injector so asynchronous guards retain route-scoped providers.
  */
 export function authenticatedRouteGuard(...guards: CanActivateFn[]): CanActivateFn {
-  return async (route, state) => {
+  return (route, state) => {
     const injector = inject(Injector);
-    for (const guard of [authenticatedAccountGuard, ...guards]) {
-      const result = runInInjectionContext(injector, () => guard(route, state));
-      const outcome = await (isObservable(result) ? firstValueFrom(result) : result);
-      if (outcome !== true) return outcome;
-    }
-    return true;
+    return [authenticatedAccountGuard, ...guards].reduce<Observable<GuardResult>>(
+      (sequence, guard) =>
+        sequence.pipe(
+          concatMap((previous) => {
+            if (previous !== true) return of(previous);
+            return defer(() => {
+              const result = runInInjectionContext(injector, () => guard(route, state));
+              return isObservable(result) ? result : from(Promise.resolve(result));
+            }).pipe(take(1));
+          }),
+        ),
+      of(true),
+    );
   };
 }

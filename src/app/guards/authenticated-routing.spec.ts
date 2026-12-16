@@ -15,6 +15,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routing } from '../pages/routing/pages.routes';
+import { firstValueFrom, Observable } from 'rxjs';
 
 @Component({ selector: 'app-guard-test-outlet', imports: [RouterOutlet], template: '<router-outlet />' })
 class TestOutletComponent {}
@@ -162,9 +163,11 @@ describe('configured RM authentication boundaries', () => {
       });
       TestBed.inject(GlobalStore).setSsoEnabled(false);
       const http = TestBed.inject(HttpTestingController);
-      const result = TestBed.runInInjectionContext(() =>
-        guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
-      ) as Promise<unknown>;
+      const result = firstValueFrom(
+        TestBed.runInInjectionContext(() =>
+          guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+        ) as Observable<unknown>,
+      );
       http.expectNone('/api/user-state');
       http.expectOne('/sso/authenticated').flush(false);
       await expect(result).resolves.toBeInstanceOf(RedirectCommand);

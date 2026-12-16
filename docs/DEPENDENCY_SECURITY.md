@@ -20,7 +20,7 @@ open update PR alone does not establish that detection, verification, or remedia
 
 ## Image build inputs
 
-The Docker dependency stage copies the Node pin, package manifest, lockfile, Yarn configuration and any patch files
+The Docker dependency stage copies the Node pin, package manifest, lockfile, Yarn configuration and Yarn binary
 before running the immutable install. The SSR build and production dependency pruning share this stage. With a
 warm builder cache, changing application source reruns the SSR build and reuses both dependency layers.
 

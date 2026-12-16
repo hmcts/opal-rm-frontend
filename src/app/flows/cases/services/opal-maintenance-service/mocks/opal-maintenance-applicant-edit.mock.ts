@@ -11,3 +11,10 @@ export const APPLICANT_EDIT_DETAILS_MOCK: ApplicantAccountDetails = {
   },
   bank: { ...APPLICANT_ACCOUNT_DETAILS_MOCK.bank!, paymentReference: 'Synthetic pay' },
 };
+
+export const APPLICANT_EDIT_ORGANISATION_MOCK: ApplicantAccountDetails = {
+  ...APPLICANT_EDIT_DETAILS_MOCK,
+  kind: 'organisation',
+  name: { organisationName: 'SYNTHETIC ORG' },
+  foreignAuthorityReference: 'SYNTHETIC01',
+};

@@ -1,5 +1,10 @@
 import { ApplicantAccountDetailsSelectors as S } from '../../../shared/selectors/applicant-account-details.selectors';
-import { APPLICANT_EDIT_DETAILS_MOCK as details } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
+import type { Router } from '@angular/router';
+import {
+  APPLICANT_EDIT_DETAILS_MOCK as details,
+  APPLICANT_EDIT_ORGANISATION_MOCK as organisation,
+} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
 import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import {
   applicantChangeApi as api,
@@ -110,6 +115,109 @@ describe('PO-11765 Change Applicant details', () => {
       cy.get(S.save).should('not.be.disabled');
     },
   );
+  for (const body of [details, organisation]) {
+    it(
+      `AC4. should prevent later edits during a pending ${body.kind} Save and unlock on failure`,
+      { tags: tags() },
+      () => {
+        let release: (() => void) | undefined;
+        const email = S.field('main_email_address', body.kind);
+        setupApplicantChange({ body });
+        cy.get(email).should('be.visible').clear().type('submitted@example.test');
+        cy.intercept('PATCH', api, (request) => {
+          expect(request.body.applicantDetails.mainEmail).to.equal('submitted@example.test');
+          return new Cypress.Promise<void>((resolve) => {
+            release = () => {
+              request.reply({ statusCode: 503, body: { retriable: true, operation_id: 'SAVE-FAILED' } });
+              resolve();
+            };
+          });
+        }).as('pendingSave');
+        cy.get(S.save).click();
+        cy.contains('output', 'Saving Applicant details').should('be.visible');
+        cy.get('form').should('have.attr', 'inert');
+        cy.get(email).then(($input) => $input[0].focus());
+        cy.get(email).should('not.be.focused');
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        cy.document().should((document) => {
+          expect(document.querySelector('form')!.contains(document.activeElement)).to.equal(false);
+        });
+        cy.wrap(null)
+          .should(() => expect(release, 'the pending Save').to.be.a('function'))
+          .then(() => release!());
+        cy.wait('@pendingSave');
+        cy.get(S.error).should('contain.text', 'SAVE-FAILED');
+        cy.get('form').should('not.have.attr', 'inert');
+        cy.get(email).should('have.value', 'submitted@example.test').clear().type('corrected@example.test');
+        cy.get(email).should('have.value', 'corrected@example.test');
+        cy.get('@pendingSave.all').should('have.length', 1);
+      },
+    );
+  }
+
+  for (const keepOutsideFocus of [false, true]) {
+    it(
+      keepOutsideFocus
+        ? 'AC5, AC6. preserves chosen outside focus when the saved return Header fails'
+        : 'AC5, AC6. focuses Return after the saved return Header fails and retries with Enter without another PATCH',
+      { tags: tags() },
+      () => {
+        let release: (() => void) | undefined;
+        let allowReturn = false;
+        let holdHeader = true;
+        const failure = { statusCode: 503, body: { retriable: true, operation_id: 'RETURN-READ' } };
+        setupApplicantChange();
+        cy.get(S.field('first_names')).should('be.visible').clear().type('Saved');
+        cy.intercept('PATCH', api, { statusCode: 204 }).as('save');
+        cy.intercept('GET', api + '/header-summary', (request) => {
+          if (allowReturn) {
+            request.reply({ body: header, headers: { ETag: '"original"' } });
+            return;
+          }
+          if (!holdHeader) {
+            request.reply(failure);
+            return;
+          }
+          holdHeader = false;
+          return new Cypress.Promise<void>((resolve) => {
+            release = () => {
+              request.reply(failure);
+              resolve();
+            };
+          });
+        }).as('returnHeader');
+        tabTo(S.save);
+        cy.get(S.save).should('be.focused');
+        pressDashboardEnter();
+        cy.wait('@save');
+        cy.get(S.saved).should('contain.text', 'Applicant details updated.');
+        if (keepOutsideFocus) cy.get('header a').first().focus().should('be.focused').as('outsideFocus');
+        cy.wrap(null)
+          .should(() => expect(release, 'the pending return Header').to.be.a('function'))
+          .then(() => release!());
+        cy.wait('@returnHeader');
+        cy.get<Router>('@applicantRouter').should((router) => expect(router.currentNavigation()).to.equal(null));
+        cy.get(S.savedReturn)
+          .should('be.visible')
+          .and('have.attr', 'href', detailsPath + '#applicant');
+        cy.get(S.saved).should('contain.text', 'Applicant details updated.');
+        if (keepOutsideFocus) cy.get('@outsideFocus').should('be.focused');
+        else {
+          cy.get(S.savedReturn).should('be.focused');
+          cy.then(() => {
+            allowReturn = true;
+          });
+          pressDashboardEnter();
+          cy.get('#applicant-details-heading').should('be.visible');
+          cy.get('@applicantRouter')
+            .its('url')
+            .should('eq', detailsPath + '#applicant');
+        }
+        cy.get('@save.all').should('have.length', 1);
+      },
+    );
+  }
+
   it('AC2, AC3. keeps withheld banking out of validation and out of the PATCH', { tags: tags() }, () => {
     setupApplicantChange({ body: { ...details, bank: null } });
     cy.get(S.field('first_names')).should('be.visible');
@@ -139,14 +247,7 @@ describe('PO-11765 Change Applicant details', () => {
       .should('include', { type: 'None or not applicable', nameOnAccount: null, accountNumber: null, sortCode: null });
   });
   it('AC2, AC7. opens organisation fields and never sends hidden individual groups', { tags: tags() }, () => {
-    setupApplicantChange({
-      body: {
-        ...details,
-        kind: 'organisation',
-        name: { organisationName: 'SYNTHETIC ORG' },
-        foreignAuthorityReference: 'SYNTHETIC01',
-      },
-    });
+    setupApplicantChange({ body: organisation });
     cy.get(S.field('name', 'organisation')).should('have.value', 'SYNTHETIC ORG');
     cy.get(S.field('first_names')).should('not.exist');
     cy.get(S.save).click();

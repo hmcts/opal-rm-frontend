@@ -7,18 +7,21 @@ import type {
 import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import {
   catchError,
   defaultIfEmpty,
   defer,
   EMPTY,
+  filter,
   finalize,
   forkJoin,
   map,
   of,
   Subject,
   switchMap,
+  take,
   takeUntil,
   tap,
 } from 'rxjs';
@@ -66,6 +69,7 @@ export const RespondentAccountChangeStore = signalStore(
     const permissions = inject(PermissionsService);
     const router = inject(Router);
     const global = inject(GlobalStore);
+    const pendingChanges = toObservable(store.pending);
     // Cancellation ends the old stream before another entry can publish data.
     const cancel = new Subject<void>();
     const suspendReads = new Subject<void>();
@@ -196,6 +200,15 @@ export const RespondentAccountChangeStore = signalStore(
 
       setDirty(dirty: boolean): void {
         if (store.phase() === 'editing' && !store.pending()) patchState(store, { dirty });
+      },
+
+      /** Wait without cancelling or subscribing to the mutation again. */
+      whenSaveSettled() {
+        return pendingChanges.pipe(
+          // A replayed value can predate this Save; check the current signal.
+          filter(() => !store.pending()),
+          take(1),
+        );
       },
 
       save(form: ICasesRespondentDetailsFormData) {

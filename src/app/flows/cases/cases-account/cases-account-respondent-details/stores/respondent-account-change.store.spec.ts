@@ -242,6 +242,25 @@ describe('Respondent account editor state', () => {
     expect(state.dirty()).toBe(false);
   });
 
+  it('waits for the current write even when the pending stream last reported an idle editor', () => {
+    state.load(header.respondentAccountId);
+    TestBed.tick();
+    const held = new Subject<HttpResponse<unknown>>();
+    api.replaceRespondentAccountParty.mockReturnValue(held);
+    state.save(state.entry()!.form).subscribe();
+    const settled = vi.fn();
+    state.whenSaveSettled().subscribe(settled);
+    expect(settled).not.toHaveBeenCalled();
+    TestBed.tick();
+    expect(settled).not.toHaveBeenCalled();
+    held.next(new HttpResponse({ body: party }));
+    held.complete();
+    TestBed.tick();
+    expect(settled).toHaveBeenCalledOnce();
+    expect(state.pending()).toBe(false);
+    expect(state.phase()).toBe('saved');
+  });
+
   it.each(['respondentAccountId', 'respondentAccountPartyId', 'partyId'] as const)(
     'validates the freshly read %s instead of using the saved response as editable data',
     async (key) => {

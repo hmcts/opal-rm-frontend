@@ -112,12 +112,27 @@ export class CasesAccountRespondentChangeComponent {
     this.state.load(id);
   }
 
+  private focusSaveError(): void {
+    const failure = this.state.error();
+    if (!failure) return;
+    afterNextRender(
+      () => {
+        if (this.state.error() !== failure || this.document.activeElement !== this.document.body) return;
+        const banner = this.element.nativeElement.querySelector<HTMLElement>('#respondent-change-error')!;
+        banner.tabIndex = -1;
+        banner.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected submit(event: ICasesRespondentDetailsForm): void {
     this.state
       .save(event.formData)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((saved) => {
         if (saved && !this.router.currentNavigation()) void this.returnToAccount();
+        if (!saved) this.focusSaveError();
       });
   }
 

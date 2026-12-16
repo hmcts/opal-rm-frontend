@@ -285,6 +285,57 @@ describe('PO-11763 Change Respondent details', () => {
     });
   }
 
+  for (const keepOutsideFocus of [false, true]) {
+    it(
+      keepOutsideFocus
+        ? 'AC4, AC6. should preserve chosen focus outside the form after Save fails'
+        : 'AC4, AC6. should focus the failed Save error and bring it into view after keyboard submission',
+      { tags },
+      () => {
+        let release: (() => void) | undefined;
+        cy.viewport(1000, 660);
+        cy.intercept(
+          'PUT',
+          partyUrl,
+          (request) =>
+            new Cypress.Promise<void>((resolve) => {
+              release = () => {
+                request.reply({ statusCode: 503, body: { retriable: true, operation_id: 'SYNTHETIC-SAVE' } });
+                resolve();
+              };
+            }),
+        ).as('replace');
+        open();
+        cy.get(field('first_names')).clear().type('Retained');
+        cy.get(S.saveRespondentChanges).focus().should('be.focused').type('{enter}');
+        cy.get('form').should('have.attr', 'inert');
+        if (keepOutsideFocus) cy.get('header a').first().focus().should('be.focused').as('outsideFocus');
+        else cy.screenshot('po-11763-save-pending-before-recovery', { capture: 'viewport' });
+        cy.then(() => {
+          expect(release, 'the pending Save').to.be.a('function');
+          release!();
+        });
+        cy.wait('@replace');
+        cy.get(S.respondentChangeError).should('contain.text', 'SYNTHETIC-SAVE');
+        cy.get(field('first_names')).should('have.value', 'Retained');
+        cy.get('form').should('not.have.attr', 'inert');
+        if (keepOutsideFocus) {
+          cy.get('@outsideFocus').should('be.focused');
+        } else {
+          cy.get(S.respondentChangeError)
+            .should('be.focused')
+            .should(($banner) => {
+              const box = $banner[0].getBoundingClientRect();
+              expect(box.top).to.be.at.least(0);
+              expect(box.bottom).to.be.at.most($banner[0].ownerDocument.defaultView!.innerHeight);
+            });
+          cy.screenshot('po-11763-failed-save-focused', { capture: 'viewport' });
+        }
+        cy.get('@replace.all').should('have.length', 1);
+      },
+    );
+  }
+
   it(
     'AC5. Cancel keeps edits when departure is rejected, then returns to the current account after discard',
     { tags },

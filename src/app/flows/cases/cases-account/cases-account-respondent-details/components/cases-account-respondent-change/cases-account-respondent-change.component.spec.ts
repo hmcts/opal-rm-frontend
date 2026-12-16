@@ -2,7 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Component, inject } from '@angular/core';
-import { NavigationEnd, provideRouter, Router } from '@angular/router';
+import { GuardsCheckStart, NavigationEnd, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routing as commonRouting } from '@hmcts/opal-frontend-common/pages';
 import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
@@ -12,7 +12,7 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { filter, firstValueFrom, of, Subject } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
@@ -28,6 +28,8 @@ describe('Respondent Change routed editor', () => {
   let router: Router;
   let harness: RouterTestingHarness;
   let destinationGuard: Subject<boolean>;
+
+  afterEach(() => vi.restoreAllMocks());
 
   beforeEach(async () => {
     destinationGuard = new Subject<boolean>();
@@ -268,9 +270,15 @@ describe('Respondent Change routed editor', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     submit();
     const put = http.expectOne(api + '/respondent-account-party');
+    const checking = firstValueFrom(router.events.pipe(filter((event) => event instanceof GuardsCheckStart)));
     const departure = router.navigateByUrl('/destination');
-    await vi.waitFor(() => expect(destinationGuard.observers).toHaveLength(1));
+    await checking;
+    TestBed.tick();
+    expect(destinationGuard.observers).toHaveLength(0);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(put.cancelled).toBe(false);
     put.flush(party, { headers: { ETag: '"saved"' } });
+    await vi.waitFor(() => expect(destinationGuard.observers).toHaveLength(1));
     harness.detectChanges();
     http.expectNone(api + '/header-summary');
     destinationGuard.next(false);
@@ -283,6 +291,120 @@ describe('Respondent Change routed editor', () => {
     confirm.mockRestore();
     http.verify();
   });
+
+  it.each([false, true])('waits for Save before continuing the chosen departure, edited: %s', async (edited) => {
+    await open();
+    if (edited) enter('first_names', 'Saved');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    submit();
+    const put = http.expectOne(api + '/respondent-account-party');
+    const checking = firstValueFrom(router.events.pipe(filter((event) => event instanceof GuardsCheckStart)));
+    const departure = router.navigateByUrl('/destination');
+    await checking;
+    TestBed.tick();
+    expect(destinationGuard.observers).toHaveLength(0);
+    expect(put.cancelled).toBe(false);
+    put.flush(party);
+    await vi.waitFor(() => expect(destinationGuard.observers).toHaveLength(1));
+    destinationGuard.next(true);
+    destinationGuard.complete();
+    expect(await departure).toBe(true);
+    expect(router.url).toBe('/destination');
+    expect(confirm).not.toHaveBeenCalled();
+    http.expectNone((request) => request.method === 'PUT');
+    confirm.mockRestore();
+    http.verify();
+  });
+
+  it.each([false, true])('asks whether to discard only after a recoverable Save failure: %s', async (discard) => {
+    await open();
+    enter('first_names', 'Retained');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(discard);
+    submit();
+    const put = http.expectOne(api + '/respondent-account-party');
+    const checking = firstValueFrom(router.events.pipe(filter((event) => event instanceof GuardsCheckStart)));
+    const departure = router.navigateByUrl('/destination');
+    await checking;
+    TestBed.tick();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(destinationGuard.observers).toHaveLength(0);
+    expect(put.cancelled).toBe(false);
+    put.flush({ retriable: true, operation_id: 'SAVE-FAILED' }, { status: 503, statusText: 'Unavailable' });
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+    if (discard) {
+      await vi.waitFor(() => expect(destinationGuard.observers).toHaveLength(1));
+      destinationGuard.next(true);
+      destinationGuard.complete();
+    }
+    expect(await departure).toBe(discard);
+    harness.detectChanges();
+    TestBed.tick();
+    if (!discard) {
+      expect(router.url).toContain('/respondent/change');
+      expect(harness.routeNativeElement!.textContent).toContain('SAVE-FAILED');
+      expect(
+        harness.routeNativeElement!.querySelector<HTMLInputElement>('#create_casefile_respondent_details_first_names')!
+          .value,
+      ).toBe('Retained');
+    }
+    http.expectNone((request) => request.method === 'PUT');
+    confirm.mockRestore();
+    http.verify();
+  });
+
+  it.each([409, 403, 500])('lets terminal Save %s finish while departure is waiting', async (status) => {
+    await open();
+    enter('first_names', 'Discarded');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    submit();
+    const put = http.expectOne(api + '/respondent-account-party');
+    const checking = firstValueFrom(router.events.pipe(filter((event) => event instanceof GuardsCheckStart)));
+    const departure = router.navigateByUrl('/destination');
+    await checking;
+    TestBed.tick();
+    expect(destinationGuard.observers).toHaveLength(0);
+    expect(put.cancelled).toBe(false);
+    const settled = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    put.flush({ retriable: false, operation_id: 'TERMINAL-SAVE' }, { status, statusText: 'Rejected' });
+    expect(await departure).toBe(false);
+    await settled;
+    harness.detectChanges();
+    expect(router.url).toContain('/error/');
+    expect(harness.routeNativeElement!.querySelector('h1')).not.toBeNull();
+    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+    expect(confirm).not.toHaveBeenCalled();
+    http.expectNone((request) => request.method === 'PUT');
+    confirm.mockRestore();
+    http.verify();
+  });
+
+  it.each([false, true])(
+    'focuses a failed Save banner only when focus fell back to the body: %s',
+    async (outsideFocus) => {
+      await open();
+      enter('first_names', 'Retained');
+      const button = harness.routeNativeElement!.querySelector<HTMLButtonElement>('#returnToCaseDetails')!;
+      button.focus();
+      submit();
+      const outside = document.createElement('button');
+      document.body.append(outside);
+      outside.focus();
+      if (!outsideFocus) outside.remove();
+      try {
+        http
+          .expectOne(api + '/respondent-account-party')
+          .flush({ retriable: true, operation_id: 'SAVE-FAILED' }, { status: 503, statusText: 'Unavailable' });
+        harness.detectChanges();
+        TestBed.tick();
+        const banner = harness.routeNativeElement!.querySelector('#respondent-change-error');
+        expect(banner?.textContent).toContain('SAVE-FAILED');
+        expect(document.activeElement).toBe(outsideFocus ? outside : banner);
+      } finally {
+        outside.remove();
+      }
+      http.verify();
+    },
+  );
 
   it('protects ordinary dirty navigation to an error URL rather than treating it as a terminal save', async () => {
     await open();

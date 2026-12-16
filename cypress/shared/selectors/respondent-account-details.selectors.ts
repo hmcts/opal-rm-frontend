@@ -18,6 +18,8 @@ export const RespondentAccountDetailsSelectors = {
   authorityCard: '#respondent-authority-heading',
   authorityChange: '#respondent-authority-change',
   respondentPartyDetails: 'app-cases-account-respondent-tab',
+  respondentChangeError: '#respondent-change-error',
+  saveRespondentChanges: '#returnToCaseDetails',
   respondentPartyHeading: '#respondent-tab-party-details-heading',
   changeRespondentSection: (section: string) => '#respondent-tab-' + section + '-change',
   respondentRestriction: '#respondent-account-respondent-restriction',

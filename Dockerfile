@@ -8,8 +8,6 @@ ENV CYPRESS_INSTALL_BINARY=0
 
 COPY --chown=hmcts:hmcts .nvmrc package.json yarn.lock .yarnrc.yml ./
 COPY --chown=hmcts:hmcts .yarn/ ./.yarn/
-# Keep patches/ in the build context even when there are no patch-package files.
-COPY --chown=hmcts:hmcts patches/ ./patches/
 
 RUN test "$(node --version)" = "v$(cat .nvmrc)" \
     && corepack yarn install --immutable
@@ -22,8 +20,7 @@ RUN corepack yarn build:ssr
 
 FROM dependencies AS production-dependencies
 
-# The full install has already applied patches. Omit the workspace hook while
-# pruning, because its patch-package executable is a development dependency.
+# Skip the postinstall hook when pruning because it requires a development dependency.
 RUN node -e "const fs = require('node:fs'); const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8')); delete manifest.scripts.postinstall; fs.writeFileSync('package.json', JSON.stringify(manifest));" \
     && corepack yarn workspaces focus --all --production
 

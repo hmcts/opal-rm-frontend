@@ -1,3 +1,4 @@
+import { APPLICANT_ACCOUNT_HEADER_MOCK as applicantHeader } from './mocks/opal-maintenance-applicant-account.mock';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from './mocks/opal-maintenance-respondent-authority.mock';
 import { APPLICANT_ACCOUNT_DETAILS_MOCK as applicantDetails } from './mocks/opal-maintenance-applicant-details.mock';
 import {
@@ -1114,5 +1115,24 @@ describe('OpalMaintenanceService', () => {
     expect(await olderSource).toEqual(changed);
     expect(await firstValueFrom(service.getCountries())).toEqual(countries);
     http.expectNone((request) => request.url === '/opal-maintenance-service/countries');
+  });
+  it.each([0, -1, NaN, Number.MAX_SAFE_INTEGER + 1])(
+    'refuses an invalid Applicant PATCH locator %s without sending a request',
+    (id) => {
+      expect(() =>
+        service.patchApplicantAccount(
+          { ...applicantHeader, applicantAccountId: id },
+          { applicantDetails: { name: {} } },
+          '"original"',
+        ),
+      ).toThrow('Invalid Applicant patch context');
+      http.expectNone((request) => request.method === 'PATCH');
+    },
+  );
+  it.each(['', '  '])('refuses a blank Applicant governing token %j', (etag) => {
+    expect(() => service.patchApplicantAccount(applicantHeader, { applicantDetails: { name: {} } }, etag)).toThrow(
+      'Invalid Applicant patch context',
+    );
+    http.expectNone((request) => request.method === 'PATCH');
   });
 });

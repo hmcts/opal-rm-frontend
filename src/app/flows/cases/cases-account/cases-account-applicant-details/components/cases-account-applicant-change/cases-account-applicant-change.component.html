@@ -1,0 +1,36 @@
+<app-account-editor-shell
+  [state]="state"
+  [opening]="routeReads.opening()"
+  heading="Applicant details"
+  alertId="applicant-change-error"
+  savedPrefix="applicant-saved"
+  savedMessage="Applicant details updated."
+  [returnPath]="returnPath"
+  [formTemplate]="formTemplate"
+  (returnToAccount)="returnToAccount($event)"
+>
+  <ng-template #formTemplate let-entry>
+    @if (entry.kind === 'individual') {
+      <app-cases-create-casefile-applicant-individual-form
+        [initialFormData]="entry.form"
+        [context]="entry.context"
+        [pending]="state.pending()"
+        [countryAutocompleteItems]="entry.countries"
+        [countrySelectOptions]="entry.countryOptions"
+        (formSubmit)="submit($event)"
+        (unsavedChanges)="state.setDirty($event)"
+        (cancel)="returnToAccount()"
+      />
+    } @else {
+      <app-cases-create-casefile-applicant-organisation-form
+        [initialFormData]="entry.form"
+        [context]="entry.context"
+        [pending]="state.pending()"
+        [countryAutocompleteItems]="entry.countries"
+        (formSubmit)="submit($event)"
+        (unsavedChanges)="state.setDirty($event)"
+        (cancel)="returnToAccount()"
+      />
+    }
+  </ng-template>
+</app-account-editor-shell>

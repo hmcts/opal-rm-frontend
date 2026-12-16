@@ -1,0 +1,263 @@
+import { ApplicantAccountDetailsSelectors as S } from '../../../shared/selectors/applicant-account-details.selectors';
+import { APPLICANT_EDIT_DETAILS_MOCK as details } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import {
+  applicantChangeApi as api,
+  applicantChangePath as editor,
+  setupApplicantChange,
+} from './setup/applicant-change.setup';
+import { detailsPath } from './applicant-overview.setup';
+const tags = () => ['@JIRA-STORY:PO-11765', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
+function tabTo(selector: string, remaining = 70): void {
+  cy.document().then((document) => {
+    if (document.activeElement?.matches(selector)) return;
+    expect(remaining, 'reachable by forward Tab').to.be.greaterThan(0);
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    tabTo(selector, remaining - 1);
+  });
+}
+describe('PO-11765 Change Applicant details', () => {
+  beforeEach(() => {
+    cy.intercept('PATCH', api, { statusCode: 503, body: { retriable: true, operation_id: 'SAVE-FAILED' } }).as('patch');
+  });
+  it(
+    'AC1, AC2, AC6, AC10. opens from one Header with supplied age, ordered keyboard focus, RM labels and reflow',
+    { tags: tags() },
+    () => {
+      setupApplicantChange();
+      cy.get(S.field('first_names')).should('have.value', 'Synthetic');
+      cy.get('h1').should('have.text', 'Applicant details').and('be.focused');
+      cy.get('@editHeader.all').should('have.length', 1);
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.get(S.field('title')).should('be.focused');
+      cy.contains('Age: 43').should('be.visible');
+      cy.get('app-cases-create-casefile-date-of-birth-age').should('not.exist');
+      cy.get('.moj-js-datepicker-toggle').should('be.visible');
+      cy.get(S.field('date_of_birth')).should('not.be.disabled').clear();
+      cy.get(S.field('date_of_birth')).should('not.be.disabled').type('09/06/1982');
+      cy.contains('Age: 43').should('not.exist');
+      cy.get(S.field('date_of_birth')).clear();
+      cy.get(S.field('date_of_birth')).should('not.be.disabled').type('08/06/1982');
+      cy.contains('Age: 43').should('be.visible');
+      cy.contains('label', 'Reference (if applicable)').should('be.visible');
+      cy.contains('h2', 'Restrict personal information').should('be.visible');
+      cy.get('#primaryNavigation').should('not.exist');
+      cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
+      cy.checkA11y();
+      cy.screenshot('po-11765-applicant-editor-desktop');
+      cy.viewport(320, 900);
+      cy.document().its('documentElement.scrollWidth').should('be.lte', 320);
+      cy.screenshot('po-11765-applicant-editor-320');
+    },
+  );
+  it(
+    'AC2, AC4, AC5. sends one complete PATCH with the original token and shows fresh values after saving',
+    { tags: tags() },
+    () => {
+      let saved = false;
+      const changed = {
+        ...details,
+        name: { ...details.name, forenames: 'Updated' },
+        mainEmail: 'updated@example.test',
+      };
+      setupApplicantChange();
+      cy.get(S.field('first_names')).should('be.visible').clear().type('Updated');
+      cy.get(S.field('main_email_address')).clear().type('updated@example.test');
+      cy.intercept('GET', api + '/header-summary', (request) =>
+        request.reply({ body: { ...header, name: changed.name }, headers: { ETag: '"saved"' } }),
+      );
+      cy.intercept('GET', api, (request) =>
+        request.reply({ body: saved ? changed : details, headers: { ETag: '"saved"' } }),
+      );
+      cy.intercept('PATCH', api, (request) => {
+        expect(request.query).to.deep.equal({});
+        expect(request.headers['if-match']).to.equal('"original"');
+        expect(request.headers['business-unit-id']).to.equal('44');
+        expect(Object.keys(request.body)).to.deep.equal(['applicantDetails']);
+        expect(request.body.applicantDetails.name.forenames).to.equal('Updated');
+        expect(request.body.applicantDetails.mainEmail).to.equal('updated@example.test');
+        expect(request.body.applicantDetails.aliases[0]).to.include({ aliasId: 1, sequence: 1 });
+        saved = true;
+        request.reply({ statusCode: 204 });
+      }).as('save');
+      cy.get(S.save).click();
+      cy.wait('@save');
+      cy.get('@applicantRouter')
+        .its('url')
+        .should('eq', detailsPath + '#applicant');
+      cy.get('#applicant-details-heading').should('be.visible');
+      cy.contains('updated@example.test').should('be.visible');
+      cy.get(S.saved).should('contain.text', 'Applicant details updated.');
+      cy.get('@save.all').should('have.length', 1);
+    },
+  );
+  it(
+    'AC4, AC6. keyboard Save failure brings the banner into view and keeps edits for a deliberate retry',
+    { tags: tags() },
+    () => {
+      setupApplicantChange();
+      cy.get('h1').should('be.focused');
+      cy.intercept('PATCH', api, {
+        statusCode: 503,
+        delay: 100,
+        body: { retriable: true, operation_id: 'KEYBOARD-SAVE' },
+      }).as('saveFailure');
+      tabTo(S.save);
+      cy.get(S.save).should('be.focused').type('{enter}');
+      cy.wait('@saveFailure');
+      cy.get(S.error).should('be.focused').and('be.visible').and('contain.text', 'KEYBOARD-SAVE');
+      cy.get(S.field('first_names')).should('have.value', 'Synthetic');
+      cy.get(S.save).should('not.be.disabled');
+    },
+  );
+  it('AC2, AC3. keeps withheld banking out of validation and out of the PATCH', { tags: tags() }, () => {
+    setupApplicantChange({ body: { ...details, bank: null } });
+    cy.get(S.field('first_names')).should('be.visible');
+    cy.contains('You do not have permission to view bank details on this account').should('be.visible');
+    cy.get(S.field('bank_type')).should('not.exist');
+    cy.get(S.save).click();
+    cy.wait('@patch').its('request.body.applicantDetails').should('not.have.property', 'bank');
+  });
+  it('AC2, AC8. permits blank non-UK identifiers and sends explicit UK-field clears', { tags: tags() }, () => {
+    setupApplicantChange();
+    cy.get(S.field('first_names')).should('be.visible');
+    cy.get(S.field('bank_type') + '-non-uk').check();
+    cy.get(S.field('non_uk_bank_name_on_account')).type('Synthetic');
+    cy.get(S.field('non_uk_bank_payment_reference')).type('Example');
+    cy.get(S.save).click();
+    cy.wait('@patch')
+      .its('request.body.applicantDetails.bank')
+      .should('include', { type: 'Non-UK bank account', bic: null, iban: null, sortCode: null });
+  });
+  it('AC2, AC8. sends explicit None and clears the previous bank details', { tags: tags() }, () => {
+    setupApplicantChange();
+    cy.get(S.field('first_names')).should('be.visible');
+    cy.get(S.field('bank_type') + '-none').check();
+    cy.get(S.save).click();
+    cy.wait('@patch')
+      .its('request.body.applicantDetails.bank')
+      .should('include', { type: 'None or not applicable', nameOnAccount: null, accountNumber: null, sortCode: null });
+  });
+  it('AC2, AC7. opens organisation fields and never sends hidden individual groups', { tags: tags() }, () => {
+    setupApplicantChange({
+      body: {
+        ...details,
+        kind: 'organisation',
+        name: { organisationName: 'SYNTHETIC ORG' },
+        foreignAuthorityReference: 'SYNTHETIC01',
+      },
+    });
+    cy.get(S.field('name', 'organisation')).should('have.value', 'SYNTHETIC ORG');
+    cy.get(S.field('first_names')).should('not.exist');
+    cy.get(S.save).click();
+    cy.wait('@patch')
+      .its('request.body.applicantDetails')
+      .should((patch) => {
+        for (const key of ['aliases', 'dateOfBirth', 'thirdParty', 'restricted', 'restrictionReason'])
+          expect(patch).not.to.have.property(key);
+      });
+  });
+  it(
+    'AC7, AC9. requires an unavailable main country to be reselected before saving another change',
+    { tags: tags() },
+    () => {
+      setupApplicantChange({
+        body: { ...details, address: { ...details.address!, countryId: 999, country: undefined } },
+      });
+      cy.get(S.field('first_names')).should('be.visible');
+      cy.contains('The previously selected country is no longer available.').should('be.visible');
+      cy.get(S.save).click();
+      cy.contains('Select a country').should('be.visible');
+      cy.get('.govuk-error-summary a').contains('Select a country').click();
+      cy.get(S.countryAutocomplete).should('be.focused');
+      cy.get('@patch.all').should('have.length', 0);
+      cy.get(S.countryAutocomplete).type('United{downArrow}{enter}');
+      cy.get(S.countryAutocomplete).should('have.value', 'United Kingdom');
+      cy.get(S.save).click();
+      cy.wait('@patch').its('request.body.applicantDetails.address.countryId').should('eq', 826);
+    },
+  );
+  it(
+    'AC7, AC9. requires an unavailable third-party country or deliberate removal of that group',
+    { tags: tags() },
+    () => {
+      setupApplicantChange({
+        body: {
+          ...details,
+          thirdParty: {
+            ...details.thirdParty!,
+            address: { ...details.thirdParty!.address!, countryId: 999, country: 'Previous example' },
+          },
+        },
+      });
+      cy.get(S.field('first_names')).should('be.visible');
+      cy.get(S.save).click();
+      cy.get('@patch.all').should('have.length', 0);
+      cy.get(S.field('third_party_country_id')).select('826');
+      cy.get(S.save).click();
+      cy.wait('@patch').its('request.body.applicantDetails.thirdParty.address.countryId').should('eq', 826);
+    },
+  );
+  it(
+    'AC5. retains a rejected dirty Cancel and returns to the current Applicant tab after confirmation',
+    { tags: tags() },
+    () => {
+      setupApplicantChange();
+      cy.get(S.field('first_names')).should('be.visible').clear().type('Retained');
+      cy.on('window:confirm', () => false);
+      cy.get(S.cancel).click();
+      cy.get('@applicantRouter')
+        .its('url')
+        .should('eq', editor + '#party-details');
+      cy.get(S.field('first_names')).should('have.value', 'Retained');
+      cy.get('@patch.all').should('have.length', 0);
+    },
+  );
+  for (const status of [409, 403, 500])
+    it(`AC4. follows the shared terminal ${status} flow without replaying the PATCH`, { tags: tags() }, () => {
+      setupApplicantChange();
+      cy.get(S.field('first_names')).should('be.visible').clear().type('Changed');
+      cy.intercept('PATCH', api, { statusCode: status, body: { retriable: false, operation_id: 'TERMINAL-SAVE' } }).as(
+        'terminal',
+      );
+      cy.get(S.save).click();
+      cy.wait('@terminal');
+      cy.get('@applicantRouter').its('url').should('include', '/error/');
+      cy.get('h1').should('be.visible');
+      cy.get('form').should('not.exist');
+      cy.get('@terminal.all').should('have.length', 1);
+    });
+  it('AC3. returns owning-unit denial to the same Applicant tab', { tags: tags() }, () => {
+    setupApplicantChange({ maintenanceUnit: 45 });
+    cy.contains('h1', 'You do not have permission for this').should('be.visible');
+    cy.get('#applicant-account-change-return').should('have.attr', 'href', detailsPath + '#applicant');
+    cy.get('@editDetails.all').should('have.length', 0);
+    cy.get('@editCountries.all').should('have.length', 0);
+  });
+  for (const release of [false, 'unresolved'] as const)
+    it('AC1. blocks direct editing when release is ' + release, { tags: tags() }, () => {
+      setupApplicantChange({ release });
+      cy.get('@applicantRouter').its('url').should('include', 'access-denied');
+      cy.get('@editHeader.all').should('have.length', 0);
+      cy.get('form').should('not.exist');
+    });
+  it(
+    'AC8, AC9. rejects a non-numeric foreign account number and preserves leading zeroes after correction',
+    { tags: tags() },
+    () => {
+      setupApplicantChange({
+        body: {
+          ...details,
+          bank: { type: 'Non-UK bank account', nameOnAccount: 'Synthetic', paymentReference: 'Example' },
+        },
+      });
+      cy.get(S.field('non_uk_bank_account_number')).should('be.visible').type('ABC123');
+      cy.get(S.save).click();
+      cy.contains('Account number must only contain numbers').should('be.visible');
+      cy.get('@patch.all').should('have.length', 0);
+      cy.get(S.field('non_uk_bank_account_number')).clear().type('001234567890');
+      cy.get(S.save).click();
+      cy.wait('@patch').its('request.body.applicantDetails.bank.accountNumber').should('eq', '001234567890');
+    },
+  );
+});

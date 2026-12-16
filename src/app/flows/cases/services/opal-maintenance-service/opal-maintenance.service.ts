@@ -1,3 +1,4 @@
+import type { ApplicantAccountPatchRequest } from './interfaces/opal-maintenance-applicant-patch-request.interface';
 import type { RespondentPartyReplaceRequest } from './interfaces/opal-maintenance-respondent-party-replace-request.interface';
 import type { MinorCreditorAccountDetails } from './interfaces/opal-maintenance-minor-creditor-details.interface';
 import type { MinorCreditorAccountIdentity } from './interfaces/opal-maintenance-minor-creditor-identity.interface';
@@ -246,6 +247,24 @@ export class OpalMaintenanceService {
   ): Observable<AccountDetailsRead<ApplicantAccountDetails>> {
     return this.readAccountResource('applicant-accounts', id, null, (body, accountId) =>
       decodeApplicantAccountDetails(body, accountId, expected),
+    );
+  }
+
+  public patchApplicantAccount(
+    header: ApplicantAccountHeaderSummary,
+    request: ApplicantAccountPatchRequest,
+    etag: string,
+  ): Observable<HttpResponse<unknown>> {
+    if (!Number.isSafeInteger(header.applicantAccountId) || header.applicantAccountId < 1 || !etag.trim())
+      throw new Error('Invalid Applicant patch context');
+    return this.http.patch<unknown>(
+      `/opal-maintenance-service/applicant-accounts/${header.applicantAccountId}`,
+      request,
+      {
+        observe: 'response',
+        headers: { 'If-Match': etag, 'Business-Unit-Id': String(header.businessUnitId) },
+        context: withoutHttpRetry(),
+      },
     );
   }
 

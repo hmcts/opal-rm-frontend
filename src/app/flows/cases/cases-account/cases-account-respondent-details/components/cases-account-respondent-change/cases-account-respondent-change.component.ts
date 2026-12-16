@@ -63,7 +63,7 @@ export class CasesAccountRespondentChangeComponent {
         begin: (id) => {
           this.accountId = id;
           this.returnPath = `${RESPONDENT_ACCOUNT_ROUTE}/${id}/details#respondent`;
-          this.state.begin(id);
+          this.state.begin();
         },
         initialise: (result) => this.state.initialise(result),
       },

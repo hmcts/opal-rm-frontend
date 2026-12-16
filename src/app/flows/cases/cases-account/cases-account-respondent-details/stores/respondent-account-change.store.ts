@@ -48,7 +48,7 @@ export const RespondentAccountChangeStore = signalStore(
     });
 
     return {
-      begin(_accountId: number): void {
+      begin(): void {
         generation++;
         cancel.next();
         patchState(store, initialState);

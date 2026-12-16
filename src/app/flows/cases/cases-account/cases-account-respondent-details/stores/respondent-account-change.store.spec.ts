@@ -41,7 +41,7 @@ describe('Respondent account editor state', () => {
   let state: InstanceType<typeof RespondentAccountChangeStore>;
   const setBannerError = vi.fn();
   function load(id: number): void {
-    state.begin(id);
+    state.begin();
     const result = TestBed.runInInjectionContext(() =>
       respondentAccountChangeResolver(
         {
@@ -190,6 +190,21 @@ describe('Respondent account editor state', () => {
   });
 
   it.each(['getRespondentDetails', 'getCountries'] as const)(
+    'prevents editing and saving after a terminal %s setup failure',
+    async (method) => {
+      api[method].mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 403, error: { retriable: false } })),
+      );
+      load(header.respondentAccountId);
+      expect(state.entry()).toBeNull();
+      expect(state.phase()).toBe('terminal');
+      expect(state.dirty()).toBe(false);
+      expect(await firstValueFrom(state.save({} as never))).toBe(false);
+      expect(api.replaceRespondentAccountParty).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['getRespondentDetails', 'getCountries'] as const)(
     'does not publish incomplete data after %s fails',
     (method) => {
       api[method].mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503, error: { retriable: true } })));
@@ -233,7 +248,7 @@ describe('Respondent account editor state', () => {
   it('clears a previous entry synchronously before the next resolved data arrives', () => {
     load(header.respondentAccountId);
     expect(state.entry()).not.toBeNull();
-    state.begin(header.respondentAccountId);
+    state.begin();
     expect(state.entry()).toBeNull();
     expect(state.error()).toBeNull();
   });

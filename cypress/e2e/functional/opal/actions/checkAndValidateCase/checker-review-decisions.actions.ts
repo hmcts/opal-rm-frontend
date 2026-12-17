@@ -81,6 +81,17 @@ export function assertCheckerNoPatch(monitor: IDraftCasefileMonitor | undefined)
   expect(monitor.lastStatus, 'no PATCH receipt').to.equal(undefined);
 }
 
+/** Uses the navigation budget because the lazy review view loads after saved-data resolution.
+ * @param id Scenario-owned casefile ID.
+ */
+export function waitForCheckerReviewEntry(id: number): void {
+  cy.location('pathname', { timeout: Cypress.config('pageLoadTimeout') }).should(
+    'equal',
+    `/${PATHS.root}/${PATHS.children.review}/${id}`,
+  );
+  cy.get(C.review.heading).should('be.visible');
+}
+
 /** Proves the independent concurrent rejection won and the stale UI changed nothing.
  * @param before Old checker version.
  * @param winner Independent saved competing result.
@@ -395,8 +406,7 @@ export class CheckerReviewActions {
         for (const alias of lookupReads) cy.wait(alias).its('response.statusCode').should('equal', 200);
       });
     });
-    cy.location('pathname').should('equal', `/${PATHS.root}/${PATHS.children.review}/${owned.id}`);
-    cy.get(C.review.heading).should('be.visible');
+    waitForCheckerReviewEntry(owned.id);
     this.recovery.capture('approve');
     this.scan();
     cy.then(() => {

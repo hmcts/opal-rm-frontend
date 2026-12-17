@@ -38,6 +38,14 @@ The JSON request digest wrapper follows Fines: its callback uses the explicit re
 configured response timeout. This preserves the HTTP request's time budget instead of applying the shorter DOM
 command timeout while awaiting the response. HTTP errors still fail; no automatic retry is added.
 
+### Checker review entry
+
+After saved-data reads finish, Angular can still be loading the lazy review component. Use
+`waitForCheckerReviewEntry` for the exact owned review URL and visible review heading. Its route assertion uses
+Cypress's configured `pageLoadTimeout`, matching the page-transition budget. Retain the preceding saved-record and
+reference-response assertions. The routed dashboard regression holds the real view loader after resolution and
+also checks that invalid references cancel entry and preserve the queue error.
+
 ### Cached saved-detail evidence
 
 The maintained [draft evidence helper](../cypress/e2e/functional/opal/actions/checkAndValidateCase/draft-casefile-evidence.actions.ts)

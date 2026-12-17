@@ -1,5 +1,5 @@
 import { CreateCasefileSelectors } from '../../../shared/selectors/create-casefile.selectors';
-import { Subject, of } from 'rxjs';
+import { Subject, filter, firstValueFrom, of, take } from 'rxjs';
 import { type IOpalMaintenanceDraftCasefileListResponse as List } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import { CASES_DRAFT_CHECKER_TABS as TABS } from 'src/app/flows/cases/cases-draft/constants/cases-draft-checker-tabs.constant';
 import { setupCheckerDashboard } from './setup/checker-dashboard.setup';
@@ -10,9 +10,11 @@ import {
   GENERIC_HTTP_ERROR_MESSAGE,
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
 import { DASHBOARD_ROUTING_PATHS } from 'src/app/pages/dashboard/constants/dashboard-routing-paths.constant';
-import { type Router } from '@angular/router';
+import { NavigationCancel, NavigationCancellationCode, NavigationEnd, ResolveEnd, type Router } from '@angular/router';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
+import { createCasesDraftSummary } from 'src/app/flows/cases/cases-draft/mocks/cases-draft-summary.mock';
+import { waitForCheckerReviewEntry } from '../../../e2e/functional/opal/actions/checkAndValidateCase/checker-review-decisions.actions';
 
 const R = CreateCasefileSelectors.review;
 
@@ -23,6 +25,104 @@ const buildDecisionTags = (): string[] => [
 ];
 
 const buildTags = () => ['@JIRA-STORY:PO-10606', '@JIRA-EPIC:PO-10817'];
+const buildEntryTags = () => ['@JIRA-STORY:PO-10625', '@JIRA-EPIC:PO-10817'];
+
+function observeEntryLocation(router: Router) {
+  return cy.window().then((window) => {
+    const originalUrl = window.location.href;
+    // Component mounts isolate browser history; expose only routes the real Router commits.
+    const subscription = router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) window.history.replaceState(null, '', event.urlAfterRedirects);
+    });
+    window.history.replaceState(null, '', router.url);
+    Cypress.once('test:after:run', () => {
+      subscription.unsubscribe();
+      window.history.replaceState(null, '', originalUrl);
+    });
+  });
+}
+
+describe('Checker review entry readiness', () => {
+  const id = 23;
+
+  it(
+    'AC1. should await a cold review component after all saved reference reads succeed',
+    { tags: buildEntryTags() },
+    () => {
+      setupCheckerDashboard({ rows: [createCasesDraftSummary({ draft_casefile_id: id })] });
+      cy.get<Router>('@checkerRouter').then((router) => {
+        let dataResolved = false;
+        const resolved = router.events.subscribe((event) => {
+          if (event instanceof ResolveEnd && event.url.includes('/review/')) dataResolved = true;
+        });
+        const review = router.config
+          .find((route) => route.path === PATHS.root)!
+          .children!.flatMap((route) => route.children ?? [])
+          .find((route) => route.path === `${PATHS.children.review}/:draftCasefileId`)!;
+        const load = review.loadComponent!;
+        review.loadComponent = () => {
+          expect(dataResolved, 'the real resolver completed before the view loads').to.equal(true);
+          const loaded = load();
+          if (!(loaded instanceof Promise)) throw new Error('Expected the production lazy review import');
+          return loaded.then(
+            (component) => new Promise<typeof component>((resolve) => setTimeout(() => resolve(component), 6000)),
+          );
+        };
+        Cypress.once('test:after:run', () => {
+          resolved.unsubscribe();
+          review.loadComponent = load;
+        });
+        return observeEntryLocation(router);
+      });
+      cy.get(`${S.row(id)} ${S.column('respondent')} a`)
+        .focus()
+        .should('be.focused');
+      pressDashboardEnter();
+      cy.get('@checkerDetailRequest').should('have.been.calledOnceWithExactly', id);
+      cy.get('@checkerApplicationsRequest').should('have.been.calledOnce');
+      cy.get('@checkerResultRequest').should('have.been.calledOnce');
+      cy.get('@checkerBannerError').should('not.have.been.called');
+      waitForCheckerReviewEntry(id);
+      cy.get(R.status).should('have.text', 'To review');
+      cy.get(R.decisionApprove).should('exist').and('not.be.disabled');
+      cy.get<Router>('@checkerRouter')
+        .its('url')
+        .should('equal', `/${PATHS.root}/${PATHS.children.review}/${id}#to-review`);
+    },
+  );
+
+  it(
+    'AC1. should preserve the queue and error when saved references cannot be resolved',
+    { tags: buildEntryTags() },
+    () => {
+      setupCheckerDashboard({ rows: [createCasesDraftSummary({ draft_casefile_id: id })] });
+      cy.get<Cypress.Agent<sinon.SinonStub>>('@checkerCountriesRequest').then((request) =>
+        request.returns(of({ refData: [] })),
+      );
+      let cancellation: Promise<NavigationCancel>;
+      cy.get<Router>('@checkerRouter').then((router) => {
+        cancellation = firstValueFrom(
+          router.events.pipe(
+            filter((event): event is NavigationCancel => event instanceof NavigationCancel),
+            take(1),
+          ),
+        );
+        return observeEntryLocation(router);
+      });
+      cy.get(`${S.row(id)} ${S.column('respondent')} a`)
+        .focus()
+        .should('be.focused');
+      pressDashboardEnter();
+      cy.then(() => cancellation)
+        .its('code')
+        .should('equal', NavigationCancellationCode.NoDataFromResolver);
+      cy.location('pathname').should('equal', `/${PATHS.root}/${PATHS.children.tabs}`);
+      cy.get(S.row(id)).should('be.visible');
+      cy.get(R.heading).should('not.exist');
+      cy.get('@checkerBannerError').should('have.been.calledOnce');
+    },
+  );
+});
 
 describe('Checker routed dashboard', () => {
   it('AC1, AC2. should show permanent queues and exclude own and out of scope work', { tags: buildTags() }, () => {

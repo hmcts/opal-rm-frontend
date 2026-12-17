@@ -1,0 +1,19 @@
+@if (failure(); as error) {
+  @let errorCode = error.operationId ? 'Error code: ' + error.operationId : '';
+  <opal-lib-moj-alert
+    [id]="alertId()"
+    type="error"
+    [ariaLabel]="label() + '. ' + error.title + (errorCode ? '. ' + errorCode : '')"
+  >
+    <opal-lib-moj-alert-icon icon type="error" />
+    <opal-lib-moj-alert-content content>
+      <opal-lib-moj-alert-content-heading>{{ error.title }}</opal-lib-moj-alert-content-heading>
+      <opal-lib-moj-alert-content-text>{{ error.message }}</opal-lib-moj-alert-content-text>
+      @if (errorCode) {
+        <opal-lib-moj-alert-content-text>
+          <p class="govuk-body-s govuk-dark-grey-text-colour govuk-!-margin-top-1">{{ errorCode }}</p>
+        </opal-lib-moj-alert-content-text>
+      }
+    </opal-lib-moj-alert-content>
+  </opal-lib-moj-alert>
+}

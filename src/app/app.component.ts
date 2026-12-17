@@ -1,3 +1,8 @@
+import {
+  APPLICANT_ACCOUNT_ROUTE,
+  MINOR_CREDITOR_ACCOUNT_ROUTE,
+  CASES_ACCOUNT_DETAILS_ROOT,
+} from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from './flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { Component, NgZone, OnDestroy, OnInit, PLATFORM_ID, inject, DOCUMENT, computed } from '@angular/core';
 import { Observable, Subject, filter, from, map, of, startWith, takeUntil, takeWhile, tap, timer } from 'rxjs';
@@ -311,11 +316,25 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Identifies creation and checker shell URLs that hide navigation before the route tree exists.
+   * Identifies journey URLs that hide navigation before the route tree exists.
    */
   private isPrimaryNavigationHiddenForInitialUrl(url: string): boolean {
     const path = url.split('#')[0].split('?')[0];
     const journeyRoot = `/${CASES_CREATE_CASEFILE_ROUTING_PATHS.root}`;
+    const accountJourneyRoot = `/${CASES_ACCOUNT_DETAILS_ROOT}`;
+    const respondentRoot = `${accountJourneyRoot}/respondent`;
+    const accountAction = (route: string, actions: string[]) =>
+      path.startsWith(`${route}/`) &&
+      actions.includes(
+        path
+          .slice(route.length + 1)
+          .split('/')
+          .slice(1)
+          .join('/'),
+      );
+    const hiddenAccountAction =
+      accountAction(APPLICANT_ACCOUNT_ROUTE, ['note/add', 'applicant/change', 'applicant/change/permission-denied']) ||
+      accountAction(MINOR_CREDITOR_ACCOUNT_ROUTE, ['note/add', 'creditor/change', 'creditor/change/permission-denied']);
 
     const checkerRoot = `/${CASES_DRAFT_CHECKER_ROUTING_PATHS.root}`;
     const checkerShells = [
@@ -326,6 +345,10 @@ export class AppComponent implements OnInit, OnDestroy {
     return (
       path === journeyRoot ||
       path.startsWith(`${journeyRoot}/`) ||
+      path === accountJourneyRoot ||
+      path === respondentRoot ||
+      path.startsWith(`${respondentRoot}/`) ||
+      hiddenAccountAction ||
       checkerShells.some((shell) => path.startsWith(`${checkerRoot}/${shell}/`))
     );
   }

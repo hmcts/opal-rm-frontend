@@ -8,8 +8,10 @@ nested permission boundaries. SSR carries each incoming request's selected sessi
 cookie to approved local endpoints and returns the common library's SSO redirects as
 HTTP 302 responses. TCP and Unix-socket listeners are supported.
 
-Common UI remains at the existing 0.0.125 version. No dependencies, Cypress specs,
-functional tests, page styling or telemetry collection rules were changed.
+The initial integration used common UI 0.0.125. The subsequent master merge brings
+common UI 0.0.129 and the updated Node library from master. No extra dependency,
+Cypress/functional test, page styling or telemetry collection changes were made for
+the conflict resolution.
 
 ## Behaviour and evidence
 
@@ -69,6 +71,23 @@ after cancellation. Additional tests retain UrlTree/RedirectCommand results and 
 consume the first result of observable guards. All 3,803 unit tests passed with coverage.
 The first follow-up check found new unit tests outside their describe block; that test
 scoping error was corrected before the passing full run. No test assertions were relaxed.
+
+## Master merge verification (17 December 2026)
+
+The page-route import conflicts were resolved by retaining the new account-detail
+routes and the authentication integration. The new account parent and its applicant,
+respondent, minor-creditor and major-creditor boundaries reuse the existing
+`authenticatedRouteGuard` adapter for initial and child navigation. Existing account
+permission/feature guards, route providers, metadata and destinations are preserved.
+There is no new sequencing implementation or departure from the RM guard pattern.
+
+The authentication-boundary HTTP tests now include the new account routes. The first
+merged run identified four child-boundary guards still outside the adapter. Those
+were wrapped, and the full rerun passed 209 test files / 4,545 tests. TypeScript,
+Angular lint, formatting and the production SSR build passed on the merged code.
+All six existing built-server Dynatrace/prerender tests also passed. The existing
+component suite passed all 56 specs / 1,460 tests in Edge using
+`env -u ELECTRON_RUN_AS_NODE corepack yarn test:component`.
 
 ## Remaining verification
 

@@ -2,11 +2,19 @@ import { decodeDraftCasefileDetail } from 'src/app/flows/cases/services/opal-mai
 import { CasesDraftSelectors as S } from '../../../../../shared/selectors/cases-draft.selectors';
 import type { IDraftCasefileSnapshot } from './interfaces/draft-casefile-snapshot.interface';
 
-/** Checks generated wire accounts and their exact read-only dashboard projection.
+export type RespondentAccountDisplay = 'link' | 'plain text';
+
+/** Checks generated wire accounts and their exact Approved dashboard projection.
  * @param snapshot Independent authenticated persisted GET, never a manufactured publication result.
- * @param pending Whether the persisted pending state is required.
+ * @param expected Expected Respondent presentation or exclusion of pending publication.
+ * @param canViewCreditorAccounts Whether the actor has Search and View Accounts.
  */
-export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pending: boolean): void {
+export function assertMonitoringAccounts(
+  snapshot: IDraftCasefileSnapshot,
+  expected: RespondentAccountDisplay | 'pending',
+  canViewCreditorAccounts = false,
+): void {
+  const pending = expected === 'pending';
   const { draft } = decodeDraftCasefileDetail(snapshot.draft, snapshot.etag, snapshot.draft.draft_casefile_id);
   expect(draft.casefile_status).to.equal(pending ? 'PUBLISHING_PENDING' : 'PUBLISHED');
   const saved = draft.casefile_snapshot;
@@ -50,7 +58,33 @@ export function assertMonitoringAccounts(snapshot: IDraftCasefileSnapshot, pendi
         'all saved creditors in sequence',
       ).to.deep.equal(creditors.map((account) => account.account_number));
     });
-  for (const column of ['respondentAccount', 'applicantAccount', 'minorCreditorAccounts']) {
-    cy.get(row).find(S.column(column)).find('a, button, input').should('not.exist');
+  for (const [column, type, account, link] of [
+    ['respondentAccount', 'respondent', saved.respondent_account, expected === 'link'],
+    ['applicantAccount', 'applicant', saved.applicant_account, expected === 'link' && canViewCreditorAccounts],
+  ] as const) {
+    const links = cy.get(row).find(S.column(column)).find('a');
+    if (link) {
+      links
+        .should('have.length', 1)
+        .and('have.attr', 'href', '/cases/account/' + type + '/' + account.account_id + '/details');
+    } else {
+      links.should('not.exist');
+    }
+    cy.get(row).find(S.column(column)).find('button, input').should('not.exist');
+  }
+  const minorCell = () => cy.get(row).find(S.column('minorCreditorAccounts'));
+  minorCell().find('button, input').should('not.exist');
+  if (expected === 'link' && canViewCreditorAccounts) {
+    minorCell().find('a').should('have.length', creditors.length);
+    creditors.forEach((creditor, index) => {
+      minorCell()
+        .find('li')
+        .eq(index)
+        .find('a')
+        .should('have.length', 1)
+        .and('have.attr', 'href', '/cases/account/minor-creditor/' + creditor.account_id + '/details');
+    });
+  } else {
+    minorCell().find('a').should('not.exist');
   }
 }

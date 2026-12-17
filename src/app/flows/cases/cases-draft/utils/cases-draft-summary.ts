@@ -8,6 +8,10 @@ function populated(value: string | null | undefined): string | null {
   return typeof value === 'string' && value.trim() ? value : null;
 }
 
+function accountId(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
 export function mapCasesDraftRows(
   summaries: readonly IOpalMaintenanceDraftCasefileSummary[],
   tab: CasesDraftTab,
@@ -28,10 +32,13 @@ export function mapCasesDraftRows(
         statusDate: summary.casefile_status_date,
         approved: summary.validated_date ?? null,
         respondentAccount: populated(snapshot.respondent_account?.account_number),
+        respondentAccountId: accountId(snapshot.respondent_account?.account_id),
+        applicantAccountId: accountId(snapshot.applicant_account?.account_id),
         applicantAccount: populated(snapshot.applicant_account?.account_number),
-        minorCreditorAccounts: (snapshot.minor_creditor_accounts ?? [])
-          .map(({ account_number }) => populated(account_number))
-          .filter((value): value is string => value !== null),
+        minorCreditorAccounts: (snapshot.minor_creditor_accounts ?? []).flatMap(({ account_id, account_number }) => {
+          const accountNumber = populated(account_number);
+          return accountNumber === null ? [] : [{ accountId: accountId(account_id), accountNumber }];
+        }),
       };
     });
 }

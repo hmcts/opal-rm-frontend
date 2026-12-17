@@ -3,6 +3,7 @@ import { performAuthentication } from '../../../../actions/login.actions';
 import { primaryDraftInputter } from '../../actions/checkAndValidateCase/draft-casefile-fixture.actions';
 import { InputterCasefileMonitoringActions } from '../../actions/checkAndValidateCase/inputter-casefile-monitoring.actions';
 import { InputterMonitoringFixtureActions } from '../../actions/checkAndValidateCase/inputter-monitoring-fixture.actions';
+import type { RespondentAccountDisplay } from '../../actions/checkAndValidateCase/inputter-monitoring-publication';
 import type { IOwnedDraftCasefile } from '../../actions/checkAndValidateCase/interfaces/draft-casefile-owned.interface';
 
 type MonitoringStatus = Parameters<InputterMonitoringFixtureActions['create']>[0];
@@ -246,10 +247,10 @@ export class InputterCasefileMonitoringFlow {
   }
 
   /** Checks published account numbers or exclusion of pending work from Approved.
-   * @param pending Whether this example requires verified stable pending.
+   * @param expected Expected Respondent presentation or exclusion of pending publication.
    */
-  public expectAccounts(pending: boolean): void {
-    cy.then(() => this.actions.expectAccounts(this.requireFocus(), pending));
+  public expectAccounts(expected: RespondentAccountDisplay | 'pending'): void {
+    cy.then(() => this.actions.expectAccounts(this.requireFocus(), expected));
   }
 
   /** Requires an authorised own row before verifying an existing denied account. */

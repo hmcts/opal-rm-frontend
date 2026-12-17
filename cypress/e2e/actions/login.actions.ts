@@ -10,8 +10,8 @@ const waitForDashboardLanding = () => {
   cy.get(L.accountNavigationLink, { timeout: 20_000 }).should('contain.text', 'Sign out');
 };
 
-/** Authenticates without requiring an enabled dashboard section. */
-export function performAuthentication(email: string): void {
+/** Restores the actor's validated cookies for UI or API requests. */
+export function restoreAuthenticatedSession(email: string): void {
   const password = Cypress.env('CYPRESS_TEST_PASSWORD') || '';
   log('action', 'Logging in');
 
@@ -58,7 +58,11 @@ export function performAuthentication(email: string): void {
       },
     },
   );
+}
 
+/** Authenticates without requiring an enabled dashboard section. */
+export function performAuthentication(email: string): void {
+  restoreAuthenticatedSession(email);
   cy.visit('/');
   assertSignOutLinkVisible();
 }

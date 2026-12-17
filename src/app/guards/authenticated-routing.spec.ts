@@ -145,10 +145,11 @@ describe('RM nested authentication requests', () => {
   });
 });
 
-/** Collects the page entry points and the checker's nested permission boundaries. */
+/** Collects page, checker and account-details authentication boundaries. */
 function protectedGuards(): CanActivateFn[] {
   const checker = routing.find((route) => route.path === 'cases/draft/check-and-validate')!;
-  return [...routing, ...(checker.children ?? [])].flatMap((route) => [
+  const accounts = routing.find((route) => route.path === 'cases/account')!;
+  return [...routing, ...(checker.children ?? []), ...(accounts.children ?? [])].flatMap((route) => [
     ...(route.canActivate ?? []),
     ...(route.canActivateChild ?? []),
   ]) as CanActivateFn[];

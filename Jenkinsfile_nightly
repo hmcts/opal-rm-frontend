@@ -1,5 +1,6 @@
 #!groovy
 /* groovylint-disable CompileStatic */
+import groovy.json.JsonOutput
 import groovy.transform.Field
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
@@ -37,7 +38,7 @@ properties([
   ])
 ])
 
-@Library('Infrastructure@2.13.6')
+@Library('Infrastructure@2.19.0')
 
 String type = 'angular'
 @Field String opalName = 'opal'
@@ -84,7 +85,12 @@ Map<String, List<Map<String, Object>>> nightlySecrets() {
   List<Map<String, Object>> nightlySecretEntries = [
     secret('OpalTestUserEmail', 'OPAL_TEST_USER_EMAIL'),
     secret('OpalTestUserPassword', 'OPAL_TEST_USER_PASSWORD'),
-    secret('jiraAuthToken', 'JIRA_AUTH_TOKEN'),
+    secret('jira-auth-token', 'JIRA_AUTH_TOKEN'),
+    secret('jira-account-id', 'JIRA_ACCOUNT_ID'),
+    secret('jira-zephyr-account-email', 'JIRA_ACCOUNT_EMAIL'),
+    secret('zephyr-access-key', 'ZEPHYR_ACCESS_KEY'),
+    secret('zephyr-secret-key', 'ZEPHYR_SECRET_KEY'),
+    secret('zephyr-account-id', 'ZEPHYR_ACCOUNT_ID'),
   ]
   if (params.RunUatTech) {
     nightlySecretEntries.add(secret('launch-darkly-api-token', 'LD_API_TOKEN'))
@@ -97,7 +103,7 @@ Map<String, List<Map<String, Object>>> nightlySecrets() {
 // Configure shared tag-filter environment variables for nightly test runs.
 void configureNightlyTags() {
   String tagExpression = (params.TAGS ?: env.TAGS ?: '').trim()
-  env.TAGS = tagExpression ?: 'not @skip and not @R1CRmCreateCaseFilesOff'
+  env.TAGS = tagExpression ?: 'not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff'
   env.CYPRESS_TAGS = env.TAGS
   env.SKIP_SMOKE = tagExpression ? 'true' : stringFalse
 
@@ -356,19 +362,16 @@ void waitForUatHealthCheck() {
 // Archive updated parallel weight files for reuse by later nightly runs.
 void archiveNightlyWeightArtifacts() {
   script {
-    String sourceJobName = env.JOB_NAME
-    String pipelineDir = 'cypress/parallel/weights/pipeline'
     String weightsDir = 'cypress/parallel/weights'
-    String smokeWeights = 'smoke-parallel-weights.json'
-    String functionalWeights = 'functional-parallel-weights.json'
-
+    String pipelineDir = "${weightsDir}/pipeline"
     sh "mkdir -p ${pipelineDir}"
-    sh "cp -r ${weightsDir}/${smokeWeights} ${pipelineDir}/"
-    sh "cp -r ${weightsDir}/${functionalWeights} ${pipelineDir}/"
-
-    sh "echo 'Archiving weight files in ${sourceJobName}'"
-    archiveArtifact("${pipelineDir}/${smokeWeights}")
-    archiveArtifact("${pipelineDir}/${functionalWeights}")
+    for (String suite : ['smoke', 'functional']) {
+      String name = "${suite}-parallel-weights.json"
+      if (fileExists("${weightsDir}/${name}")) {
+        sh "cp ${weightsDir}/${name} ${pipelineDir}/${name}"
+        archiveArtifacts artifacts: "${pipelineDir}/${name}"
+      }
+    }
     archiveArtifact('cypress/reports/smokeXmlReport.html')
     archiveArtifact('cypress/reports/functionalXmlReport.html')
   }
@@ -562,7 +565,7 @@ void runFunctionalStage(
               functional-output/prod/${browserToRun}/opal-mode-test-output-*.xml \\
               functional-output/prod/${browserToRun}/${browserToRun}-test-result.xml
       """
-      builder.yarn(shouldRunWithZephyr ? 'zephyr:test:functional' : 'test:functional')
+      builder.yarn(shouldRunWithZephyr ? 'zephyr:test:functional --serial' : 'test:functional:serial')
     } finally {
       snapshotZephyrReports('functional-output', "functional-output/prod/${browserToRun}")
       archiveArtifact('functional-output/draft-casefile-cleanup/**')
@@ -644,69 +647,33 @@ void runBrowserStage(
 
 // Restore cached parallel weight files from the previous successful nightly run.
 void performArtifactOperations() {
-  sh 'mkdir -p cypress/parallel/weights/pipeline'
+  String weightsDir = 'cypress/parallel/weights'
+  String pipelineDir = "${weightsDir}/pipeline"
+  String suites = 'smoke functional component'
 
-  sh '''
-    echo "Listing all artifacts before copy artifacts:"
-    ls -l1a cypress/parallel/weights/
-    ls -l1a cypress/parallel/weights/pipeline/
-    '''
-
-  script {
-    String projectName = 'HMCTS_Nightly/opal-rm-frontend/master'
-    try {
-      copyArtifacts(
-        projectName: projectName,
-        selector: lastSuccessful(),
-        filter: '**/cypress/parallel/weights/pipeline/*'
-      )
-    } catch (hudson.AbortException e) {
-      echo "Error copying artifacts: ${e}"
-    }
-
-    sh '''
-      echo "Listing all artifacts after copy artifacts:"
-      ls -l1a cypress/parallel/weights/
-      ls -l1a cypress/parallel/weights/pipeline/
-      '''
-  }
-
-  try {
-    sh '''
-        PIPELINE_DIR='cypress/parallel/weights/pipeline'
-        WEIGHTS_DIR='cypress/parallel/weights'
-
-        if [ -f "$PIPELINE_DIR/smoke-parallel-weights.json" ]; then
-            mv "$PIPELINE_DIR/smoke-parallel-weights.json" \
-              "$WEIGHTS_DIR/smoke-parallel-weights.json"
-            echo "Moved smoke-parallel-weights.json"
-        else
-            echo "smoke-parallel-weights.json not found, skipping move"
-        fi
-        if [ -f "$PIPELINE_DIR/functional-parallel-weights.json" ]; then
-            mv "$PIPELINE_DIR/functional-parallel-weights.json" \
-              "$WEIGHTS_DIR/functional-parallel-weights.json"
-            echo "Moved functional-parallel-weights.json"
-        else
-            echo "functional-parallel-weights.json not found, skipping move"
-        fi
-        if [ -f "$PIPELINE_DIR/component-parallel-weights.json" ]; then
-            mv "$PIPELINE_DIR/component-parallel-weights.json" \
-              "$WEIGHTS_DIR/component-parallel-weights.json"
-            echo "Moved component-parallel-weights.json"
-        else
-            echo "component-parallel-weights.json not found, skipping move"
-        fi
-        '''
-  } catch (hudson.AbortException e) {
-    echo "Artifacts not found or copy failed: ${e}"
-  }
-
-  sh '''
-    echo "Listing all copied artifacts:"
-    ls -l1a cypress/parallel/weights/
-    ls -l1a cypress/parallel/weights/pipeline/
-    '''
+  // Reused agents can retain both old scheduler inputs and old artifact copies.
+  sh """
+    mkdir -p ${pipelineDir}
+    for suite in ${suites}; do
+      name="\${suite}-parallel-weights.json"
+      rm -f "${weightsDir}/\$name" "${pipelineDir}/\$name"
+    done
+    rm -f cypress/reports/smokeXmlReport.html cypress/reports/functionalXmlReport.html
+  """
+  copyArtifacts(
+    projectName: 'HMCTS_Nightly/opal-rm-frontend/master',
+    selector: lastSuccessful(),
+    filter: '**/cypress/parallel/weights/pipeline/*',
+    optional: true
+  )
+  sh """
+    for suite in ${suites}; do
+      name="\${suite}-parallel-weights.json"
+      if [ -f "${pipelineDir}/\$name" ]; then
+        mv "${pipelineDir}/\$name" "${weightsDir}/\$name"
+      fi
+    done
+  """
 }
 
 // Set the default nightly functional spec glob.
@@ -716,10 +683,61 @@ void setupTestSpecifications() {
   }
 }
 
+// Report the completed RM nightly independently of regular master commit statuses.
+void dispatchNightlyResult(String result) {
+  if (env.JOB_NAME != 'HMCTS_Nightly/opal-rm-frontend/master') {
+    return
+  }
+  if (!env.GIT_CREDENTIALS_ID) {
+    echo 'Nightly notification skipped because GitHub credentials are unavailable.'
+    return
+  }
+
+  try {
+    httpRequest(
+      url: 'https://api.github.com/repos/hmcts/opal-rm-frontend/dispatches',
+      httpMode: 'POST',
+      authentication: env.GIT_CREDENTIALS_ID,
+      contentType: 'APPLICATION_JSON',
+      requestBody: JsonOutput.toJson([
+        event_type: 'opal-nightly-build',
+        client_payload: [
+          result: result,
+          build_url: env.BUILD_URL,
+          sha: env.GIT_COMMIT ?: '',
+          duration_ms: currentBuild.duration
+        ]
+      ]),
+      quiet: true,
+      timeout: 15,
+      validResponseCodes: '204'
+    )
+  } catch (InterruptedException interrupted) {
+    throw interrupted
+  } catch (Exception ignored) {
+    echo 'Nightly notification could not be dispatched to GitHub.'
+  }
+}
+
+void withReportedNightlyPipeline(String type, String productName, String component, Closure configure) {
+  try {
+    withNightlyPipeline(type, productName, component, configure)
+  } catch (Exception failure) {
+    // Jenkins may still report SUCCESS while a pipeline exception is unwinding.
+    String result = failure instanceof InterruptedException ? 'ABORTED' : 'FAILURE'
+    try {
+      dispatchNightlyResult(result)
+    } finally {
+      throw failure
+    }
+  }
+  dispatchNightlyResult(currentBuild.currentResult)
+}
+
 // Include extended tests in the selected nightly suites.
 env.EXCLUDE_EXTENDED_TESTS = 'false'
 
-withNightlyPipeline(type, product, component) {
+withReportedNightlyPipeline(type, product, component) {
   loadVaultSecrets(nightlySecrets())
   env.TEST_URL = 'https://opal-rm-frontend.staging.apps.hmcts.net/'
   configureStagingLegacyGatewayUrl()

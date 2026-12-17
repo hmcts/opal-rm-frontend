@@ -1,3 +1,42 @@
+import type { MinorCreditorAccountDetails } from './interfaces/opal-maintenance-minor-creditor-details.interface';
+import type { MinorCreditorAccountIdentity } from './interfaces/opal-maintenance-minor-creditor-identity.interface';
+import { decodeMinorCreditorAccountDetails } from './utils/opal-maintenance-minor-creditor-details-response';
+import type { RespondentAccountAuthority } from './interfaces/opal-maintenance-respondent-authority.interface';
+import {
+  isRespondentAccountAuthority,
+  normaliseRespondentAuthorityIds,
+} from './utils/opal-maintenance-respondent-authority-response';
+import { OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS } from './constants/opal-maintenance-creditor-account-labels.constant';
+import type { ApplicantAccountDetails } from './interfaces/opal-maintenance-applicant-details.interface';
+import type { ApplicantAccountIdentity } from './interfaces/opal-maintenance-applicant-identity.interface';
+import { decodeApplicantAccountDetails } from './utils/opal-maintenance-applicant-details-response';
+import type {
+  MajorCreditorAccountAtAGlance,
+  MajorCreditorAccountHeaderSummary,
+} from './interfaces/opal-maintenance-major-creditor-account.interface';
+import {
+  isMajorCreditorAccountAtAGlance,
+  isMajorCreditorAccountHeader,
+} from './utils/opal-maintenance-major-creditor-account-response';
+import type {
+  MinorCreditorAccountHeaderSummary,
+  MinorCreditorAccountAtAGlance,
+} from './interfaces/opal-maintenance-minor-creditor-account.interface';
+import {
+  decodeMinorCreditorAccountHeader,
+  isMinorCreditorAccountAtAGlance,
+} from './utils/opal-maintenance-minor-creditor-account-response';
+import type { AccountDetailsRead } from '../../cases-account/services/account-details-read.service';
+import type {
+  ApplicantAccountHeaderSummary,
+  ApplicantAccountAtAGlance,
+  ApplicantAccountRead,
+} from './interfaces/opal-maintenance-applicant-account.interface';
+import {
+  normaliseApplicantAccountIds,
+  isApplicantAccountHeader,
+  isApplicantAccountAtAGlance,
+} from './utils/opal-maintenance-applicant-account-response';
 import type { IOpalMaintenanceDraftCasefileReplaceRequest } from './interfaces/opal-maintenance-draft-casefile-replace-request.interface';
 import type { IOpalMaintenanceDraftCasefilePatchRequest } from './interfaces/opal-maintenance-draft-casefile-patch-request.interface';
 import { decodeDraftCasefileDetail } from './utils/opal-maintenance-draft-casefile-detail';
@@ -11,8 +50,20 @@ import type { IOpalMaintenanceDraftCasefileRequest } from './interfaces/opal-mai
 import type { IOpalMaintenanceDraftCasefileResponse } from './interfaces/opal-maintenance-draft-casefile-response.interface';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { withoutHttpRetry } from '@hmcts/opal-frontend-common/interceptors/http-retry';
+import { withHttpRetry, withoutHttpRetry } from '@hmcts/opal-frontend-common/interceptors/http-retry';
 import { defer, map, of, Observable, shareReplay, tap } from 'rxjs';
+import type {
+  RespondentAccountAtAGlance,
+  RespondentAccountHeaderSummary,
+  RespondentAccountParty,
+  RespondentAccountRead,
+} from './interfaces/opal-maintenance-respondent-account.interface';
+import {
+  isRespondentAccountAtAGlance,
+  isRespondentAccountHeaderSummary,
+  isRespondentAccountParty,
+  normaliseRespondentPartyIds,
+} from './utils/opal-maintenance-respondent-account-response';
 import type { IOpalMaintenanceApplicationReferenceDataResponse } from './interfaces/opal-maintenance-application-reference-data-response.interface';
 import type { IOpalMaintenanceCountryReferenceDataResponse } from './interfaces/opal-maintenance-country-reference-data-response.interface';
 import type { IOpalMaintenanceMajorCreditorParams } from './interfaces/opal-maintenance-major-creditor-params.interface';
@@ -31,6 +82,41 @@ export class OpalMaintenanceService {
     string,
     Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>
   >();
+
+  private readAccountResource<T>(
+    collection: keyof typeof OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS,
+    id: number,
+    resource: string | null,
+    decode: (body: unknown, id: number) => T,
+  ): Observable<AccountDetailsRead<T>> {
+    const label = OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS[collection];
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error(`Invalid ${label} account ID`);
+    const suffix = resource === null ? '' : '/' + resource;
+    return this.http
+      .get<unknown>(`/opal-maintenance-service/${collection}/${id}${suffix}`, {
+        observe: 'response',
+        cache: 'no-store',
+        context: withHttpRetry({ retryCount: 1 }),
+        transferCache: false,
+      })
+      .pipe(map(({ body, headers }) => ({ body: decode(body, id), etag: this.extractEtagVersion(headers) })));
+  }
+
+  private readCreditorAccount<T>(
+    collection: keyof typeof OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS,
+    id: number,
+    resource: string,
+    isValid: (body: unknown, id: number) => body is T,
+  ): Observable<AccountDetailsRead<T>> {
+    return this.readAccountResource(collection, id, resource, (value, accountId) => {
+      const body = collection === 'applicant-accounts' ? normaliseApplicantAccountIds(value) : value;
+      if (!isValid(body, accountId)) {
+        const label = OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS[collection];
+        throw new Error(`Invalid ${label} account response`);
+      }
+      return body;
+    });
+  }
 
   /** Preserves the provider's opaque version for subsequent If-Match requests. */
   private extractEtagVersion(headers: HttpResponse<unknown>['headers']): string | null {
@@ -81,6 +167,30 @@ export class OpalMaintenanceService {
     return request;
   }
 
+  private readRespondentAccount<T>(
+    accountId: number,
+    resource: 'header-summary' | 'at-a-glance' | 'respondent-account-party' | 'authority',
+    isValidBody: (body: unknown, accountId: number) => body is T,
+  ): Observable<RespondentAccountRead<T>> {
+    if (!Number.isSafeInteger(accountId) || accountId < 1) throw new Error('Invalid respondent account identifier');
+
+    return this.http
+      .get<unknown>(`/opal-maintenance-service/respondent-accounts/${accountId}/${resource}`, {
+        observe: 'response',
+        cache: 'no-store',
+        context: withHttpRetry({ retryCount: 1 }),
+        transferCache: false,
+      })
+      .pipe(
+        map(({ body, headers }) => {
+          if (resource === 'respondent-account-party') body = normaliseRespondentPartyIds(body);
+          if (resource === 'authority') body = normaliseRespondentAuthorityIds(body);
+          if (!isValidBody(body, accountId)) throw new Error('Invalid respondent account response');
+          return { body, etag: this.extractEtagVersion(headers) };
+        }),
+      );
+  }
+
   /** Replaces the saved aggregate once using its opaque GET version. */
   public replaceDraftCasefile(
     id: number,
@@ -121,6 +231,88 @@ export class OpalMaintenanceService {
         transferCache: false,
       })
       .pipe(map((response) => decodeDraftCasefileDetail(response.body, this.extractEtagVersion(response.headers), id)));
+  }
+
+  /** Loads the account header and its unmodified HTTP version, with one eligible transport retry. */
+  public getApplicantAccountHeaderSummary(id: number): Observable<ApplicantAccountRead<ApplicantAccountHeaderSummary>> {
+    return this.readCreditorAccount('applicant-accounts', id, 'header-summary', isApplicantAccountHeader);
+  }
+
+  public getApplicantAccountDetails(
+    id: number,
+    expected: ApplicantAccountIdentity | null,
+  ): Observable<AccountDetailsRead<ApplicantAccountDetails>> {
+    return this.readAccountResource('applicant-accounts', id, null, (body, accountId) =>
+      decodeApplicantAccountDetails(body, accountId, expected),
+    );
+  }
+
+  public getApplicantAccountAtAGlance(id: number): Observable<ApplicantAccountRead<ApplicantAccountAtAGlance>> {
+    return this.readCreditorAccount('applicant-accounts', id, 'at-a-glance', isApplicantAccountAtAGlance);
+  }
+
+  public getMinorCreditorAccountHeaderSummary(
+    id: number,
+  ): Observable<AccountDetailsRead<MinorCreditorAccountHeaderSummary>> {
+    return this.readAccountResource('minor-creditor-accounts', id, 'header-summary', decodeMinorCreditorAccountHeader);
+  }
+
+  public getMinorCreditorAccountDetails(
+    id: number,
+    expected: MinorCreditorAccountIdentity | null,
+  ): Observable<AccountDetailsRead<MinorCreditorAccountDetails>> {
+    return this.readAccountResource('minor-creditor-accounts', id, null, (body, accountId) =>
+      decodeMinorCreditorAccountDetails(body, accountId, expected),
+    );
+  }
+
+  public getMinorCreditorAccountAtAGlance(id: number): Observable<AccountDetailsRead<MinorCreditorAccountAtAGlance>> {
+    return this.readCreditorAccount('minor-creditor-accounts', id, 'at-a-glance', isMinorCreditorAccountAtAGlance);
+  }
+
+  public getMajorCreditorAccountHeaderSummary(
+    id: number,
+  ): Observable<AccountDetailsRead<MajorCreditorAccountHeaderSummary>> {
+    return this.readCreditorAccount('major-creditor-accounts', id, 'header-summary', isMajorCreditorAccountHeader);
+  }
+
+  public getMajorCreditorAccountAtAGlance(id: number): Observable<AccountDetailsRead<MajorCreditorAccountAtAGlance>> {
+    return this.readCreditorAccount('major-creditor-accounts', id, 'at-a-glance', isMajorCreditorAccountAtAGlance);
+  }
+
+  public getRespondentAccountHeaderSummary(
+    respondentAccountId: number,
+  ): Observable<RespondentAccountRead<RespondentAccountHeaderSummary>> {
+    return this.readRespondentAccount(respondentAccountId, 'header-summary', isRespondentAccountHeaderSummary);
+  }
+
+  /** Loads the summary and its unmodified HTTP version, with one eligible transport retry. */
+  public getRespondentAccountAtAGlance(
+    respondentAccountId: number,
+  ): Observable<RespondentAccountRead<RespondentAccountAtAGlance>> {
+    return this.readRespondentAccount(respondentAccountId, 'at-a-glance', isRespondentAccountAtAGlance);
+  }
+
+  public getAuthorityDetails(
+    respondentAccountId: number,
+  ): Observable<RespondentAccountRead<RespondentAccountAuthority>> {
+    return this.readRespondentAccount(respondentAccountId, 'authority', isRespondentAccountAuthority);
+  }
+
+  /** Reads by account ID and verifies the returned association against the retained Header. */
+  public getRespondentDetails(
+    respondentAccountId: number,
+    respondentAccountPartyId: number,
+  ): Observable<RespondentAccountRead<RespondentAccountParty>> {
+    if (!Number.isSafeInteger(respondentAccountPartyId) || respondentAccountPartyId < 1) {
+      throw new Error('Invalid respondent account party identifier');
+    }
+    return this.readRespondentAccount(
+      respondentAccountId,
+      'respondent-account-party',
+      (body, accountId): body is RespondentAccountParty =>
+        isRespondentAccountParty(body, accountId, respondentAccountPartyId),
+    );
   }
 
   public createDraftCasefile(

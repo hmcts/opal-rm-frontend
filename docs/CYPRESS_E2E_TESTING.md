@@ -402,6 +402,27 @@ leaf reports first failed merging, then two live approvals returned HTTP 503. Th
 passed 12 cases in isolation before the final parallel pass. These passes establish neither a cause nor a provider
 repair. The 17 filesystem reporting tests and 13 Groovy hook-freshness scenarios also passed.
 
+## Functional runner
+
+CNP temporarily allows 60 minutes for the functional test stage. The override is set by `functionalTestTimeout(60)` in `Jenkinsfile_CNP`.
+
+Headless functional runs bundle Cucumber features and their support code with esbuild using `e2e.tsconfig.json`.
+Interactive E2E and smoke runs use Webpack. The RM release tags, retry policy and Cucumber execution summaries
+apply to the same scenarios with either bundler.
+
+Each parallel functional worker writes its compiled support files and failure screenshots to its own directory.
+Jenkins includes the `worker-N/` screenshot directories under `functional-output/screenshots/<browser>/` in its
+existing archives. When Cypress asset cleanup is enabled, the functional runner removes stale screenshot PNGs
+from earlier serial or inactive workers. If cleanup fails it logs a warning and preserves the suite’s exit status.
+
+The nightly **Functional Tests** stage runs one Cypress process to investigate agent disconnects under parallel load.
+It uses `test:functional:serial` by default. On Fridays or when `ZephyrExecution` is enabled, it runs
+`zephyr:test:functional --serial`, which forwards the flag to the functional runner before publishing the Cucumber report.
+
+Jenkins restores functional scheduling weights from the last successful default selection. Tagged, directory-filtered
+and extended runs keep those weights for the next build. A fresh checkout uses the scheduler defaults until a full
+default run produces weights. Jenkins also publishes the original artifact filename for older consumers.
+
 ## Pipeline report retention
 
 CNP prepares fresh generated report areas before the component and dev/staging functional gates. Preparation
@@ -424,6 +445,12 @@ shared staging into the attempted stage's artifact directory, then archive it be
 | UAT-Technical  | `functional-output/zephyr` | `functional-output/prod/${browserToRun}/uat-technical/zephyr` |
 | Legacy         | `functional-output/zephyr` | `functional-output/prod/${browserToRun}/legacy/zephyr`        |
 | Chrome/Firefox | `functional-output/zephyr` | `functional-output/prod/${stageConfig.browserToRun}/zephyr`   |
+
+Nightly restores available scheduling weights from the last successful RM nightly build. A cold or tagged
+run can therefore start with no smoke or functional weights. The functional finalizer archives each available
+cache file independently and publishes the current report aliases. Checkout clears stale workspace copies
+before restoring the cache. To exercise the restore and publication paths locally, run
+`java -cp "$GROOVY_JAR" groovy.ui.GroovyMain scripts/nightly-weights.test.groovy` with a Groovy 4 jar.
 
 Before each enabled nightly suite, clear its shared Zephyr staging and current generated source reports.
 Clear UAT's source HTML, NDJSON, shard XML, merged JUnit and previous `uat-technical` directory before
@@ -461,8 +488,10 @@ file can otherwise duplicate a feature source and fail report generation after b
 receipts, account evidence and complete weights independently. Do not count stale or merged duplicate inputs as
 current execution evidence.
 
-Jira/Zephyr upload is separate from generation and retention. Project `33305` and the existing
-explicit-or-Friday upload selection remain unchanged. An archived JSON file does not prove a successful upload.
+Nightly publishes to Jira Cloud Project Opal (`PO`, ID `10013`) on Fridays or when `ZephyrExecution` is enabled.
+The individual publication commands return the Java CLI’s exit status. The combined test-and-publish commands return the Cypress result.
+Verify publication in Zephyr using the execution link or ID. Jenkins archives the generated reports independently.
+See [Zephyr Automation](../README.md#zephyr-automation) for the client versions, component and credential setup.
 
 ## Running a Feature
 
@@ -643,7 +672,7 @@ and verify that the actual deployed build contains the merged implementation. A 
 still required; production must remain disabled.
 
 The normal CNP selection uses `cypress/e2e/functional/opal/**/*.feature` and
-`not @skip and not @R1CRmCreateCaseFilesOff`, so it includes the PO-10273 live scenario and its shared cleanup hook.
+`not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff`, so it includes the PO-10273 live scenario and its shared cleanup hook.
 `run_tag:` and `test_*` labels can narrow selection; inspect them before treating a green run as evidence. Backend
 Gradle CI does not execute Cypress. Confirm the scenario in the frontend functional report, along with authenticated
 permission 21, reference-data lookups and the enabled create-casefile release in the actual target environment.
@@ -762,7 +791,7 @@ scans. The live scenario received HTTP 201 and its authenticated cleanup complet
 was empty afterwards, and a read-only database query confirmed draft 15 was absent and no draft casefiles remained.
 
 ```bash
-TEST_URL=http://localhost:5000 TAGS='not @skip and not @R1CRmCreateCaseFilesOff' CYPRESS_TAGS='not @skip and not @R1CRmCreateCaseFilesOff' corepack yarn test:functional:serial --browser=chrome --spec 'cypress/e2e/functional/opal/features/createDraftCasefile/CheckCaseDetails.feature,cypress/e2e/functional/opal/features/createDraftCasefile/CheckCaseDetailsAccessibility.feature,cypress/e2e/functional/opal/features/createDraftCasefile/CasefilePermissions.feature'
+TEST_URL=http://localhost:5000 TAGS='not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff' CYPRESS_TAGS='not @skip and not @R1CRmCreateCaseFilesOff and not @R1CRmAccountDetailsOff' corepack yarn test:functional:serial --browser=chrome --spec 'cypress/e2e/functional/opal/features/createDraftCasefile/CheckCaseDetails.feature,cypress/e2e/functional/opal/features/createDraftCasefile/CheckCaseDetailsAccessibility.feature,cypress/e2e/functional/opal/features/createDraftCasefile/CasefilePermissions.feature'
 ```
 
 Also passed: `corepack yarn prettier`, `corepack yarn lint:cypress`, `corepack yarn lint:ng`,
@@ -1061,7 +1090,7 @@ The [monitoring suite guide](../cypress/e2e/functional/opal/features/checkAndVal
 contains the AC1–AC6 mapping, exact commands, real prerequisites and specialist checks for
 `InputterCasefileMonitoring.feature` and its accessibility feature: **10 examples (7 functional + 3 accessibility),
 zero skipped/pending**, with fresh scenario-owned fixtures. All three selectors must agree:
-`TAGS`, `CYPRESS_TAGS` and `--env tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @skip`.
+`TAGS`, `CYPRESS_TAGS` and `--env tags=@R1CRmCreateCaseFiles and @JIRA-STORY:PO-10628 and not @R1CRmAccountDetailsOff and not @skip`.
 
 This live pack observes real list/count/detail responses without replacing them. Actual persisted lifecycle dates
 anchor D+7/D+8 consultations with **AUT Date only**; ordinary timers/server/database clocks stay real. Initial
@@ -1094,8 +1123,10 @@ stable-pending configuration prerequisite; their acceptance gaps are explicitly 
 Fixture setup uses the actual lifecycle APIs and validates persisted status, ownership, ETags and generated
 accounts. Controlled actor helpers still validate an explicitly supplied independent actor when invoked. No
 ticket-specific cleanup or publication verification variables are required. The shared `afterEach` hook restores
-the recorded latest submitter and sends authenticated DELETE for each exact observed ID/marker through the original
-testing-support endpoint. Enable existing `TESTING_SUPPORT_ENDPOINTS_ENABLED` on the compatible nonproduction
+the recorded latest submitter's session and sends an authenticated DELETE for each exact observed ID/marker.
+After a successful DELETE, consecutive receipts for the same submitter use that session. A change of submitter,
+a failed DELETE or a new hook invocation requires a fresh session check for the next recorded owner.
+Enable existing `TESTING_SUPPORT_ENDPOINTS_ENABLED` on the compatible nonproduction
 backend. Only HTTP204 clears the receipt; any other response or transport failure retains it and fails cleanup.
 Empty setup fails on existing personal work without altering it.
 

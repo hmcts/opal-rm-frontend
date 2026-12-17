@@ -26,24 +26,31 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     originalEnvironment = Object.fromEntries(environmentKeys.map((key) => [key, Cypress.env(key)]));
     expectedFailure = false;
     observedFailure = false;
-    cy.then(() =>
-      Cypress.automation('remote:debugger:protocol', {
-        command: 'Emulation.setTimezoneOverride',
-        params: { timezoneId: 'Europe/London' },
-      }),
-    );
   });
 
-  afterEach(() => {
+  afterEach(function () {
     Cypress.env(originalEnvironment);
-    if (expectedFailure) expect(observedFailure, 'required assertion failure observed').to.equal(true);
-    cy.then(() =>
-      Cypress.automation('remote:debugger:protocol', {
-        command: 'Emulation.setTimezoneOverride',
-        params: { timezoneId: '' },
-      }),
-    );
+    if (expectedFailure && this.currentTest?.state !== 'failed') {
+      expect(observedFailure, 'required assertion failure observed').to.equal(true);
+    }
   });
+
+  function inLondonTimezone(assertCalendar: () => void): void {
+    cy.then(async () => {
+      const setTimezone = (timezoneId: string) =>
+        Cypress.automation('remote:debugger:protocol', {
+          command: 'Emulation.setTimezoneOverride',
+          params: { timezoneId },
+        });
+
+      await setTimezone('Europe/London');
+      try {
+        assertCalendar();
+      } finally {
+        await setTimezone('');
+      }
+    });
+  }
 
   // These literal calendar expectations are independent examples, not calls to the production date mapper.
   for (const sample of [
@@ -84,19 +91,23 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     },
   ]) {
     it(`AC1. should preserve calendar days across ${sample.label}`, { tags: buildTags() }, () => {
-      const calendar = monitoringCalendar(sample.timestamp, 7);
-      expect(calendar.from).to.equal(sample.from);
-      expect(calendar.to).to.equal(sample.to);
-      expect(new Date(calendar.now).toISOString()).to.equal(sample.now);
+      inLondonTimezone(() => {
+        const calendar = monitoringCalendar(sample.timestamp, 7);
+        expect(calendar.from).to.equal(sample.from);
+        expect(calendar.to).to.equal(sample.to);
+        expect(new Date(calendar.now).toISOString()).to.equal(sample.now);
+      });
     });
   }
 
   it('AC1. should use the local lifecycle date and compute the D+8 exclusion range', { tags: buildTags() }, () => {
-    const calendar = monitoringCalendar('2026-03-21T23:30:00-02:00', 8);
-    expect(calendar.from).to.equal('2026-03-23');
-    expect(calendar.to).to.equal('2026-03-30');
-    expect(new Date(calendar.now).toISOString()).to.equal('2026-03-30T11:00:00.000Z');
-    expect(() => monitoringCalendar('missing-date', 7)).to.throw('actual valid lifecycle timestamp');
+    inLondonTimezone(() => {
+      const calendar = monitoringCalendar('2026-03-21T23:30:00-02:00', 8);
+      expect(calendar.from).to.equal('2026-03-23');
+      expect(calendar.to).to.equal('2026-03-30');
+      expect(new Date(calendar.now).toISOString()).to.equal('2026-03-30T11:00:00.000Z');
+      expect(() => monitoringCalendar('missing-date', 7)).to.throw('actual valid lifecycle timestamp');
+    });
   });
 
   function snapshot(pending = false): IDraftCasefileSnapshot {
@@ -140,7 +151,71 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     { tags: buildTags() },
     () => {
       render();
-      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'plain text'));
+    },
+  );
+
+  it(
+    'AC4. should require the saved Respondent account link when Account Details is enabled',
+    { tags: buildTags() },
+    () => {
+      render('<a href="/cases/account/respondent/101/details">RESP-101</a>');
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link'));
+    },
+  );
+
+  it(
+    'AC4. should reject a Respondent link to the wrong saved ID',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
+    () => {
+      render('<a href="/cases/account/respondent/201/details">RESP-101</a>');
+      expectDomFailure('/cases/account/respondent/101/details');
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link'));
+    },
+  );
+
+  it(
+    'AC4. requires links for the Applicant and each saved Minor Creditor when permitted',
+    { tags: buildTags() },
+    () => {
+      render(
+        '<a href="/cases/account/respondent/101/details">RESP-101</a>',
+        '<a href="/cases/account/applicant/201/details">APP-201</a>',
+        '<ul><li><a href="/cases/account/minor-creditor/301/details">MINOR-1</a></li><li><a href="/cases/account/minor-creditor/302/details">MINOR-2</a></li></ul>',
+      );
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link', true));
+    },
+  );
+
+  it(
+    'AC4. rejects plain Minor Creditor numbers for an entitled actor when links are enabled',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
+    () => {
+      render(
+        '<a href="/cases/account/respondent/101/details">RESP-101</a>',
+        '<a href="/cases/account/applicant/201/details">APP-201</a>',
+      );
+      expectDomFailure('find element: `a`');
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link', true));
+    },
+  );
+
+  it(
+    'AC4. rejects plain Applicant text for an entitled actor when links are enabled',
+    { tags: buildTags(), defaultCommandTimeout: 100 },
+    () => {
+      render('<a href="/cases/account/respondent/101/details">RESP-101</a>');
+      expectDomFailure('find element: `a`');
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link', true));
+    },
+  );
+
+  it(
+    'AC4. should leave the Applicant number as text when the flag is on but access is unavailable',
+    { tags: buildTags() },
+    () => {
+      render('<a href="/cases/account/respondent/101/details">RESP-101</a>');
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'link', false));
     },
   );
 
@@ -151,7 +226,7 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
       cy.document().then((document) => {
         document.body.innerHTML = '<table><tbody></tbody></table>';
       });
-      cy.then(() => assertMonitoringAccounts(snapshot(true), true));
+      cy.then(() => assertMonitoringAccounts(snapshot(true), 'pending'));
     },
   );
 
@@ -159,21 +234,21 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     'AC4. should reject pending as completed publication and incomplete generated accounts',
     { tags: buildTags() },
     () => {
-      expect(() => assertMonitoringAccounts(snapshot(true), false)).to.throw();
+      expect(() => assertMonitoringAccounts(snapshot(true), 'plain text')).to.throw();
       const incomplete = snapshot();
       incomplete.draft.casefile_snapshot['respondent_account'] = {
         account_id: 101,
         account_number: null,
         respondent_name: 'Synthetic',
       };
-      expect(() => assertMonitoringAccounts(incomplete, false)).to.throw();
+      expect(() => assertMonitoringAccounts(incomplete, 'plain text')).to.throw();
       const pendingNumber = snapshot(true);
       pendingNumber.draft.casefile_snapshot['applicant_account'] = {
         account_id: null,
         account_number: 'UNEXPECTED',
         applicant_name: 'Synthetic',
       };
-      expect(() => assertMonitoringAccounts(pendingNumber, true)).to.throw();
+      expect(() => assertMonitoringAccounts(pendingNumber, 'pending')).to.throw();
     },
   );
 
@@ -197,6 +272,24 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
       message: 'all saved creditors in sequence',
     },
     {
+      label: 'a stray Minor Creditor link outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><a href="#unexpected">Unexpected</a>',
+      message: 'not to exist',
+    },
+    {
+      label: 'a stray Minor Creditor button outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><button>Unexpected</button>',
+      message: 'not to exist',
+    },
+    {
+      label: 'a stray Minor Creditor input outside the list',
+      respondent: 'RESP-101',
+      minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul><input aria-label="Unexpected" />',
+      message: 'not to exist',
+    },
+    {
       label: 'interactive account links',
       respondent: '<a href="#account">RESP-101</a>',
       minors: '<ul><li>MINOR-1</li><li>MINOR-2</li></ul>',
@@ -206,7 +299,7 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     it(`AC4. should reject ${invalid.label}`, { tags: buildTags(), defaultCommandTimeout: 100 }, () => {
       render(invalid.respondent, 'APP-201', invalid.minors);
       expectDomFailure(invalid.message);
-      cy.then(() => assertMonitoringAccounts(snapshot(), false));
+      cy.then(() => assertMonitoringAccounts(snapshot(), 'plain text'));
     });
   }
 
@@ -216,7 +309,7 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     () => {
       render('RESP-101', '—', '—');
       expectDomFailure('not to exist');
-      cy.then(() => assertMonitoringAccounts(snapshot(true), true));
+      cy.then(() => assertMonitoringAccounts(snapshot(true), 'pending'));
     },
   );
 
@@ -310,18 +403,18 @@ describe('PO-10628 monitoring journey assertions (controlled support only)', { r
     cy.get(S.heading).should('not.be.focused');
   });
 
-  it(
-    'AC1, AC6. should reject heading focus stolen from the consulted keyboard tab',
-    { tags: buildTags(), defaultCommandTimeout: 100 },
-    () => {
-      controlledDashboard({ count: 0 }, null, { consultation: 'heading' });
-      expectDomFailure('focused');
-      const actions = new InputterCasefileMonitoringActions();
-      actions.observe('synthetic-selected-id');
-      actions.open('in-review');
-      actions.consult('rejected');
-    },
-  );
+  it('AC1, AC6. should reject heading focus stolen from the consulted keyboard tab', { tags: buildTags() }, () => {
+    controlledDashboard({ count: 0 }, null, { consultation: 'heading' });
+    const actions = new InputterCasefileMonitoringActions();
+    actions.observe('synthetic-selected-id');
+    actions.open('in-review');
+    // Require the failure, but only accept it after native Enter activates Rejected.
+    expectedFailure = true;
+    cy.get(S.tab('rejected')).then(($tab) => {
+      $tab.one('click', () => expectDomFailure('focused'));
+    });
+    actions.consult('rejected');
+  });
 
   for (const sample of [
     { count: 0, badge: null, wrong: '0', failure: 'not to exist' },

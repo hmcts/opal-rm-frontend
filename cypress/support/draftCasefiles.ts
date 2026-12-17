@@ -90,18 +90,19 @@ export function installDraftCasefileCleanup(restoreActor?: (actor: string) => vo
     if (!ids.length) return;
 
     const failures: string[] = [];
+    let previousOwner: string | undefined;
     return persistDraftCasefileCleanupReceipts()
       .each(({ id, testRunReference, cleanupPolicy, cleanupActor }: IDraftCasefileCleanupReceipt) => {
         if (cleanupPolicy === 'deferred') {
           return cy.log(`PO-10626: owned draft ${id} retained; its cleanup receipt is outstanding`);
         }
         const ledgerPath = `functional-output/draft-casefile-cleanup/${testRunReference}-${id}.json`;
-        if (cleanupActor) {
-          cy.then(() => {
-            if (!restoreActor) throw new Error('Cleanup actor restoration is unavailable; receipts retained');
-            restoreActor(cleanupActor);
-          });
-        }
+        cy.then(() => {
+          // Read the owner after the previous DELETE has completed in the Cypress command queue.
+          if (!cleanupActor || cleanupActor === previousOwner) return;
+          if (!restoreActor) throw new Error('Cleanup actor restoration is unavailable; receipts retained');
+          restoreActor(cleanupActor);
+        });
         return cy
           .request({
             method: 'DELETE',
@@ -116,9 +117,11 @@ export function installDraftCasefileCleanup(restoreActor?: (actor: string) => vo
           })
           .then((response) => {
             if (response.status !== 204) {
+              previousOwner = undefined;
               failures.push(`${id} (${testRunReference}, HTTP ${response.status})`);
               return;
             }
+            previousOwner = cleanupActor;
             Cypress.env(
               'draftCasefileCleanupReceipts',
               createdReceipts().filter((receipt) => receipt.id !== id),

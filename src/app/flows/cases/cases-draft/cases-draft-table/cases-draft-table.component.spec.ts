@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
+import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
+import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { CasesDraftTableComponent } from './cases-draft-table.component';
@@ -13,19 +15,37 @@ import type { CasesDraftSortColumn } from '../types/cases-draft-sort-column.type
 import type { CasesDraftTab, CasesDraftCheckerTab } from '../types/cases-draft-tab.type';
 
 describe('CasesDraftTableComponent rendered table', () => {
-  beforeEach(() =>
+  const featureFlags = signal<Record<string, boolean>>({});
+  const userState = signal<typeof OPAL_USER_STATE_MOCK | null>(null);
+
+  beforeEach(() => {
+    featureFlags.set({});
+    userState.set(null);
     TestBed.configureTestingModule({
       imports: [CasesDraftTableComponent],
       providers: [
         provideRouter([]),
         {
           provide: GlobalStore,
-          useValue: { authenticated: signal(false), userState: signal(null), featureFlags: signal({}) },
+          useValue: { authenticated: signal(false), userState, featureFlags },
         },
       ],
-    }),
-  );
-  function render(tab: CasesDraftTab = 'in-review', count = 1, page = 1) {
+    });
+  });
+  function render(
+    tab: CasesDraftTab = 'in-review',
+    count = 1,
+    page = 1,
+    respondentAccount: { account_id?: number; account_number?: string } = {
+      account_id: 987,
+      account_number: '000123A',
+    },
+    applicantAccount: { account_id?: number; account_number: string | null } = { account_number: null },
+    minorCreditorAccounts: { account_id?: number; account_number: string }[] = [
+      { account_number: 'M10' },
+      { account_number: 'M2' },
+    ],
+  ) {
     const fixture = TestBed.createComponent(CasesDraftTableComponent);
     fixture.componentRef.setInput('selection', { ...defaultCasesDraftNavigation(tab), page });
     fixture.componentRef.setInput(
@@ -44,9 +64,9 @@ describe('CasesDraftTableComponent rendered table', () => {
                     : 'RESUBMITTED',
             validated_date: '2026-10-01T10:00:00Z',
             casefile_snapshot: {
-              respondent_account: { respondent_name: `Synthetic ${i}`, account_number: '000123A' },
-              applicant_account: { account_number: null },
-              minor_creditor_accounts: [{ account_number: 'M10' }, { account_number: 'M2' }],
+              respondent_account: { respondent_name: `Synthetic ${i}`, ...respondentAccount },
+              applicant_account: applicantAccount,
+              minor_creditor_accounts: minorCreditorAccounts,
             },
           }),
         ),
@@ -85,6 +105,76 @@ describe('CasesDraftTableComponent rendered table', () => {
     expect(Array.from(element.querySelectorAll('li')).map((el) => el.textContent?.trim())).toEqual(['M10', 'M2']);
     expect(element.querySelectorAll('tbody a, tbody button')).toHaveLength(0);
   });
+  it.each([true, false, undefined])('gates the Approved link when the release is %s', (enabled) => {
+    featureFlags.set(enabled === undefined ? {} : { 'release-1c-rm-account-details': enabled });
+    const table: HTMLElement = render('approved').nativeElement;
+    const cell = table.querySelector('[data-column="respondentAccount"]');
+    expect(cell?.textContent?.trim()).toBe('000123A');
+    expect(cell?.querySelector('a')?.getAttribute('href')).toBe(
+      enabled ? '/cases/account/respondent/987/details' : undefined,
+    );
+    expect(cell?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it.each([
+    [{ account_number: '000123A' }, '000123A'],
+    [{ account_id: 987 }, '—'],
+  ] as const)('keeps an incomplete account snapshot visible as %s', (account, display) => {
+    featureFlags.set({ 'release-1c-rm-account-details': true });
+    const table: HTMLElement = render('approved', 1, 1, account).nativeElement;
+    const cell = table.querySelector('[data-column="respondentAccount"]');
+    expect(cell?.textContent?.trim()).toBe(display);
+    expect(cell?.querySelector('a')).toBeNull();
+  });
+
+  it.each([true, false])(
+    'shows published Applicant and Minor Creditor links only with Search and View Accounts (%s)',
+    (canRead) => {
+      featureFlags.set({ 'release-1c-rm-account-details': true });
+      const permissions = [
+        {
+          permission_id: PERMISSIONS['create-and-manage-draft-casefiles'],
+          permission_name: 'Create and manage drafts',
+        },
+      ];
+      if (canRead) {
+        permissions.push({
+          permission_id: PERMISSIONS['search-and-view-accounts'],
+          permission_name: 'Search and view accounts',
+        });
+      }
+      userState.set({
+        ...OPAL_USER_STATE_MOCK,
+        business_unit_users: [{ ...OPAL_USER_STATE_MOCK.business_unit_users[0], permissions }],
+      });
+      const table: HTMLElement = render('approved', 1, 1, {}, { account_id: 11749, account_number: 'RA0011749' }, [
+        { account_id: 11751, account_number: 'MC0011751' },
+        { account_number: 'MC0011752' },
+      ]).nativeElement;
+      const cell = table.querySelector('[data-column="applicantAccount"]');
+      expect(cell?.textContent?.trim()).toBe('RA0011749');
+      expect(cell?.querySelector('a')?.getAttribute('href')).toBe(
+        canRead ? '/cases/account/applicant/11749/details' : undefined,
+      );
+      const minorCreditorItems = table.querySelectorAll('[data-column="minorCreditorAccounts"] li');
+      expect([...minorCreditorItems].map((item) => item.textContent?.trim())).toEqual(['MC0011751', 'MC0011752']);
+      expect(minorCreditorItems[0].querySelector('a')?.getAttribute('href')).toBe(
+        canRead ? '/cases/account/minor-creditor/11751/details' : undefined,
+      );
+      expect(minorCreditorItems[1].querySelector('a')).toBeNull();
+    },
+  );
+
+  it('keeps the existing draft link outside Approved when the release is enabled', () => {
+    featureFlags.set({ 'release-1c-rm-account-details': true });
+    const table: HTMLElement = render('in-review').nativeElement;
+    expect(table.querySelector('[data-column="respondentAccount"]')).toBeNull();
+    expect(table.querySelector('tbody a')?.getAttribute('href')).toBe(
+      '/cases/create-casefile/check-case-details/1#in-review',
+    );
+    expect(table.querySelector('tbody a[href^="/cases/account/respondent/"]')).toBeNull();
+  });
+
   it('uses shared sort buttons and emits both directions without mutating rows', () => {
     const fixture = render();
     const emit = vi.spyOn(fixture.componentInstance.sortChanged, 'emit');
@@ -615,7 +705,9 @@ describe('all-rejected rendered table', () => {
         statusDate: `2026-10-${String(27 - id).padStart(2, '0')}T10:00:00Z`,
         approved: null,
         respondentAccount: null,
+        respondentAccountId: null,
         applicantAccount: null,
+        applicantAccountId: null,
         minorCreditorAccounts: [],
       }),
     );

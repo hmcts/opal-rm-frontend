@@ -1,11 +1,17 @@
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from './mocks/opal-maintenance-respondent-authority.mock';
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as applicantDetails } from './mocks/opal-maintenance-applicant-details.mock';
+import {
+  RESPONDENT_ACCOUNT_PARTY_MOCK,
+  RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
+} from './mocks/opal-maintenance-respondent-party.mock';
 import { createPersistedCasefileDetail } from './mocks/opal-maintenance-draft-casefile-detail.mock';
 import { CasesCreateCasefilePayloadService } from '../../cases-create-casefile/services/cases-create-casefile-payload/cases-create-casefile-payload.service';
 import { createCasesCreateCasefileReviewState } from '../../cases-create-casefile/mocks/cases-create-casefile-review-state.mock';
-import { withoutHttpRetry } from '@hmcts/opal-frontend-common/interceptors/http-retry';
+import { httpRetryInterceptor, withoutHttpRetry } from '@hmcts/opal-frontend-common/interceptors/http-retry';
 import { HttpClient, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
@@ -13,7 +19,17 @@ import { EMPTY, firstValueFrom, take } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IOpalMaintenanceCountryReferenceDataResponse } from './interfaces/opal-maintenance-country-reference-data-response.interface';
 import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from './interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
+import {
+  RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
+  RESPONDENT_ACCOUNT_ETAG,
+  RESPONDENT_ACCOUNT_HEADER_MOCK,
+} from './mocks/opal-maintenance-respondent-account.mock';
 import { OpalMaintenanceService } from './opal-maintenance.service';
+
+import {
+  MAJOR_CREDITOR_ACCOUNT_HEADER_MOCK as majorHeader,
+  MAJOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as majorSummary,
+} from './mocks/opal-maintenance-major-creditor-account.mock';
 
 describe('OpalMaintenanceService', () => {
   let service: OpalMaintenanceService;
@@ -58,7 +74,7 @@ describe('OpalMaintenanceService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(withInterceptors([httpErrorInterceptor])),
+        provideHttpClient(withInterceptors([httpErrorInterceptor, httpRetryInterceptor])),
         provideHttpClientTesting(),
         { provide: GlobalStore, useValue: new GlobalStore() },
         { provide: AppInsightsService, useValue: { logException: () => undefined } },
@@ -69,6 +85,108 @@ describe('OpalMaintenanceService', () => {
   });
 
   afterEach(() => http.verify());
+
+  describe('Respondent Authority reads', () => {
+    const url = '/opal-maintenance-service/respondent-accounts/11748/authority';
+    it.each(Object.entries(authorityMocks))(
+      'loads %s through a path-only uncached GET and preserves its ETag',
+      async (_name, body) => {
+        const result = firstValueFrom(service.getAuthorityDetails(11748));
+        const read = http.expectOne(url);
+        expect(read.request.method).toBe('GET');
+        expect(read.request.params.keys()).toEqual([]);
+        expect(read.request.transferCache).toBe(false);
+        expect(read.request.cache).toBe('no-store');
+        read.flush(body, { headers: { ETag: '"authority-version"' } });
+        expect(await result).toEqual({ body, etag: '"authority-version"' });
+      },
+    );
+    it('normalises numeric string IDs and keeps an absent ETag absent', async () => {
+      const result = firstValueFrom(service.getAuthorityDetails(11748));
+      http.expectOne(url).flush({
+        ...authorityMocks.populated,
+        respondentAccountId: '11748',
+        authority: { ...authorityMocks.populated.authority, centralAuthorityId: '301' },
+      });
+      expect(await result).toEqual({ body: authorityMocks.populated, etag: null });
+    });
+    it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1])('rejects request ID %s before issuing HTTP', (id) => {
+      expect(() => service.getAuthorityDetails(id)).toThrow('Invalid respondent account identifier');
+      http.expectNone(url);
+    });
+    it.each([
+      { ...authorityMocks.populated, respondentAccountId: 11749 },
+      { ...authorityMocks.populated, authority: { centralAuthorityId: 301 } },
+      null,
+    ])('rejects invalid responses without including their values in the error', async (body) => {
+      const result = firstValueFrom(service.getAuthorityDetails(11748));
+      const failure = expect(result).rejects.toThrow('Invalid respondent account response');
+      http.expectOne(url).flush(body);
+      await failure;
+    });
+    it('propagates failed reads rather than manufacturing an empty authority', async () => {
+      const result = firstValueFrom(service.getAuthorityDetails(11748));
+      const failure = expect(result).rejects.toMatchObject({ status: 503 });
+      http.expectOne(url).flush({ retriable: true }, { status: 503, statusText: 'Unavailable' });
+      http.expectOne(url).flush({ retriable: true }, { status: 503, statusText: 'Unavailable' });
+      await failure;
+    });
+  });
+  describe('Applicant full-details reads', () => {
+    it('uses a path-only GET and preserves the opaque ETag', async () => {
+      const response = firstValueFrom(service.getApplicantAccountDetails(11749, applicantDetails));
+      const read = http.expectOne('/opal-maintenance-service/applicant-accounts/11749');
+      expect(read.request.params.keys()).toEqual([]);
+      expect(read.request.method).toBe('GET');
+      read.flush(applicantDetails, { headers: { ETag: '"applicant-opaque"' } });
+      expect(await response).toEqual({ body: applicantDetails, etag: '"applicant-opaque"' });
+    });
+    it('rejects invalid identifiers before a request can be made', () => {
+      expect(() => service.getApplicantAccountDetails(0, applicantDetails)).toThrow('Invalid applicant account ID');
+    });
+  });
+  describe('Major Creditor published account reads', () => {
+    const root = '/opal-maintenance-service/major-creditor-accounts/11753';
+    it('preserves a quoted ETag and keeps a missing one absent', async () => {
+      const header = firstValueFrom(service.getMajorCreditorAccountHeaderSummary(11753));
+      const summary = firstValueFrom(service.getMajorCreditorAccountAtAGlance(11753));
+      http.expectOne(root + '/header-summary').flush(majorHeader, { headers: { ETag: '"account-version"' } });
+      http.expectOne(root + '/at-a-glance').flush(majorSummary);
+      expect(await header).toEqual({ body: majorHeader, etag: '"account-version"' });
+      expect(await summary).toEqual({ body: majorSummary, etag: null });
+    });
+    it('rejects invalid account identifiers before sending a GET', () => {
+      expect(() => service.getMajorCreditorAccountHeaderSummary(0)).toThrow('Invalid major creditor account ID');
+    });
+    it.each([
+      { creditorAccountId: 907 },
+      { majorCreditorId: 0 },
+      { businessUnitId: null },
+      { accountNumber: '' },
+      { awaitingPayout: null },
+      { organisationName: '' },
+    ])('rejects malformed Header field %j', async (override) => {
+      const result = firstValueFrom(service.getMajorCreditorAccountHeaderSummary(11753));
+      http.expectOne(root + '/header-summary').flush({ ...majorHeader, ...override });
+      await expect(result).rejects.toThrow('Invalid major creditor account response');
+    });
+    it.each([null, { creditorAccountId: 907 }, { address: { lines: [3] } }, { paymentMethod: false }])(
+      'rejects malformed At a glance %j',
+      async (override) => {
+        const result = firstValueFrom(service.getMajorCreditorAccountAtAGlance(11753));
+        http.expectOne(root + '/at-a-glance').flush(override === null ? null : { ...majorSummary, ...override });
+        await expect(result).rejects.toThrow('Invalid major creditor account response');
+      },
+    );
+  });
+
+  it.each([0, Number.MAX_SAFE_INTEGER + 1])(
+    'rejects invalid Applicant ID %s before requesting either resource',
+    (id) => {
+      expect(() => service.getApplicantAccountHeaderSummary(id)).toThrow('Invalid applicant account ID');
+      expect(() => service.getApplicantAccountAtAGlance(id)).toThrow('Invalid applicant account ID');
+    },
+  );
 
   it('loads the selected resource and preserves quoted zero ETag', async () => {
     const body = createPersistedCasefileDetail();
@@ -759,5 +877,216 @@ describe('OpalMaintenanceService', () => {
 
     expect(service.getMajorCreditors(params)).toBe(replacement);
     requests[1].flush(majorCreditors);
+  });
+
+  describe('Respondent account reads', () => {
+    const accountId = RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountId;
+    const root = '/opal-maintenance-service/respondent-accounts/' + accountId;
+    const headerUrl = root + '/header-summary';
+    const summaryUrl = root + '/at-a-glance';
+
+    const relationshipId = RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountPartyId;
+    const partyUrl = root + '/respondent-account-party';
+
+    it.each([
+      RESPONDENT_ACCOUNT_PARTY_MOCK,
+      RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
+      { ...RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK, aliases: [] },
+    ])('reads the account-only party URI and preserves the opaque ETag', async (body) => {
+      const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
+      const read = http.expectOne({ method: 'GET', url: partyUrl });
+      expect(read.request.cache).toBe('no-store');
+      read.flush(body, { headers: { ETag: '"party-etag"' } });
+      await expect(result).resolves.toEqual({ body, etag: '"party-etag"' });
+    });
+
+    it.each([
+      { respondentAccountId: String(accountId) },
+      { respondentAccountPartyId: String(relationshipId) },
+      { partyId: String(RESPONDENT_ACCOUNT_PARTY_MOCK.partyId) },
+      {
+        respondentAccountId: String(accountId),
+        respondentAccountPartyId: String(relationshipId),
+        partyId: String(RESPONDENT_ACCOUNT_PARTY_MOCK.partyId),
+      },
+    ])('normalises decimal-string party identifiers before checking the Header context (%j)', async (wireIds) => {
+      const body = { ...RESPONDENT_ACCOUNT_PARTY_MOCK, ...wireIds };
+      const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
+      http.expectOne(partyUrl).flush(body, { headers: { ETag: '"opaque-party-tag"' } });
+      await expect(result).resolves.toEqual({ body: RESPONDENT_ACCOUNT_PARTY_MOCK, etag: '"opaque-party-tag"' });
+      expect(body).toEqual({ ...RESPONDENT_ACCOUNT_PARTY_MOCK, ...wireIds });
+    });
+
+    it.each([
+      null,
+      [],
+      'Synthetic Respondent',
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountId: String(accountId + 1) },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountPartyId: String(relationshipId + 1) },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, partyId: '0' },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountId: '9007199254740993' },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountPartyId: '1e3' },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, partyId: ' ' },
+      { ...RESPONDENT_ACCOUNT_PARTY_MOCK, respondentAccountId: '011748' },
+    ])('rejects malformed or mismatched party identifiers after normalisation (%j)', async (body) => {
+      const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
+      http.expectOne(partyUrl).flush(body);
+      await expect(result).rejects.toThrow('Invalid respondent account response');
+    });
+
+    it('rejects invalid account and relationship IDs without calling the API', () => {
+      expect(() => service.getRespondentDetails(0, relationshipId)).toThrow('Invalid respondent account identifier');
+      expect(() => service.getRespondentDetails(accountId, 0)).toThrow('Invalid respondent account party identifier');
+      http.expectNone((request) => request.url.startsWith(root));
+    });
+
+    it.each([
+      { respondentAccountId: accountId + 1 },
+      { respondentAccountPartyId: relationshipId + 1 },
+      { partyId: 0 },
+      { employment: [] },
+      { thirdParty: { name: '' } },
+      { age: -1 },
+      { dateOfBirth: '2026-02-30' },
+      { aliases: Array.from({ length: 6 }, (_, i) => ({ aliasId: i + 1, sequence: i + 1, surname: 'Example' })) },
+      { aliases: [{ aliasId: 1, sequence: 6, surname: 'Example' }] },
+      { restricted: 'true' },
+    ])('rejects invalid party data', async (invalid) => {
+      const result = firstValueFrom(service.getRespondentDetails(accountId, relationshipId));
+      http.expectOne(partyUrl).flush({ ...RESPONDENT_ACCOUNT_PARTY_MOCK, ...invalid });
+      await expect(result).rejects.toThrow('Invalid respondent account response');
+    });
+
+    it('makes fresh GETs for the Header and Summary and preserves their ETag values', async () => {
+      const header = firstValueFrom(service.getRespondentAccountHeaderSummary(accountId));
+      const summary = firstValueFrom(service.getRespondentAccountAtAGlance(accountId));
+
+      const headerRequest = http.expectOne({ method: 'GET', url: headerUrl });
+      const summaryRequest = http.expectOne({ method: 'GET', url: summaryUrl });
+      for (const { request } of [headerRequest, summaryRequest]) {
+        expect(request.cache).toBe('no-store');
+        expect(request.transferCache).toBe(false);
+        expect(request.headers.has('If-None-Match')).toBe(false);
+      }
+      headerRequest.flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { eTaG: RESPONDENT_ACCOUNT_ETAG } });
+      summaryRequest.flush(RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK);
+
+      await expect(header).resolves.toEqual({ body: RESPONDENT_ACCOUNT_HEADER_MOCK, etag: RESPONDENT_ACCOUNT_ETAG });
+      await expect(summary).resolves.toEqual({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag: null });
+
+      const nextHeader = firstValueFrom(service.getRespondentAccountHeaderSummary(accountId));
+      http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+      await expect(nextHeader).resolves.toEqual({ body: RESPONDENT_ACCOUNT_HEADER_MOCK, etag: null });
+    });
+
+    it.each(['REMO Out', 'REMO Out (CMS)', null])('accepts a Completed Header with case type %s', async (caseType) => {
+      const body = {
+        ...RESPONDENT_ACCOUNT_HEADER_MOCK,
+        caseType,
+        accountStatus: { code: 'C', display: 'Completed' },
+      };
+      const result = firstValueFrom(service.getRespondentAccountHeaderSummary(accountId));
+      http.expectOne(headerUrl).flush(body);
+      await expect(result).resolves.toEqual({ body, etag: null });
+    });
+
+    it('accepts a summary with optional data omitted', async () => {
+      const body = {
+        ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
+        respondent: { name: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK.respondent.name },
+        applicant: null,
+        comment: null,
+      };
+      const result = firstValueFrom(service.getRespondentAccountAtAGlance(accountId));
+      http.expectOne(summaryUrl).flush(body);
+      await expect(result).resolves.toEqual({ body, etag: null });
+    });
+
+    it('accepts a Summary linked to an organisational Applicant', async () => {
+      const body = {
+        ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
+        applicant: { kind: 'organisation', accountId: 41748, organisationName: 'Example Organisation' },
+      };
+      const result = firstValueFrom(service.getRespondentAccountAtAGlance(accountId));
+      http.expectOne(summaryUrl).flush(body);
+      await expect(result).resolves.toEqual({ body, etag: null });
+    });
+
+    it.each([
+      null,
+      {},
+      { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountId: accountId + 1 },
+      { ...RESPONDENT_ACCOUNT_HEADER_MOCK, caseType: 'Unknown' },
+      { ...RESPONDENT_ACCOUNT_HEADER_MOCK, caseType: undefined },
+      { ...RESPONDENT_ACCOUNT_HEADER_MOCK, arrears: '125.50' },
+      { ...RESPONDENT_ACCOUNT_HEADER_MOCK, arrearsUpdatedDate: '2026-02-30' },
+      { ...RESPONDENT_ACCOUNT_HEADER_MOCK, accountStatus: { code: 'C', display: 'Live' } },
+    ])('rejects an invalid successful Header response without issuing a retry', async (body) => {
+      const result = firstValueFrom(service.getRespondentAccountHeaderSummary(accountId));
+      const rejection = expect(result).rejects.toThrow('Invalid respondent account response');
+      http.expectOne(headerUrl).flush(body, { status: 200, statusText: 'OK' });
+      await rejection;
+      http.expectNone(headerUrl);
+    });
+
+    it.each([
+      { reason: 'a missing Respondent', fields: { respondent: null } },
+      {
+        reason: 'a negative age',
+        fields: { respondent: { ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK.respondent, age: -1 } },
+      },
+      {
+        reason: 'an invalid Applicant ID',
+        fields: { applicant: { ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK.applicant, accountId: 0 } },
+      },
+      {
+        reason: 'an unknown Applicant kind',
+        fields: { applicant: { kind: 'unknown', accountId: 41748, organisationName: 'Example Organisation' } },
+      },
+      {
+        reason: 'an empty Applicant organisation name',
+        fields: { applicant: { kind: 'organisation', accountId: 41748, organisationName: ' ' } },
+      },
+    ])('rejects a successful Summary response with $reason without issuing a retry', async ({ fields }) => {
+      const result = firstValueFrom(service.getRespondentAccountAtAGlance(accountId));
+      const rejection = expect(result).rejects.toThrow('Invalid respondent account response');
+      http.expectOne(summaryUrl).flush({ ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, ...fields });
+      await rejection;
+      http.expectNone(summaryUrl);
+    });
+
+    it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1])('rejects invalid account ID %s before HTTP', (id) => {
+      expect(() => service.getRespondentAccountHeaderSummary(id)).toThrow('Invalid respondent account identifier');
+      expect(() => service.getRespondentAccountAtAGlance(id)).toThrow('Invalid respondent account identifier');
+      http.expectNone((request) => request.url.includes('/respondent-accounts/'));
+    });
+
+    it.each([408, 502, 503, 504])('retries transient status %i once using the shared policy', async (status) => {
+      const problem = { retriable: true, title: 'Summary unavailable', detail: 'Try the summary again.' };
+      const result = firstValueFrom(service.getRespondentAccountAtAGlance(accountId));
+      const rejection = expect(result).rejects.toMatchObject({ status, error: problem });
+      http.expectOne(summaryUrl).flush(problem, { status, statusText: 'Unavailable' });
+      http.expectOne(summaryUrl).flush(problem, { status, statusText: 'Unavailable' });
+      await rejection;
+
+      http.expectNone(summaryUrl);
+      expect(TestBed.inject(GlobalStore).bannerError()).toMatchObject({
+        error: true,
+        title: problem.title,
+        message: problem.detail,
+      });
+    });
+
+    it('lets the shared interceptor navigate after a non-retryable permission denial', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const problem = { retriable: false, title: 'Permission denied' };
+      const result = firstValueFrom(service.getRespondentAccountHeaderSummary(accountId));
+      const rejection = expect(result).rejects.toMatchObject({ status: 403, error: problem });
+      http.expectOne(headerUrl).flush(problem, { status: 403, statusText: 'Forbidden' });
+      await rejection;
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/error/permission-denied']);
+      http.expectNone(headerUrl);
+    });
   });
 });

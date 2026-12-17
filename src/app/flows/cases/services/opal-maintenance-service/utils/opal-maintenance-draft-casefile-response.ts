@@ -4,21 +4,10 @@ import type { IOpalMaintenanceDraftCasefileCountResponse } from '../interfaces/o
 import type { IOpalMaintenanceDraftCasefileListResponse } from '../interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import type { IOpalMaintenanceDraftCasefileSnapshot } from '../interfaces/opal-maintenance-draft-casefile-snapshot.interface';
 import type { IOpalMaintenanceDraftCasefileSummary } from '../interfaces/opal-maintenance-draft-casefile-summary.interface';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { isRecord, isPositiveId, isOptionalString } from './opal-maintenance-response-guards';
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-}
-
-function positiveInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
-}
-
-function isOptionalString(value: unknown): boolean {
-  return value === undefined || value === null || typeof value === 'string';
 }
 
 function isOptionalAccount(value: unknown, nameKey?: string): boolean {
@@ -35,7 +24,7 @@ function isMinorCreditors(value: unknown): boolean {
     (account: unknown) =>
       isRecord(account) &&
       isOptionalAccount(account) &&
-      (account['creditor_sequence'] === undefined || positiveInteger(account['creditor_sequence'])),
+      (account['creditor_sequence'] === undefined || isPositiveId(account['creditor_sequence'])),
   );
 }
 
@@ -54,8 +43,8 @@ function isIsoTimestamp(value: unknown): value is string {
 
 function hasSummaryIdentity(value: Record<string, unknown>): boolean {
   return (
-    positiveInteger(value['draft_casefile_id']) &&
-    positiveInteger(value['business_unit_id']) &&
+    isPositiveId(value['draft_casefile_id']) &&
+    isPositiveId(value['business_unit_id']) &&
     typeof value['submitted_by'] === 'string' &&
     value['submitted_by'].trim().length > 0
   );

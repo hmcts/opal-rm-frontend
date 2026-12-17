@@ -18,6 +18,7 @@ import { AllRejectedActions } from '../createDraftCasefile/all-rejected.actions'
 import { CheckerReviewFixtureActions } from './checker-review-fixture.actions';
 import { InputterMonitoringFixtureActions } from './inputter-monitoring-fixture.actions';
 import { InputterCasefileMonitoringActions } from './inputter-casefile-monitoring.actions';
+import type { RespondentAccountDisplay } from './inputter-monitoring-publication';
 import { DraftCasefileRecoveryActions } from './draft-casefile-recovery.actions';
 import {
   assertUnchangedDraft,
@@ -526,8 +527,10 @@ export class CheckerReviewActions {
     this.scan();
   }
 
-  /** Requires actual complete publication and every generated number on its exact inputter row. */
-  public assertPublication(): void {
+  /** Requires actual complete publication and every generated number on its exact inputter row.
+   * @param respondentDisplay Expected presentation of the Respondent account number.
+   */
+  public assertPublication(respondentDisplay: RespondentAccountDisplay): void {
     const owned = this.requireOwned();
     cy.then(() => {
       this.checkerObservation = false;
@@ -538,7 +541,7 @@ export class CheckerReviewActions {
       this.inputter.observe(owned.inputterId);
       this.inputter.open('approved');
       this.inputter.expectRows([owned], [], this.scanning);
-      this.inputter.expectAccounts(owned, false, this.scanning);
+      this.inputter.expectAccounts(owned, respondentDisplay, this.scanning);
       this.scan();
     });
   }
@@ -694,11 +697,24 @@ export class CheckerReviewActions {
     });
   }
 
+  /** Runs an independent publication journey with strict scans and native keyboard controls.
+   * @param respondentDisplay Expected presentation of the published Respondent account number.
+   */
+  public accessiblePublication(respondentDisplay: RespondentAccountDisplay): void {
+    this.scanning = true;
+    this.prepare('SUBMITTED', 'publication');
+    cy.then(() => {
+      this.decide('approve');
+      this.assertDecision('approve');
+      this.assertPublication(respondentDisplay);
+    });
+  }
+
   /** Runs broad independent accessibility journeys with strict scans and native keyboard controls.
-   * @param kind Publication, rejection, validation, self, denied or stale.
+   * @param kind Rejection, validation, self, denied or stale.
    */
   public accessible(kind: string): void {
-    if (!['publication', 'rejection', 'validation', 'self', 'denied', 'stale'].includes(kind))
+    if (!['rejection', 'validation', 'self', 'denied', 'stale'].includes(kind))
       throw new Error('Unsupported checker accessibility journey');
     this.scanning = true;
     if (kind === 'self' || kind === 'denied') {
@@ -719,10 +735,8 @@ export class CheckerReviewActions {
         this.compete('approve');
         this.assertConflict();
       } else {
-        const decision = kind === 'publication' ? 'approve' : 'reject';
-        this.decide(decision);
-        this.assertDecision(decision);
-        if (kind === 'publication') this.assertPublication();
+        this.decide('reject');
+        this.assertDecision('reject');
       }
     });
   }

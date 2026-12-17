@@ -2,19 +2,33 @@
 Feature: Independent checker decisions and decision protection
   Real owned cases use normal API setup and actual UI decisions. Lifecycle and publication cleanup require external preflight.
 
-  @AC1
+  @AC1 @R1CRmAccountDetails
   Scenario: Publish an independently checked case and show every generated account number to its inputter
     Given my live checker scenario owns a submitted case with two minor creditors
     When its independent checker approves the case through review
     Then the case leaves To review and confirms approval
-    And actual publication supplies every generated account number on its inputter dashboard
+    And actual publication supplies every generated account number with a Respondent account link
 
-  @AC1
+  @AC1 @R1CRmAccountDetails
   Scenario: Approve an independently resubmitted case while retaining its previous history
     Given my live checker scenario owns a "RESUBMITTED" case for "publication"
     When its independent checker approves the case through review
     Then the case leaves To review and confirms approval
-    And actual publication supplies every generated account number on its inputter dashboard
+    And actual publication supplies every generated account number with a Respondent account link
+
+  @AC1 @R1CRmAccountDetailsOff
+  Scenario: Publish an independently checked case with a plain-text Respondent account number
+    Given my live checker scenario owns a submitted case with two minor creditors
+    When its independent checker approves the case through review
+    Then the case leaves To review and confirms approval
+    And actual publication supplies every generated account number with a plain-text Respondent account number
+
+  @AC1 @R1CRmAccountDetailsOff
+  Scenario: Approve an independently resubmitted case with a plain-text Respondent account number
+    Given my live checker scenario owns a "RESUBMITTED" case for "publication"
+    When its independent checker approves the case through review
+    Then the case leaves To review and confirms approval
+    And actual publication supplies every generated account number with a plain-text Respondent account number
 
   @AC1
   Scenario Outline: Reject an independently <status> case with an exact recorded reason

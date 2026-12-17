@@ -1,4 +1,5 @@
 import { BUSINESS_UNIT_ID_RESOLVER } from '@hmcts/opal-frontend-common/guards/business-unit-route-permissions';
+import { APPLICANT_ACCOUNT_ROUTE } from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
 import { CasesDraftNavigationService } from '@app/flows/cases/cases-draft/services/cases-draft-navigation.service';
 import { canDeactivateGuard } from '@hmcts/opal-frontend-common/guards/can-deactivate';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
@@ -20,6 +21,48 @@ describe('page routes', () => {
       useFactory: expect.any(Function),
     });
   });
+  it('keeps primary navigation on Applicant Details and hides it for account actions', () => {
+    const route = routing.find((candidate) => candidate.path === 'cases/account');
+    expect(route?.data).toEqual({ sectionKey: 'cases' });
+    const respondent = route?.children?.find(({ path }) => path === 'respondent/:respondentAccountId');
+    const applicant = route?.children?.find(({ path }) => path === 'applicant/:applicantAccountId');
+    const minorCreditor = route?.children?.find(({ path }) => path === 'minor-creditor/:creditorAccountId');
+    const majorCreditor = route?.children?.find(({ path }) => path === 'major-creditor/:creditorAccountId');
+    expect(majorCreditor?.children?.map(({ path }) => path)).toEqual(['details']);
+    expect(minorCreditor?.children?.map(({ path }) => path)).toEqual(['details', 'creditor/change', 'note/add']);
+    expect(minorCreditor?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();
+    expect(minorCreditor?.children?.find(({ path }) => path === 'note/add')?.data).toMatchObject(
+      PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+    );
+    expect(applicant?.data?.['hidePrimaryNav']).toBeUndefined();
+    expect(applicant?.children?.map(({ path }) => path)).toEqual(['details', 'applicant/change', 'note/add']);
+    const change = applicant?.children?.find(({ path }) => path === 'applicant/change');
+    expect(change?.data).toEqual({
+      ...PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+      accountRoute: APPLICANT_ACCOUNT_ROUTE,
+      idParam: 'applicantAccountId',
+      returnTab: 'applicant',
+      returnLinkId: 'applicant-account-change-return',
+    });
+    expect(change?.children?.map(({ path }) => path)).toEqual(['', 'permission-denied']);
+    expect(change?.children?.every((child) => child.data?.['hidePrimaryNav'] === undefined)).toBe(true);
+    expect(applicant?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();
+    expect(applicant?.children?.find(({ path }) => path === 'note/add')?.data).toMatchObject(
+      PRIMARY_NAV_HIDDEN_ROUTE_DATA,
+    );
+    expect(respondent?.data).toEqual(PRIMARY_NAV_HIDDEN_ROUTE_DATA);
+    expect(respondent?.children?.map(({ path }) => path)).toEqual([
+      'details',
+      'respondent/change',
+      'respondent/change/permission-denied',
+      'authority/change',
+      'authority/change/permission-denied',
+      'note/add',
+      'case-type/change',
+      'comment/change',
+    ]);
+  });
+
   it('registers the Create Casefile shell', () => {
     const route = routing.find(
       (candidate) => candidate.path === CASES_CREATE_CASEFILE_ROUTING_PATHS.root && candidate.canDeactivate,

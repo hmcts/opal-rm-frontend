@@ -193,6 +193,17 @@ and [Order Details validation pilot](../cypress/component/createDraftCasefile/or
 
 Use Yarn 4 through Corepack and the versions declared by the repository.
 
+Jenkins runs `corepack yarn test:component` serially. It compiles the selected component specs
+together at startup, reusing their shared Angular modules. Cypress opens a fresh tab for
+each spec. Interactive component testing keeps on-demand compilation.
+
+For a local three-worker comparison, run `corepack yarn test:component:ci`. The parent
+checks worker exits, per-spec results, JUnit, Mochawesome, HTML and Zephyr reports, and
+per-spec scheduling weights. Before starting, it clears previous component reports and
+component Zephyr output. RM draft-casefile cleanup receipts, account evidence, functional
+reports and smoke reports survive the benchmark. Use the same browser, filters, retries
+and starting weights when comparing with the serial run.
+
 Component Webpack uses named module IDs to keep references stable as Cypress recompiles changing spec graphs.
 Caching remains enabled; preserve the configured isolation and retry policy when comparing runs.
 The component path resolver uses the repository root for inherited TypeScript aliases, including fresh-cache runs.
@@ -240,6 +251,8 @@ and staging functional hooks. `node scripts/test-report-artifacts.cjs prepare` r
 It also removes the generated compatibility aliases `cypress/reports/smokeXmlReport.html` and
 `cypress/reports/functionalXmlReport.html`. Account evidence, root creation/cleanup ledgers, unknown data,
 weights and compiler inputs are preserved. Earlier stage reports are archived before the next reset.
+A component preparation, gate or Cypress failure marks both the Jenkins stage and the build as failed.
+A completed preparation lets the finalizer publish available evidence. User aborts and timeouts propagate.
 Skipping component tests runs no gates and leaves output untouched. A failed preparation prevents its
 finalizer from snapshotting, archiving or publishing reports; a failed gate cannot publish an earlier attempt.
 The staging gates share the existing queue-readiness callback because Infrastructure registers only one
@@ -268,10 +281,10 @@ java -cp "$GROOVY_JAR" groovy.ui.GroovyMain scripts/cnp-gate-freshness.test.groo
 Supply a Groovy 4 jar on that classpath. The harness requires no Jenkins/browser installation and does not
 establish Jenkins CPS or shared-library execution.
 
-The shared runner remains unpatched. Generating complete HTML after failed component runs, parent-owned
-parallel Zephyr merging, authoritative failure-status checks and parallel worker HTML isolation are deferred
-to a shared-library release. This PR does not establish parallel report completeness or resolve those runner
-failures. Existing serial/direct/parallel Cypress configuration is unchanged.
+The opt-in `test:component:ci` benchmark validates the reports produced by its workers and
+preserves partial evidence on failure. The existing `test:component:parallel` command uses
+the shared runner’s reporting behaviour. Jenkins uses the serial command and the pipeline
+retention steps above.
 
 Generating JSON is separate from uploading it to Jira/Zephyr. The existing explicit-or-Friday nightly upload
 selection is unchanged; no additional uploads are enabled. See the

@@ -4,16 +4,30 @@ import type { ICasesDraftNavigation } from '../interfaces/cases-draft-navigation
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-function compareSequence(left: readonly string[], right: readonly string[]): number {
+function compareSequence(
+  left: ICasesDraftRow['minorCreditorAccounts'],
+  right: ICasesDraftRow['minorCreditorAccounts'],
+): number {
   for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const compared = collator.compare(left[index], right[index]);
+    const compared = collator.compare(left[index].accountNumber, right[index].accountNumber);
     if (compared) return compared;
   }
   return left.length - right.length;
 }
 
-function missing(value: string | readonly string[] | null): boolean {
-  return value === null || value.length === 0;
+function compareDates(left: string, right: string): number {
+  return Date.parse(left) - Date.parse(right);
+}
+
+function compareValues<T extends string | ICasesDraftRow['minorCreditorAccounts']>(
+  left: T | null,
+  right: T | null,
+  compare: (left: T, right: T) => number,
+  multiplier: number,
+): number {
+  if (!left?.length) return right?.length ? 1 : 0;
+  if (!right?.length) return -1;
+  return compare(left, right) * multiplier;
 }
 
 export function sortCasesDraftRows(
@@ -23,17 +37,13 @@ export function sortCasesDraftRows(
 ): ICasesDraftRow[] {
   if (direction === 'none') return [...rows];
   const multiplier = direction === 'ascending' ? 1 : -1;
+  const compareText =
+    column === 'created' || column === 'statusDate' || column === 'approved' ? compareDates : collator.compare;
   return [...rows].sort((left, right) => {
-    const a = left[column];
-    const b = right[column];
-    if (missing(a) !== missing(b)) return missing(a) ? 1 : -1;
-    if (missing(a) && missing(b)) return left.id - right.id;
-    let compared: number;
-    if (column === 'minorCreditorAccounts')
-      compared = compareSequence(left.minorCreditorAccounts, right.minorCreditorAccounts);
-    else if (column === 'created' || column === 'statusDate' || column === 'approved')
-      compared = Date.parse(String(a)) - Date.parse(String(b));
-    else compared = collator.compare(String(a), String(b));
-    return compared * multiplier || left.id - right.id;
+    const compared =
+      column === 'minorCreditorAccounts'
+        ? compareValues(left[column], right[column], compareSequence, multiplier)
+        : compareValues(left[column], right[column], compareText, multiplier);
+    return compared || left.id - right.id;
   });
 }

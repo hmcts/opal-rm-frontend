@@ -1,0 +1,19 @@
+@for (card of cards(); track card.section) {
+  <app-account-details-summary-card
+    [idPrefix]="'respondent-tab-' + card.section"
+    [title]="card.title"
+    [rows]="card.rows"
+    [headingLevel]="2"
+    [changeRoute]="changeAccess() === 'hidden' ? null : changeRoute()"
+    [changeFragment]="changeAccess() === 'allowed' ? card.section : undefined"
+  >
+    @if (card.section === firstSection && party().restricted) {
+      <div class="govuk-warning-text">
+        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+        <strong class="govuk-warning-text__text">
+          <span class="govuk-visually-hidden">Warning</span>Respondent’s personal information should not be shared.
+        </strong>
+      </div>
+    }
+  </app-account-details-summary-card>
+}

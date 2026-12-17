@@ -1,9 +1,9 @@
 import { installDraftCasefileCleanup } from './draftCasefiles';
-import { performAuthentication } from '../e2e/actions/login.actions';
+import { restoreAuthenticatedSession } from '../e2e/actions/login.actions';
 import './commands';
 import 'cypress-axe';
 
-installDraftCasefileCleanup((actor) => performAuthentication(actor));
+installDraftCasefileCleanup(restoreAuthenticatedSession);
 
 // Native leave-site dialogs block reloads and test isolation. Keep route confirm() dialogs enabled.
 Cypress.on('window:before:load', (window) => {

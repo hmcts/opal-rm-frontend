@@ -1,12 +1,10 @@
 import { DateTime } from 'luxon';
 import type { IOpalMaintenanceDraftCasefileDetail } from '../interfaces/opal-maintenance-draft-casefile-detail.interface';
+import { isRecord, isPositiveId, isNonBlankString } from './opal-maintenance-response-guards';
 
 const ERROR = 'Unusable draft casefile data';
 function assert(condition: boolean): asserts condition {
   if (!condition) throw new Error(ERROR);
-}
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 function record(value: unknown): Record<string, unknown> {
   assert(isRecord(value));
@@ -16,11 +14,10 @@ function text(value: unknown): asserts value is string {
   assert(typeof value === 'string');
 }
 function nonblank(value: unknown): void {
-  text(value);
-  assert(value.trim().length > 0);
+  assert(isNonBlankString(value));
 }
 function positive(value: unknown): void {
-  assert(typeof value === 'number' && Number.isSafeInteger(value) && value > 0);
+  assert(isPositiveId(value));
 }
 function boolean(value: unknown): void {
   assert(typeof value === 'boolean');

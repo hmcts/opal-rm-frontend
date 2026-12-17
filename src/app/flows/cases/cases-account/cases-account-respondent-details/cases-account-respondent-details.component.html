@@ -4,7 +4,7 @@
     [warning]="false"
     [confirmed]="savedConfirmation()"
     [refreshDisabled]="false"
-    [confirmationMessage]="savedMessage"
+    [confirmationMessage]="savedMessage()"
     (dismissConfirmation)="savedConfirmation.set(false)"
   />
   <ng-template #readError let-error let-read="read" let-label="label">

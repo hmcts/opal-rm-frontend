@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { captureAutocompleteSelection, isAutocompleteSelection } from '../../utils/autocomplete-selection';
+import {
+  afterNextRender,
+  DestroyRef,
+  ElementRef,
+  inject,
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AbstractFormBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-form-base';
 import { AlphagovAccessibleAutocompleteComponent } from '@hmcts/opal-frontend-common/components/alphagov/alphagov-accessible-autocomplete';
@@ -10,7 +22,10 @@ import { CapitalisationDirective } from '@hmcts/opal-frontend-common/directives/
 import { CASES_CENTRAL_AUTHORITY_FIELD_ERRORS } from './constants/cases-central-authority-field-errors.constant';
 import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES } from './constants/cases-central-authority-field-names.constant';
 import type { ICasesCentralAuthorityFieldErrors } from './interfaces/cases-central-authority-field-errors.interface';
-import type { ICasesCentralAuthorityFormData } from './interfaces/cases-central-authority-form-data.interface';
+import type {
+  AuthorityEditData,
+  ICasesCentralAuthorityFormData,
+} from './interfaces/cases-central-authority-form-data.interface';
 import type { ICasesCentralAuthorityForm } from './interfaces/cases-central-authority-form.interface';
 
 interface ICasesCentralAuthorityFormControls {
@@ -33,12 +48,20 @@ interface ICasesCentralAuthorityFormControls {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponent implements OnInit {
+  private editedInput?: HTMLInputElement;
+  private typedName = '';
+  private selection: 'initial' | 'typing' | 'cleared' | 'confirmed' = 'initial';
+
   @Output() protected override formSubmit = new EventEmitter<ICasesCentralAuthorityForm>();
   protected override fieldErrors: ICasesCentralAuthorityFieldErrors = CASES_CENTRAL_AUTHORITY_FIELD_ERRORS;
 
   // eslint-disable-next-line @angular-eslint/no-output-native
   @Output() public readonly cancel = new EventEmitter<void>();
 
+  @Input() public accountMode = false;
+  @Input() public pending = false;
+  @Input() public returnPath = '';
+  @Output() public readonly accountSubmit = new EventEmitter<{ formData: AuthorityEditData }>();
   @Input({ required: true }) public initialFormData!: ICasesCentralAuthorityFormData;
   @Input({ required: true }) public centralAuthorityAutocompleteItems!: (IAlphagovAccessibleAutocompleteItem & {
     active?: boolean;
@@ -50,17 +73,84 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
     create_casefile_central_authority_major_creditor_id: new FormControl<number | null>(null),
   });
 
+  public constructor() {
+    super();
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (!this.accountMode) return;
+      // Common UI recreates the input on a confirmed ID to null transition.
+      const observer = new MutationObserver(() => {
+        if (this.selection !== 'typing') return;
+        const input = host.querySelector<HTMLInputElement>(`#${this.fieldNames.majorCreditorId}-autocomplete`);
+        if (input && input !== this.editedInput && !input.value) {
+          this.editedInput = input;
+          input.value = this.typedName;
+          // Restore the chooser query on focus without opening suggestions while the field is blurred.
+          input.addEventListener('focus', () => input.dispatchEvent(new Event('input')), { capture: true, once: true });
+        }
+      });
+      observer.observe(host, { childList: true, subtree: true });
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+    captureAutocompleteSelection((event) => {
+      if (this.accountMode && isAutocompleteSelection(event, this.fieldNames.majorCreditorId)) {
+        this.selection = 'confirmed';
+      }
+    });
+  }
+
   protected override hasUnsavedChanges(): boolean {
     const authorityChanged =
       this.form.controls[CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId].value !==
       this.initialFormData[CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId];
 
-    return super.hasUnsavedChanges() || (!this.formSubmitted && authorityChanged);
+    return (
+      super.hasUnsavedChanges() ||
+      (!this.formSubmitted && authorityChanged) ||
+      this.selection === 'typing' ||
+      this.selection === 'cleared'
+    );
+  }
+
+  public handleAuthorityInput(event: Event): void {
+    if (!this.accountMode || !(event.target instanceof HTMLInputElement)) return;
+    // Common UI can emit null for a typo and for a deletion, and mark either pristine on blur.
+    this.editedInput = event.target;
+    this.typedName = event.target.value;
+    this.selection = this.typedName === '' ? 'cleared' : 'typing';
+    const control = this.form.controls[this.fieldNames.majorCreditorId];
+    control.markAsDirty();
+    control.setValue(null, { emitEvent: false });
+    this.unsavedChanges.emit(true);
+  }
+
+  public keepActionsInPlace(event: MouseEvent): void {
+    // Blurring the inline suggestions would move Save or Cancel between mouse down and click.
+    if (
+      (event.currentTarget as HTMLElement).ownerDocument.activeElement?.id ===
+      `${this.fieldNames.majorCreditorId}-autocomplete`
+    ) {
+      event.preventDefault();
+    }
+  }
+
+  public cancelAccount(event: Event): void {
+    event.preventDefault();
+    this.cancel.emit();
   }
 
   public override handleFormSubmit(event: SubmitEvent): void {
     event.preventDefault();
-    super.handleFormSubmit(event);
+    if (this.pending) return;
+    if (!this.accountMode || !this.form.valid) {
+      super.handleFormSubmit(event);
+      return;
+    }
+    this.handleErrorMessages();
+    this.accountSubmit.emit({
+      formData: { ...this.form.getRawValue(), authorityCleared: this.selection === 'cleared' },
+    });
   }
 
   public override ngOnInit(): void {
@@ -70,6 +160,15 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
         ? null
         : { invalidSelection: true },
     );
+    if (this.accountMode) {
+      this.form.controls[this.fieldNames.majorCreditorId].addValidators((control) => {
+        const lostSelection =
+          control.value === null &&
+          (this.selection === 'confirmed' ||
+            (this.selection === 'initial' && this.initialFormData[this.fieldNames.majorCreditorId] !== null));
+        return this.selection === 'typing' || lostSelection ? { invalidSelection: true } : null;
+      });
+    }
     this.setInitialErrorMessages();
     this.rePopulateForm(this.initialFormData);
     super.ngOnInit();

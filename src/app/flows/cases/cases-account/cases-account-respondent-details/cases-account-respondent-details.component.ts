@@ -1,3 +1,4 @@
+import { AuthorityChangeStore } from './stores/authority-change.store';
 import { RespondentAccountChangeStore } from './stores/respondent-account-change.store';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
@@ -50,6 +51,7 @@ import {
   RESPONDENT_ACTION_CANCEL_INFO,
   type RespondentAccountActionInfo,
   respondentAccountReturnFragment,
+  AUTHORITY_TAB,
   respondentAccountTab,
 } from './routing/cases-account-respondent-navigation';
 import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
@@ -96,11 +98,12 @@ export class CasesAccountRespondentDetailsComponent {
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
   );
 
+  private readonly authorityChangeState = inject(AuthorityChangeStore);
   private readonly changeState = inject(RespondentAccountChangeStore);
   private readonly route = inject(ActivatedRoute);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
-  protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.respondentUpdated;
+  protected readonly savedMessage = signal<string>(ACCOUNT_DETAILS_BANNER_MESSAGES.respondentUpdated);
   protected readonly savedConfirmation = signal(false);
 
   protected readonly state = inject(RespondentAccountDetailsStore);
@@ -211,7 +214,16 @@ export class CasesAccountRespondentDetailsComponent {
         if (!details) return;
         if (this.state.open(details)) {
           this.refreshing.set(false);
-          this.savedConfirmation.set(this.changeState.takeSaved(details.accountId));
+          const authoritySaved = this.authorityChangeState.takeSaved(details.accountId);
+          const respondentSaved = this.changeState.takeSaved(details.accountId);
+          this.savedMessage.set(
+            authoritySaved
+              ? ACCOUNT_DETAILS_BANNER_MESSAGES.authorityUpdated
+              : ACCOUNT_DETAILS_BANNER_MESSAGES.respondentUpdated,
+          );
+          this.savedConfirmation.set(
+            (fragment === AUTHORITY_TAB && authoritySaved) || (fragment === 'respondent' && respondentSaved),
+          );
         }
         this.state.selectTab(respondentAccountTab(fragment));
       });

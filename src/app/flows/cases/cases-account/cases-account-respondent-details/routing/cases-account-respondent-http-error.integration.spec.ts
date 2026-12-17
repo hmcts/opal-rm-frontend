@@ -783,8 +783,73 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
       expect(await finalAttempt).toBe(true);
       harness.detectChanges();
-      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Change Central authority details');
+      http.expectOne(reads + '/authority').flush(authorityMocks.populated, { headers: { ETag: '"v2"' } });
+      http.expectOne((req) => req.url.endsWith('/major-creditors')).flush({ count: 0, refData: [] });
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('#returnToCaseDetails')).toBeTruthy();
       http.verify();
     },
   );
+
+  async function openAuthorityEditor() {
+    const setup = await openDetails();
+    const { global, http, router, harness } = setup;
+    const user = structuredClone(global.userState());
+    const role = user.business_unit_users[0];
+    role.business_unit_id = RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId;
+    role.permissions.push({
+      permission_id: PERMISSIONS['account-maintenance'],
+      permission_name: 'Account Maintenance',
+    });
+    global.setUserState(user);
+    const navigation = router.navigateByUrl(details.replace('/details', '/authority/change'));
+    const header = await vi.waitFor(() => http.expectOne(headerUrl));
+    http.expectNone(reads + '/authority');
+    header.flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"11"' } });
+    expect(await navigation).toBe(true);
+    harness.detectChanges();
+    const list = http.expectOne((req) => req.url.endsWith('/major-creditors'));
+    const authority = http.expectOne(reads + '/authority');
+    return { ...setup, list, authority };
+  }
+
+  it('waits for the list, sends one reference-only write, then confirms only the fresh Authority return', async () => {
+    const { http, harness, router, list, authority } = await openAuthorityEditor();
+    authority.flush(authorityMocks.retainedReferences, { headers: { ETag: '"12"' } });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('form')).toBeNull();
+    list.flush({ count: 0, refData: [] });
+    harness.detectChanges();
+    const form = harness.routeNativeElement!.querySelector('form')!;
+    form.dispatchEvent(new SubmitEvent('submit'));
+    form.dispatchEvent(new SubmitEvent('submit'));
+    harness.detectChanges();
+    expect(form.hasAttribute('inert')).toBe(true);
+    const save = await vi.waitFor(() => http.expectOne({ method: 'PATCH', url: reads }));
+    expect(save.request.headers.get('If-Match')).toBe('"12"');
+    expect(JSON.parse(save.request.body)).toEqual({
+      authority: { central_authority_id: null, remo_reference: 'SYN-RETAINED-001', ca_reference: 'SYN-RETAINED-002' },
+    });
+    const returned = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    save.flush(null, { status: 204, statusText: 'No Content' });
+    const header = await vi.waitFor(() => http.expectOne(headerUrl));
+    header.flush(RESPONDENT_ACCOUNT_HEADER_MOCK);
+    await returned;
+    expect(router.url).toBe(details + '#authority');
+    http.expectOne(reads + '/authority').flush(authorityMocks.retainedReferences);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Central authority details updated.');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Respondent details updated.');
+    http.verify();
+  });
+
+  it('keeps a failed Authority read separate from a valid empty lookup and never offers a write without a version', async () => {
+    const { http, harness, list, authority } = await openAuthorityEditor();
+    list.flush({ count: 0, refData: [] });
+    authority.flush(authorityMocks.none);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('#authority-change-error')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('form')).toBeNull();
+    http.verify();
+  });
 });

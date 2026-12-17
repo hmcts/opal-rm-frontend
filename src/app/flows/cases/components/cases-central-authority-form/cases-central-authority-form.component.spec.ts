@@ -221,4 +221,97 @@ describe('CasesCentralAuthorityFormComponent', () => {
       [FIELD_NAMES.majorCreditorId]: null,
     });
   });
+
+  describe('account mode', () => {
+    function open(choice: number | null = 901) {
+      createComponent({ ...defaultFormData, [FIELD_NAMES.majorCreditorId]: choice });
+      component.accountMode = true;
+      fixture.detectChanges();
+      return vi.spyOn(component.accountSubmit, 'emit');
+    }
+
+    it('retains dirty state on submission, ignores a pending Save and emits Cancel', () => {
+      const submit = open();
+      const cancel = vi.spyOn(component.cancel, 'emit');
+      component.form.markAsDirty();
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(component['hasUnsavedChanges']()).toBe(true);
+      expect(submit).toHaveBeenCalledWith({ formData: { ...component.form.getRawValue(), authorityCleared: false } });
+      component.pending = true;
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submit).toHaveBeenCalledOnce();
+      const actions = fixture.nativeElement.querySelector('.govuk-button-group');
+      expect(actions.dispatchEvent(new MouseEvent('mousedown', { cancelable: true }))).toBe(true);
+      const chooser = document.createElement('input');
+      chooser.id = FIELD_NAMES.majorCreditorId + '-autocomplete';
+      actions.appendChild(chooser);
+      chooser.focus();
+      expect(actions.dispatchEvent(new MouseEvent('mousedown', { cancelable: true }))).toBe(false);
+      actions.querySelector('a').click();
+      expect(cancel).toHaveBeenCalledOnce();
+    });
+
+    it.each([null, 901])('distinguishes a typo from a clear starting at %s', (choice) => {
+      const submit = open(choice);
+      const control = component.form.controls[FIELD_NAMES.majorCreditorId];
+      const input = document.createElement('input');
+      component.handleAuthorityInput(new Event('input'));
+      input.addEventListener('input', (event) => component.handleAuthorityInput(event));
+      input.value = 'Unknown';
+      input.dispatchEvent(new Event('input'));
+      control.setValue(null);
+      control.markAsPristine();
+      expect(component['hasUnsavedChanges']()).toBe(true);
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submit).not.toHaveBeenCalled();
+      expect(control.hasError('invalidSelection')).toBe(true);
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      control.markAsPristine();
+      expect(component['hasUnsavedChanges']()).toBe(true);
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submit).toHaveBeenCalledWith({ formData: { ...defaultFormData, authorityCleared: true } });
+    });
+
+    it('restores unmatched text only into an empty replacement input', async () => {
+      open();
+      const host = fixture.nativeElement;
+      const field = document.createElement('input');
+      field.id = FIELD_NAMES.majorCreditorId + '-autocomplete';
+      field.value = 'Unrecognised';
+      field.addEventListener('input', (event) => component.handleAuthorityInput(event));
+      field.dispatchEvent(new Event('input'));
+      const replacement = document.createElement('input');
+      replacement.id = field.id;
+      host.prepend(replacement);
+      await fixture.whenStable();
+      expect(replacement.value).toBe('Unrecognised');
+      const restore = vi.fn();
+      replacement.addEventListener('input', restore);
+      replacement.focus();
+      replacement.blur();
+      replacement.focus();
+      expect(restore).toHaveBeenCalledOnce();
+      replacement.value = 'Correcting';
+      host.appendChild(document.createElement('span'));
+      await fixture.whenStable();
+      expect(replacement.value).toBe('Correcting');
+    });
+
+    it('requires an activated option and rejects a lost selection', () => {
+      open();
+      const choice = component.form.controls[FIELD_NAMES.majorCreditorId];
+      choice.setValue(null);
+      expect(choice.invalid).toBe(true);
+      const option = document.createElement('li');
+      option.setAttribute('role', 'option');
+      option.id = FIELD_NAMES.majorCreditorId + '-autocomplete__option--0';
+      fixture.nativeElement.appendChild(option);
+      option.click();
+      choice.setValue(901);
+      expect(choice.valid).toBe(true);
+      choice.setValue(null);
+      expect(choice.invalid).toBe(true);
+    });
+  });
 });

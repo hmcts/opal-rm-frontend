@@ -1,5 +1,5 @@
 import { CreateCasefileSelectors } from '../../../shared/selectors/create-casefile.selectors';
-import { Subject, filter, firstValueFrom, of, take } from 'rxjs';
+import { Subject, delay, filter, firstValueFrom, of, take } from 'rxjs';
 import { type IOpalMaintenanceDraftCasefileListResponse as List } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import { CASES_DRAFT_CHECKER_TABS as TABS } from 'src/app/flows/cases/cases-draft/constants/cases-draft-checker-tabs.constant';
 import { setupCheckerDashboard } from './setup/checker-dashboard.setup';
@@ -15,6 +15,7 @@ import { pressDashboardEnter } from '../../../support/utils/press-dashboard-ente
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { createCasesDraftSummary } from 'src/app/flows/cases/cases-draft/mocks/cases-draft-summary.mock';
 import { waitForCheckerReviewEntry } from '../../../e2e/functional/opal/actions/checkAndValidateCase/checker-review-decisions.actions';
+import { waitForCheckerTab } from '../../../e2e/functional/opal/actions/checkAndValidateCase/checker-dashboard-window.actions';
 
 const R = CreateCasefileSelectors.review;
 
@@ -42,6 +43,58 @@ function observeEntryLocation(router: Router) {
   });
 }
 
+function delayCheckerComponent(router: Router, path: string) {
+  const route = router.config
+    .find((entry) => entry.path === PATHS.root)!
+    .children!.flatMap((entry) => entry.children ?? [])
+    .find((entry) => entry.path === path)!;
+  let dataResolved = false;
+  const resolved = router.events.subscribe((event) => {
+    if (event instanceof ResolveEnd && event.urlAfterRedirects.startsWith(`/${PATHS.root}/${path.split('/')[0]}`))
+      dataResolved = true;
+  });
+  const load = route.loadComponent!;
+  route.loadComponent = () => {
+    expect(dataResolved, 'the real resolver completed before the view loads').to.equal(true);
+    const loaded = load();
+    if (!(loaded instanceof Promise)) throw new Error('Expected the production lazy checker import');
+    return loaded.then(
+      (component) => new Promise<typeof component>((resolve) => setTimeout(() => resolve(component), 6000)),
+    );
+  };
+  Cypress.once('test:after:run', () => {
+    resolved.unsubscribe();
+    route.loadComponent = load;
+  });
+}
+
+describe('Checker queue entry readiness', () => {
+  for (const slowStep of ['second count', 'tabs component']) {
+    it('AC1. should enter Review cases after a slow ' + slowStep, { tags: buildTags() }, () => {
+      setupCheckerDashboard({ shell: true, targetUrl: '/dashboard/cases', rows: checkerFixtures.empty });
+      if (slowStep === 'second count') {
+        cy.get<Cypress.Agent<sinon.SinonStub>>('@checkerCountRequest').then((request) => {
+          request.onSecondCall().returns(of({ count: 2 }).pipe(delay(6000)));
+        });
+      }
+      cy.get<Router>('@checkerRouter').then((router) => {
+        if (slowStep === 'tabs component') delayCheckerComponent(router, PATHS.children.tabs);
+        return observeEntryLocation(router);
+      });
+      cy.get(S.checkerEntry).focus().should('be.focused');
+      pressDashboardEnter();
+      cy.get('@checkerListRequest').should('have.been.calledOnce');
+      cy.get('@checkerCountRequest').should('have.been.calledTwice');
+      waitForCheckerTab('to-review');
+      cy.get(S.heading).should('have.text', 'Review cases').and('be.focused');
+      cy.get(S.rejectedCount).should('have.text', '3');
+      cy.get(S.failedCount).should('have.text', '2');
+      cy.get(S.empty).should('have.text', checkerEmptyMessages['to-review']);
+      cy.get('@checkerBannerError').should('not.have.been.called');
+    });
+  }
+});
+
 describe('Checker review entry readiness', () => {
   const id = 23;
 
@@ -51,27 +104,7 @@ describe('Checker review entry readiness', () => {
     () => {
       setupCheckerDashboard({ rows: [createCasesDraftSummary({ draft_casefile_id: id })] });
       cy.get<Router>('@checkerRouter').then((router) => {
-        let dataResolved = false;
-        const resolved = router.events.subscribe((event) => {
-          if (event instanceof ResolveEnd && event.url.includes('/review/')) dataResolved = true;
-        });
-        const review = router.config
-          .find((route) => route.path === PATHS.root)!
-          .children!.flatMap((route) => route.children ?? [])
-          .find((route) => route.path === `${PATHS.children.review}/:draftCasefileId`)!;
-        const load = review.loadComponent!;
-        review.loadComponent = () => {
-          expect(dataResolved, 'the real resolver completed before the view loads').to.equal(true);
-          const loaded = load();
-          if (!(loaded instanceof Promise)) throw new Error('Expected the production lazy review import');
-          return loaded.then(
-            (component) => new Promise<typeof component>((resolve) => setTimeout(() => resolve(component), 6000)),
-          );
-        };
-        Cypress.once('test:after:run', () => {
-          resolved.unsubscribe();
-          review.loadComponent = load;
-        });
+        delayCheckerComponent(router, `${PATHS.children.review}/:draftCasefileId`);
         return observeEntryLocation(router);
       });
       cy.get(`${S.row(id)} ${S.column('respondent')} a`)

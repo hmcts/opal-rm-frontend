@@ -5,3 +5,7 @@ export interface ICasesCentralAuthorityFormData {
   [FIELD_NAMES.centralAuthorityReference]: string | null;
   [FIELD_NAMES.majorCreditorId]: number | null;
 }
+
+export interface AuthorityEditData extends ICasesCentralAuthorityFormData {
+  authorityCleared: boolean;
+}

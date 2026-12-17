@@ -31,6 +31,7 @@ export const approvedPath = `/${CASES_DRAFT_ROUTING_PATHS.root}/${CASES_DRAFT_RO
 
 interface RespondentTabSetup {
   view?: boolean;
+  unit?: number;
   maintenance?: 'owning' | 'elsewhere';
 }
 
@@ -45,7 +46,7 @@ export function setupRespondentOverview(
   user.business_unit_users = [
     {
       ...user.business_unit_users[0],
-      business_unit_id: OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID,
+      business_unit_id: tabSetup.unit ?? OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID,
       business_unit_user_id: publishedRespondent.submitted_by,
       permissions: [
         {

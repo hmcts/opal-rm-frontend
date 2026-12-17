@@ -62,6 +62,24 @@ describe('Authority change mapping', () => {
     });
   });
 
+  it.each([
+    ['   ', '\t ', null, null],
+    ['  REMO 1 ', '  Ca-2  ', 'REMO 1', 'Ca-2'],
+    [null, '  ', null, null],
+  ])('trims references and clears blank values for %s and %s', (remo, reference, expectedRemo, expectedReference) => {
+    const request = mapper.toRequest(entry, {
+      ...entry.form,
+      [fields.remoReference]: remo,
+      [fields.centralAuthorityReference]: reference,
+      authorityCleared: false,
+    });
+    expect(request.authority).toEqual({
+      central_authority_id: '301',
+      remo_reference: expectedRemo,
+      ca_reference: expectedReference,
+    });
+  });
+
   it('retains one unavailable option without authorising it, an accidental clear or a forged selection', () => {
     const records = [
       { ...first, active: false },

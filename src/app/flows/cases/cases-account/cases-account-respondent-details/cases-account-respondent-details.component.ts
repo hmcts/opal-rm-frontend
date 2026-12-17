@@ -108,10 +108,11 @@ export class CasesAccountRespondentDetailsComponent {
 
   protected readonly state = inject(RespondentAccountDetailsStore);
   protected readonly tab = computed(() => respondentAccountTab(this.fragment()));
+  protected readonly authorityTabKey = AUTHORITY_TAB;
   protected readonly tabs = [
     { key: 'at-a-glance', label: 'At a glance' },
     { key: 'respondent', label: 'Respondent' },
-    { key: 'authority', label: 'Authority' },
+    { key: AUTHORITY_TAB, label: 'Authority' },
   ] as const;
   protected readonly fragmentFor = respondentAccountReturnFragment;
   protected readonly actionInfo = computed<RespondentAccountActionInfo>(() => ({ returnTab: this.tab() }));
@@ -170,8 +171,8 @@ export class CasesAccountRespondentDetailsComponent {
   }));
 
   protected readonly tabError = computed(() => {
-    if (this.tab() === 'authority')
-      return { $implicit: this.state.authority().error, read: 'authority', label: 'authority details' };
+    if (this.tab() === AUTHORITY_TAB)
+      return { $implicit: this.state.authority().error, read: AUTHORITY_TAB, label: 'authority details' };
     return this.tab() === 'respondent' ? this.partyError() : this.summaryError();
   });
 

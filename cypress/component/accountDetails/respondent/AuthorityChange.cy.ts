@@ -132,6 +132,49 @@ describe('PO-11767 Change Central authority details', () => {
     },
   );
 
+  it(
+    'AC2. Escape dismisses a highlighted authority without adding it to a reference-only save',
+    { tags: tags() },
+    () => {
+      interceptAccountRead('authority', { body: mocks.none, headers: { ETag: '"12"' } });
+      open();
+      cy.get(S.authorityRemo).type('REF-ONLY');
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.get(S.authorityChooser).should('be.focused');
+      cy.focused().type('{downarrow}');
+      cy.contains('[role=option]', 'Synthetic Central Authority').should('be.focused');
+      cy.focused().type('{esc}');
+      cy.get(S.authorityChooser).should('have.value', '').and('have.attr', 'aria-expanded', 'false');
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.get(S.saveAuthority).should('be.focused').type('{enter}');
+      cy.wait('@patchAuthority').its('request.body.authority').should('deep.equal', {
+        central_authority_id: null,
+        remo_reference: 'REF-ONLY',
+        ca_reference: null,
+      });
+    },
+  );
+
+  for (const match of ['highlighted option', 'exact label'] as const) {
+    it('AC2, AC7. Tab confirms the ' + match + ' before saving', { tags: tags() }, () => {
+      open();
+      const label = '0456 - Alternative Authority';
+      cy.get(S.authorityChooser)
+        .clear()
+        .type(match === 'exact label' ? label : 'Alternative');
+      if (match === 'highlighted option') {
+        cy.focused().type('{downarrow}');
+        cy.contains('[role=option]', 'Alternative Authority').should('be.focused');
+      }
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.get(S.authorityChooser).should('have.value', label);
+      cy.get(S.saveAuthority).should('be.focused').type('{enter}');
+      cy.wait('@patchAuthority').its('request.body.authority.central_authority_id').should('eq', '302');
+      cy.contains(saved).should('be.visible');
+    });
+  }
+
   for (const initial of ['populated', 'none'] as const) {
     it(
       'AC5, AC7. preserves unmatched text and dirty state from ' + initial + ' until deliberate correction',

@@ -273,6 +273,46 @@ describe('CasesCentralAuthorityFormComponent', () => {
       expect(submit).toHaveBeenCalledWith({ formData: { ...defaultFormData, authorityCleared: true } });
     });
 
+    it('dismisses a highlighted option with Escape without treating browsing as an edit', () => {
+      open(null);
+      const host = fixture.nativeElement;
+      const option = document.createElement('li');
+      option.setAttribute('role', 'option');
+      host.prepend(option);
+      const escape = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+      option.dispatchEvent(escape());
+      const field = document.createElement('input');
+      field.id = FIELD_NAMES.majorCreditorId + '-autocomplete';
+      const reset = vi.fn();
+      field.addEventListener('input', reset);
+      host.prepend(field);
+      field.dispatchEvent(escape());
+      expect(reset).not.toHaveBeenCalled();
+      option.dispatchEvent(escape());
+      expect(document.activeElement).toBe(field);
+      expect(reset).toHaveBeenCalledOnce();
+      expect(component['hasUnsavedChanges']()).toBe(false);
+    });
+
+    it('accepts a resolved ID on blur but blocks submission if the chooser loses the selection', () => {
+      const submit = open(null);
+      const field = document.createElement('input');
+      field.addEventListener('input', (event) => component.handleAuthorityInput(event));
+      field.value = 'Central authority';
+      field.dispatchEvent(new Event('input'));
+      const control = component.form.controls[FIELD_NAMES.majorCreditorId];
+      expect(control.hasError('invalidSelection')).toBe(true);
+      control.setValue(901);
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submit).toHaveBeenCalledWith({
+        formData: { ...defaultFormData, [FIELD_NAMES.majorCreditorId]: 901, authorityCleared: false },
+      });
+      control.setValue(null);
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(control.hasError('invalidSelection')).toBe(true);
+      expect(submit).toHaveBeenCalledOnce();
+    });
+
     it('restores unmatched text only into an empty replacement input', async () => {
       open();
       const host = fixture.nativeElement;

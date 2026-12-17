@@ -14,7 +14,7 @@ export const RESPONDENT_CHANGE_SECTIONS = {
   restrictions: 'restrictions',
 } as const;
 
-export type RespondentAccountTab = 'at-a-glance' | 'respondent' | 'authority';
+export type RespondentAccountTab = 'at-a-glance' | 'respondent' | typeof AUTHORITY_TAB;
 
 export interface RespondentAccountActionInfo {
   returnTab: RespondentAccountTab;

@@ -1,5 +1,4 @@
 import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
-import { ASCII_ALPHANUMERIC_PATTERN } from '@hmcts/opal-frontend-common/constants';
 
 const UK_SORT_CODE_PATTERN = /^(?:\d{6}|\d{2}-\d{2}-\d{2})$/;
 const NUMERIC_PATTERN = /^\d+$/;
@@ -186,12 +185,12 @@ export const casesApplicantInternationalIdentifierRequiredValidator =
       ? { internationalIdentifierRequired: true }
       : null;
 
-/** Create Case File can store alphanumeric numbers. Only the original value may contain letters. */
+/** Create Case File accepts free text. Only new or changed account numbers must be numeric. */
 export const casesApplicantNonUkAccountNumberValidator =
   (original: string | null): ValidatorFn =>
   (control) => {
     const value = stringValue(control);
-    if (!value || NUMERIC_PATTERN.test(value)) return null;
+    if (!value || value === original) return null;
 
-    return value === original && ASCII_ALPHANUMERIC_PATTERN.test(value) ? null : { nonUkAccountNumberPattern: true };
+    return NUMERIC_PATTERN.test(value) ? null : { nonUkAccountNumberPattern: true };
   };

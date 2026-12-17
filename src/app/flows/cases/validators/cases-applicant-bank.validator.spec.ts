@@ -42,23 +42,29 @@ describe('CasesCreateCasefileApplicantBankValidator', () => {
   });
 
   describe('casesApplicantNonUkAccountNumberValidator', () => {
-    it('accepts a saved alphanumeric number again after an edit is reverted', () => {
-      const control = new FormControl('NONUK123', casesApplicantNonUkAccountNumberValidator('NONUK123'));
-      expect(control.valid).toBe(true);
+    it.each(['NONUK123', 'ACC-123', 'A 1/2'])(
+      'accepts the exact saved number %s on load and after reverting an edit',
+      (original) => {
+        const control = new FormControl(original, casesApplicantNonUkAccountNumberValidator(original));
+        expect(control.valid).toBe(true);
 
-      control.markAsDirty();
-      control.setValue('NONUK124');
-      expect(control.errors).toEqual({ nonUkAccountNumberPattern: true });
+        control.markAsDirty();
+        control.setValue(original + '4');
+        expect(control.errors).toEqual({ nonUkAccountNumberPattern: true });
 
-      control.setValue('NONUK123');
-      expect(control.valid).toBe(true);
-    });
+        control.setValue(original);
+        expect(control.valid).toBe(true);
+      },
+    );
 
     it.each([
       [null, 'NONUK123'],
       ['NONUK123', 'nonuk123'],
-      ['ABC-123', 'ABC-123'],
-    ])('rejects a non-numeric value outside the unchanged alphanumeric exception (%s to %s)', (original, value) => {
+      [null, 'ACC-123'],
+      ['ACC-123', 'ACC-124'],
+      ['ACC-123', 'ACC123'],
+      ['ACC-123', 'ACC-123 '],
+    ])('rejects a new or changed non-numeric account number (%s to %s)', (original, value) => {
       expect(casesApplicantNonUkAccountNumberValidator(original)(new FormControl(value))).toEqual({
         nonUkAccountNumberPattern: true,
       });

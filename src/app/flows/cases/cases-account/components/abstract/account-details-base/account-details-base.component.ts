@@ -6,10 +6,19 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { map } from 'rxjs';
 import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
+import {
+  APPLICANT_ACCOUNT_ID_PARAM,
+  APPLICANT_ACCOUNT_TAB,
+} from '../../../routing/cases-account-details-root.constant';
 import type { ResolvedAccountDetails } from '../../../services/account-details-read.service';
 import type { AccountDetailsStore } from '../../../stores/with-account-details-reads';
 import { getAccountMaintenanceAccess } from '../../../utils/account-details-access';
 import { AccountDetailsFocus } from '../../../utils/account-details-focus';
+
+const ACCOUNT_ID_PARAMS = {
+  [APPLICANT_ACCOUNT_TAB]: APPLICANT_ACCOUNT_ID_PARAM,
+  creditor: 'creditorAccountId',
+} as const;
 
 export abstract class AccountDetailsBaseComponent<Header extends { businessUnitId: number }, Summary> {
   private readonly focus: AccountDetailsFocus;
@@ -45,7 +54,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
   protected constructor(
     protected readonly state: AccountDetailsStore<Header, Summary>,
     accountType: string,
-    private readonly tab: 'applicant' | 'creditor',
+    private readonly tab: keyof typeof ACCOUNT_ID_PARAMS,
     routeId: (value: string | null) => number | null,
     receipt?: { takeSaved(accountId: number): boolean },
   ) {
@@ -57,7 +66,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
     if (this.note) {
       this.focus.restoreHeading();
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-        const accountId = routeId(params.get(tab + 'AccountId'));
+        const accountId = routeId(params.get(ACCOUNT_ID_PARAMS[tab]));
         if (accountId !== null) this.state.openNote(accountId);
       });
     } else {

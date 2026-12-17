@@ -4,7 +4,7 @@ import { CasesApplicantOrganisationFormComponent } from '../../../../components/
 import { AccountEditorBaseComponent } from '../../../components/abstract/account-editor-base/account-editor-base.component';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../../../constants/account-details-banner-messages.constant';
 import { AccountEditorShellComponent } from '../../../components/account-editor-shell/account-editor-shell.component';
-import { APPLICANT_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';
+import { APPLICANT_ACCOUNT_ROUTE, APPLICANT_ACCOUNT_TAB } from '../../../routing/cases-account-details-root.constant';
 import { ApplicantAccountChangeStore } from '../../stores/applicant-account-change.store';
 import type { ApplicantAccountChangeEntry } from '../../types/applicant-account-change-entry.type';
 import type { ApplicantAccountChangeForm } from '../../types/applicant-account-change-form.type';
@@ -31,8 +31,8 @@ export class CasesAccountApplicantChangeComponent extends AccountEditorBaseCompo
     super(state, {
       dataKey: 'applicantChange',
       accountRoute: APPLICANT_ACCOUNT_ROUTE,
-      returnTab: 'applicant',
-      navigationInfo: { returnTab: 'applicant' },
+      returnTab: APPLICANT_ACCOUNT_TAB,
+      navigationInfo: { returnTab: APPLICANT_ACCOUNT_TAB },
       alertId: 'applicant-change-error',
       sectionTarget: (fragment) => {
         const kind = state.entry()!.kind;

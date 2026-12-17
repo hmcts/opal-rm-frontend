@@ -3,7 +3,6 @@ import { ApplicantAccountChangeMapperService } from '../services/applicant-accou
 import { applicantAccountChangeResolver } from './applicant-account-change.resolver';
 import { applicantAccountChangeCanDeactivateGuard } from './applicant-account-change-can-deactivate.guard';
 import { accountChangeRouteId } from '../../routing/account-change-context';
-import { APPLICANT_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
 import { isPlatformServer } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { type CanActivateFn, Router, type Routes } from '@angular/router';
@@ -16,7 +15,12 @@ import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { canViewAccountDetails } from '../../utils/account-details-access';
-import { ACCOUNT_DETAILS_FLAG } from '../../routing/cases-account-details-root.constant';
+import {
+  ACCOUNT_DETAILS_FLAG,
+  APPLICANT_ACCOUNT_ID_PARAM,
+  APPLICANT_ACCOUNT_ROUTE,
+  APPLICANT_ACCOUNT_TAB,
+} from '../../routing/cases-account-details-root.constant';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { applicantAccountDetailsResolver } from './applicant-account-details.resolver';
 import { applicantRouteId } from './applicant-route-context';
@@ -33,7 +37,7 @@ const applicantAccountGuard: CanActivateFn = async (route, state) => {
   if (server && enabled === undefined) return false;
   if (enabled !== true) return router.createUrlTree([PAGES_ROUTING_PATHS.children.accessDenied]);
 
-  if (!applicantRouteId(route.paramMap.get('applicantAccountId'))) {
+  if (!applicantRouteId(route.paramMap.get(APPLICANT_ACCOUNT_ID_PARAM))) {
     return router.createUrlTree([PAGES_ROUTING_PATHS.children.internalServerError]);
   }
 
@@ -57,15 +61,15 @@ const applicantAccountPages: Routes = [
     loadComponent: loadApplicant,
     data: { title: 'Applicant account details' },
     providers: [AccountDetailsReadService],
-    resolve: { title: TitleResolver, applicant: applicantAccountDetailsResolver },
+    resolve: { title: TitleResolver, [APPLICANT_ACCOUNT_TAB]: applicantAccountDetailsResolver },
   },
   {
     path: 'applicant/change',
     data: {
       ...PRIMARY_NAV_HIDDEN_ROUTE_DATA,
       accountRoute: APPLICANT_ACCOUNT_ROUTE,
-      idParam: 'applicantAccountId',
-      returnTab: 'applicant',
+      idParam: APPLICANT_ACCOUNT_ID_PARAM,
+      returnTab: APPLICANT_ACCOUNT_TAB,
       returnLinkId: 'applicant-account-change-return',
     },
     children: [
@@ -78,7 +82,8 @@ const applicantAccountPages: Routes = [
           ),
         canDeactivate: [applicantAccountChangeCanDeactivateGuard],
         runGuardsAndResolvers: (from, to) =>
-          accountChangeRouteId(from, 'applicantAccountId') !== accountChangeRouteId(to, 'applicantAccountId'),
+          accountChangeRouteId(from, APPLICANT_ACCOUNT_ID_PARAM) !==
+          accountChangeRouteId(to, APPLICANT_ACCOUNT_ID_PARAM),
         providers: [AccountDetailsReadService],
         data: { title: 'Change Applicant details', heading: 'Change Applicant details', linkText: 'Cancel' },
         resolve: { title: TitleResolver, applicantChange: applicantAccountChangeResolver },
@@ -101,7 +106,7 @@ const applicantAccountPages: Routes = [
 
 export const casesAccountApplicantRoutes: Routes = [
   {
-    path: 'applicant/:applicantAccountId',
+    path: `applicant/:${APPLICANT_ACCOUNT_ID_PARAM}`,
     providers: [ApplicantAccountChangeStore, ApplicantAccountChangeMapperService, AccountDetailsReadService],
     canActivate: [authGuard, accountGuard],
     canActivateChild: [applicantAccountGuard],

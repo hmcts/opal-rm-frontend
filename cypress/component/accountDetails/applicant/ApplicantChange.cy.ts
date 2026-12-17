@@ -117,32 +117,34 @@ describe('PO-11765 Change Applicant details', () => {
     },
   );
   for (const body of [details, organisation]) {
-    it(
-      `AC2, AC8. preserves the existing non-UK account number on a contact-only save for an ${body.kind}`,
-      { tags: tags() },
-      () => {
-        const bank = {
-          type: 'Non-UK bank account',
-          nameOnAccount: 'Synthetic',
-          paymentReference: 'Example',
-          accountNumber: 'NONUK123',
-        } as const;
-        const mainEmail = 'contact@example.test';
-        setupApplicantChange({ body: { ...body, bank } });
-        cy.get(S.field('non_uk_bank_account_number', body.kind)).should('have.value', bank.accountNumber);
-        cy.get(S.field('main_email_address', body.kind)).clear().type(mainEmail);
-        cy.intercept('PATCH', api, { statusCode: 204 }).as('save');
-        cy.get(S.save).click();
-        cy.wait('@save')
-          .its('request.body.applicantDetails')
-          .should((patch) => {
-            expect(patch.mainEmail).to.equal(mainEmail);
-            expect(patch.bank).to.include(bank);
-          });
-        cy.get(S.saved).should('contain.text', 'Applicant details updated.');
-        cy.contains(bank.accountNumber).should('be.visible');
-      },
-    );
+    for (const accountNumber of ['NONUK123', 'ACC-123']) {
+      it(
+        `AC2, AC8. should preserve non-UK account number ${accountNumber} on an email-only save for an ${body.kind}`,
+        { tags: tags() },
+        () => {
+          const bank = {
+            type: 'Non-UK bank account',
+            nameOnAccount: 'Synthetic',
+            paymentReference: 'Example',
+            accountNumber,
+          } as const;
+          const mainEmail = 'contact@example.test';
+          setupApplicantChange({ body: { ...body, bank } });
+          cy.get(S.field('non_uk_bank_account_number', body.kind)).should('have.value', bank.accountNumber);
+          cy.get(S.field('main_email_address', body.kind)).clear().type(mainEmail);
+          cy.intercept('PATCH', api, { statusCode: 204 }).as('save');
+          cy.get(S.save).click();
+          cy.wait('@save')
+            .its('request.body.applicantDetails')
+            .should((patch) => {
+              expect(patch.mainEmail).to.equal(mainEmail);
+              expect(patch.bank).to.include(bank);
+            });
+          cy.get(S.saved).should('contain.text', 'Applicant details updated.');
+          cy.contains(bank.accountNumber).should('be.visible');
+        },
+      );
+    }
 
     it(
       `AC4. should prevent later edits during a pending ${body.kind} Save and unlock on failure`,

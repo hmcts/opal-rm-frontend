@@ -53,8 +53,8 @@ actual authentication boundaries. Cypress initially failed to launch because the
 environment set ELECTRON_RUN_AS_NODE=1; the successful run removed that variable.
 
 The sequencing guard, redirect helper and interceptor have 100% statement, function
-and branch coverage. Socket transport statement coverage is 35/36, function coverage
-11/12 and branch coverage 10/12. Its 30-second timeout callback and defensive
+and branch coverage. Socket transport statement coverage is 36/37, function coverage
+12/13 and branch coverage 10/12. Its 30-second timeout callback and defensive
 response metadata fallbacks are not all exercised. No coverage exclusions were added.
 
 ## Cancellation review follow-up (16 December 2026)
@@ -88,6 +88,27 @@ Angular lint, formatting and the production SSR build passed on the merged code.
 All six existing built-server Dynatrace/prerender tests also passed. The existing
 component suite passed all 56 specs / 1,460 tests in Edge using
 `env -u ELECTRON_RUN_AS_NODE corepack yarn test:component`.
+
+## Sonar findings remediation (17 December 2026)
+
+PR #634 reported three findings: S2004 in the sequencing guard and socket transport,
+and S2699 in the nested-navigation test. Deferred guard invocation and response-header
+conversion were extracted into small local helpers. The navigation test now explicitly
+asserts the successful destination after initial, cached and cache-expired navigation;
+its HTTP request-count and prohibited-request assertions remain intact.
+
+A local TypeScript AST check measured maximum function nesting of four in the guard
+and five in the socket transport, within the reported limit of five. This check is not
+a substitute for the external Sonar analyser: rerun the PR analysis after pushing the
+fixes to confirm the three findings close. No findings were suppressed or accepted,
+and no coverage exclusions were added. The full unit suite passed all 4,545 tests with
+coverage; the sequencing guard retains 100% statement, function and branch coverage.
+TypeScript, Angular/Cypress lint, formatting, the SSR build and all six existing
+built-server Dynatrace/prerender tests also passed. The first component attempt exited
+with status 0 after only 40 of 56 completed spec reports. That partial run was not
+counted as a full pass; its report was preserved before rerunning the suite unchanged.
+The full rerun completed all 56 specs / 1,460 tests in Edge with no failures; the
+component report contains all 56 spec reports. No Cypress tests were changed.
 
 ## Remaining verification
 

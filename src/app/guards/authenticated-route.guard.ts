@@ -1,7 +1,20 @@
 import { inject, Injector, runInInjectionContext } from '@angular/core';
-import { CanActivateFn, GuardResult } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, GuardResult, RouterStateSnapshot } from '@angular/router';
 import { authenticatedAccountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { concatMap, defer, from, isObservable, Observable, of, take } from 'rxjs';
+
+/** Defers a guard in its route injector and observes its first result until the router unsubscribes. */
+function observeGuard(
+  guard: CanActivateFn,
+  injector: Injector,
+  route: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot,
+): Observable<GuardResult> {
+  return defer(() => {
+    const result = runInInjectionContext(injector, () => guard(route, state));
+    return isObservable(result) ? result : from(Promise.resolve(result));
+  }).pipe(take(1));
+}
 
 /**
  * Completes authentication and account loading before invoking RM permission guards.
@@ -18,10 +31,7 @@ export function authenticatedRouteGuard(...guards: CanActivateFn[]): CanActivate
         sequence.pipe(
           concatMap((previous) => {
             if (previous !== true) return of(previous);
-            return defer(() => {
-              const result = runInInjectionContext(injector, () => guard(route, state));
-              return isObservable(result) ? result : from(Promise.resolve(result));
-            }).pipe(take(1));
+            return observeGuard(guard, injector, route, state);
           }),
         ),
       of(true),

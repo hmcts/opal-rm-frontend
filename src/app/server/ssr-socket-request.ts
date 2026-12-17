@@ -1,6 +1,11 @@
 import { HttpErrorResponse, HttpHeaders, HttpResponse, type HttpHandlerFn } from '@angular/common/http';
-import { request } from 'node:http';
+import { type IncomingHttpHeaders, request } from 'node:http';
 import { Observable } from 'rxjs';
+
+/** Converts Node response headers to Angular headers, retaining repeated header values. */
+function toResponseHeaders(headers: IncomingHttpHeaders): HttpHeaders {
+  return new HttpHeaders(Object.fromEntries(Object.entries(headers).map(([key, value]) => [key, value ?? ''])));
+}
 
 /** Sends an approved SSR session request through the server's Unix socket without following redirects. */
 export function createSsrSocketRequest(socketPath: string): HttpHandlerFn {
@@ -19,9 +24,7 @@ export function createSsrSocketRequest(socketPath: string): HttpHandlerFn {
         });
         response.on('error', (error) => subscriber.error(new HttpErrorResponse({ error, status: 0 })));
         response.on('end', () => {
-          const responseHeaders = new HttpHeaders(
-            Object.fromEntries(Object.entries(response.headers).map(([key, value]) => [key, value ?? ''])),
-          );
+          const responseHeaders = toResponseHeaders(response.headers);
           const status = response.statusCode ?? 0;
           const options = { status, headers: responseHeaders, url: outgoing.url };
           let body: unknown = text;

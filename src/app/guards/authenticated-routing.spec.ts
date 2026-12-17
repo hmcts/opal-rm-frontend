@@ -108,11 +108,13 @@ describe('RM nested authentication requests', () => {
     (await pending('/sso/authenticated')).flush(true);
     (await pending('/api/user-state')).flush(profile);
     await first;
+    expect(TestBed.inject(Router).url).toBe('/protected/nested/one');
     const second = harness.navigateByUrl('/protected/nested/two');
     const auth = await pending('/sso/authenticated');
     http.expectNone('/api/user-state');
     auth.flush(true);
     await second;
+    expect(TestBed.inject(Router).url).toBe('/protected/nested/two');
     http.expectNone('/api/user-state');
     const later = Date.now() + 61000;
     vi.spyOn(Date, 'now').mockReturnValue(later);
@@ -122,6 +124,7 @@ describe('RM nested authentication requests', () => {
     nextAuth.flush(true);
     (await pending('/api/user-state')).flush(profile);
     await third;
+    expect(TestBed.inject(Router).url).toBe('/protected/nested/one');
   });
   it('denies a signed-in user without the RM permission', async () => {
     const navigation = harness.navigateByUrl('/protected/nested/one');

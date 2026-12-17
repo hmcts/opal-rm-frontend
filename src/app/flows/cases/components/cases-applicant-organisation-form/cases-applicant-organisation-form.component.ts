@@ -168,7 +168,9 @@ export class CasesApplicantOrganisationFormComponent extends AbstractFormBaseCom
       bankTypeValidators: [Validators.required],
       nonUkAccountNumberValidators: [
         optionalMaxLengthValidator(20),
-        ...(this.accountContext() ? [casesApplicantNonUkAccountNumberValidator] : []),
+        ...(this.accountContext()
+          ? [casesApplicantNonUkAccountNumberValidator(this.initialFormData[FIELD_NAMES.nonUkBankAccountNumber])]
+          : []),
       ],
     });
 

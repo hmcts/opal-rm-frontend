@@ -71,8 +71,8 @@ export class AuthorityChangeMapperService {
     return {
       authority: {
         central_authority_id: id === null ? null : String(id),
-        remo_reference: form[fields.remoReference] || null,
-        ca_reference: form[fields.centralAuthorityReference] || null,
+        remo_reference: form[fields.remoReference]?.trim() || null,
+        ca_reference: form[fields.centralAuthorityReference]?.trim() || null,
       },
     };
   }

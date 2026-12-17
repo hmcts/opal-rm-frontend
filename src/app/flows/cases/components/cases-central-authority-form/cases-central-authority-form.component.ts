@@ -77,12 +77,14 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
     super();
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
+    const authorityInput = () =>
+      host.querySelector<HTMLInputElement>(`#${this.fieldNames.majorCreditorId}-autocomplete`);
     afterNextRender(() => {
       if (!this.accountMode) return;
       // Common UI recreates the input on a confirmed ID to null transition.
       const observer = new MutationObserver(() => {
         if (this.selection !== 'typing') return;
-        const input = host.querySelector<HTMLInputElement>(`#${this.fieldNames.majorCreditorId}-autocomplete`);
+        const input = authorityInput();
         if (input && input !== this.editedInput && !input.value) {
           this.editedInput = input;
           input.value = this.typedName;
@@ -94,7 +96,15 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
       destroyRef.onDestroy(() => observer.disconnect());
     });
     captureAutocompleteSelection((event) => {
-      if (this.accountMode && isAutocompleteSelection(event, this.fieldNames.majorCreditorId)) {
+      if (!this.accountMode) return;
+      if (event instanceof KeyboardEvent && event.key === 'Escape') {
+        if (!(event.target instanceof HTMLElement) || event.target.getAttribute('role') !== 'option') return;
+        const input = authorityInput();
+        if (!input) return;
+        // The chooser confirms its highlight on Escape. Restore the query first without emitting a user edit.
+        input.focus();
+        input.dispatchEvent(new Event('input'));
+      } else if (isAutocompleteSelection(event, this.fieldNames.majorCreditorId)) {
         this.selection = 'confirmed';
       }
     });
@@ -164,9 +174,10 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
       this.form.controls[this.fieldNames.majorCreditorId].addValidators((control) => {
         const lostSelection =
           control.value === null &&
-          (this.selection === 'confirmed' ||
+          (this.selection === 'typing' ||
+            this.selection === 'confirmed' ||
             (this.selection === 'initial' && this.initialFormData[this.fieldNames.majorCreditorId] !== null));
-        return this.selection === 'typing' || lostSelection ? { invalidSelection: true } : null;
+        return lostSelection ? { invalidSelection: true } : null;
       });
     }
     this.setInitialErrorMessages();

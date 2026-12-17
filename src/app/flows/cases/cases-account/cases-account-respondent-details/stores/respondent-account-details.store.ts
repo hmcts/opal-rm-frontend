@@ -10,7 +10,7 @@ import type {
   RespondentAccountParty,
 } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
-import type { RespondentAccountTab } from '../routing/cases-account-respondent-navigation';
+import { AUTHORITY_TAB, type RespondentAccountTab } from '../routing/cases-account-respondent-navigation';
 import {
   type ApprovedOrigin,
   RespondentAccountDenialRecoveryService,
@@ -175,7 +175,7 @@ export const RespondentAccountDetailsStore = signalStore(
       switch (store._activeTab()) {
         case 'respondent':
           return readParty(header, observeFreshness);
-        case 'authority':
+        case AUTHORITY_TAB:
           return readAuthority(header.respondentAccountId, observeFreshness);
         default:
           return readSummary(header.respondentAccountId, observeFreshness);
@@ -300,7 +300,7 @@ export const RespondentAccountDetailsStore = signalStore(
             header: { ...header, phase: 'ready' as const },
             summary: tab === 'at-a-glance' ? { ...summary, phase: 'error' as const, error } : summary,
             party: tab === 'respondent' ? { ...party, phase: 'error' as const, error } : party,
-            authority: tab === 'authority' ? { ...authority, phase: 'error' as const, error } : authority,
+            authority: tab === AUTHORITY_TAB ? { ...authority, phase: 'error' as const, error } : authority,
           }));
           return;
         }

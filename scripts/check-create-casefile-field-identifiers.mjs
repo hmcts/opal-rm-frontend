@@ -57,10 +57,11 @@ const pageDefinitions = [
   },
   {
     directory: 'cases-create-casefile-central-authority',
+    additionalDirectories: ['cases-central-authority-form'],
     prefix: 'create_casefile_central_authority_',
-    constantName: 'CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES',
+    constantName: 'CASES_CENTRAL_AUTHORITY_FIELD_NAMES',
     fieldNamesFile:
-      'cases-create-casefile-central-authority/constants/cases-create-casefile-central-authority-field-names.constant.ts',
+      '../components/cases-central-authority-form/constants/cases-central-authority-field-names.constant.ts',
   },
   {
     directory: 'cases-create-casefile-order-details',
@@ -102,8 +103,7 @@ const templatePaths = {
     'cases-create-casefile-case-type/cases-create-casefile-case-type-form/cases-create-casefile-case-type-form.component.html',
   commentsNotes:
     'cases-create-casefile-comments-notes/cases-create-casefile-comments-notes-form/cases-create-casefile-comments-notes-form.component.html',
-  centralAuthority:
-    'cases-create-casefile-central-authority/cases-create-casefile-central-authority-form/cases-create-casefile-central-authority-form.component.html',
+  centralAuthority: '../components/cases-central-authority-form/cases-central-authority-form.component.html',
   interestIndexation:
     'cases-create-casefile-interest-indexation/cases-create-casefile-interest-indexation-form/cases-create-casefile-interest-indexation-form.component.html',
   managingPayments:

@@ -8,8 +8,12 @@ import type { AccountEditorResolveConfig } from '../interfaces/account-editor-re
 import type { AccountEditorRouteLoad } from '../interfaces/account-editor-route-load.interface';
 import { accountChangeRouteId, readAccountChangeContext } from './account-change-context';
 
-function readEditorSetup<Header extends { businessUnitId: number }, Details, Entry>(
-  config: AccountEditorResolveConfig<Header, Details, Entry>,
+export function readEditorCountries(maintenance: OpalMaintenanceService) {
+  return maintenance.getCountries();
+}
+
+function readEditorSetup<Header extends { businessUnitId: number }, Details, Entry, ReferenceData>(
+  config: AccountEditorResolveConfig<Header, Details, Entry, ReferenceData>,
   accountId: number,
   header: Header,
   maintenance: OpalMaintenanceService,
@@ -18,16 +22,18 @@ function readEditorSetup<Header extends { businessUnitId: number }, Details, Ent
   return defer(() =>
     forkJoin({
       details: reads.read(() => config.readDetails(maintenance, header)),
-      countries: reads.read(() => maintenance.getCountries().pipe(map((body) => ({ body, etag: null })))),
+      referenceData: reads.read(() =>
+        config.readReferenceData(maintenance, header).pipe(map((body) => ({ body, etag: null }))),
+      ),
     }),
   ).pipe(
-    map(({ details, countries }): AccountEditorSetupResult<Entry> => {
-      if (details.status === 'unavailable' || countries.status === 'unavailable') return { status: 'unavailable' };
+    map(({ details, referenceData }): AccountEditorSetupResult<Entry> => {
+      if (details.status === 'unavailable' || referenceData.status === 'unavailable') return { status: 'unavailable' };
       if (details.status === 'failed') return details;
-      if (countries.status === 'failed') return countries;
+      if (referenceData.status === 'failed') return referenceData;
       return {
         status: 'ready',
-        entry: config.prepare(accountId, header, details.value, countries.value.body),
+        entry: config.prepare(accountId, header, details.value, referenceData.value.body),
       };
     }),
     catchError(() => of<AccountEditorSetupResult<Entry>>({ status: 'failed', error: reads.takeSharedError() })),
@@ -35,8 +41,8 @@ function readEditorSetup<Header extends { businessUnitId: number }, Details, Ent
 }
 
 /** Header admits entry; deferred reads let the mounted editor announce progress. */
-export function createAccountEditorResolver<Header extends { businessUnitId: number }, Details, Entry>(
-  configure: () => AccountEditorResolveConfig<Header, Details, Entry>,
+export function createAccountEditorResolver<Header extends { businessUnitId: number }, Details, Entry, ReferenceData>(
+  configure: () => AccountEditorResolveConfig<Header, Details, Entry, ReferenceData>,
 ): ResolveFn<AccountEditorRouteLoad<Header, Entry>> {
   return (route) => {
     const config = configure();

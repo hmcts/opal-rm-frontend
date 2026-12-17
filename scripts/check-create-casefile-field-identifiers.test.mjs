@@ -12,9 +12,9 @@ const fixturesDirectory = resolve(scriptsDirectory, 'fixtures/create-casefile-fi
 const createCasefilePath = 'src/app/flows/cases/cases-create-casefile';
 const caseTypeDirectory = 'cases-create-casefile-case-type';
 const caseTypeTemplatePath = `${createCasefilePath}/${caseTypeDirectory}/cases-create-casefile-case-type-form/cases-create-casefile-case-type-form.component.html`;
-const centralAuthorityDirectory = 'cases-create-casefile-central-authority';
-const centralAuthorityFieldNamesPath = `${createCasefilePath}/${centralAuthorityDirectory}/constants/cases-create-casefile-central-authority-field-names.constant.ts`;
-const centralAuthorityTemplatePath = `${createCasefilePath}/${centralAuthorityDirectory}/cases-create-casefile-central-authority-form/cases-create-casefile-central-authority-form.component.html`;
+const centralAuthorityDirectory = '../components/cases-central-authority-form';
+const centralAuthorityFieldNamesPath = `${createCasefilePath}/${centralAuthorityDirectory}/constants/cases-central-authority-field-names.constant.ts`;
+const centralAuthorityTemplatePath = `${createCasefilePath}/${centralAuthorityDirectory}/cases-central-authority-form.component.html`;
 const managingPaymentsTemplatePath = `${createCasefilePath}/cases-create-casefile-managing-payments/cases-create-casefile-managing-payments-form/cases-create-casefile-managing-payments-form.component.html`;
 const orderDetailsDirectory = 'cases-create-casefile-order-details';
 const orderDetailsTemplatePath = `${createCasefilePath}/${orderDetailsDirectory}/cases-create-casefile-order-details-form/cases-create-casefile-order-details-form.component.html`;
@@ -60,8 +60,8 @@ const supportingFieldNameConstants = [
     value: 'create_casefile_interest_indexation_interest_applies',
   },
   {
-    path: `${centralAuthorityDirectory}/constants/cases-create-casefile-central-authority-field-names.constant.ts`,
-    exportName: 'CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES',
+    path: `${centralAuthorityDirectory}/constants/cases-central-authority-field-names.constant.ts`,
+    exportName: 'CASES_CENTRAL_AUTHORITY_FIELD_NAMES',
     key: 'majorCreditorId',
     value: 'create_casefile_central_authority_major_creditor_id',
   },
@@ -320,7 +320,7 @@ test('rejects a Central Authority identifier that uses the wrong page prefix', a
   await writeFixtureFile(
     repositoryRoot,
     centralAuthorityFieldNamesPath,
-    `export const CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES = {
+    `export const CASES_CENTRAL_AUTHORITY_FIELD_NAMES = {
   majorCreditorId: 'create_casefile_respondent_details_major_creditor_id',
 } as const;
 `,

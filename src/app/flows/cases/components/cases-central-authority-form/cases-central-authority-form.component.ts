@@ -7,13 +7,13 @@ import { GovukCancelLinkComponent } from '@hmcts/opal-frontend-common/components
 import { GovukErrorSummaryComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-error-summary';
 import { GovukTextInputComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-text-input';
 import { CapitalisationDirective } from '@hmcts/opal-frontend-common/directives/capitalisation';
-import { CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_ERRORS } from '../constants/cases-create-casefile-central-authority-field-errors.constant';
-import { CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES } from '../constants/cases-create-casefile-central-authority-field-names.constant';
-import type { ICasesCreateCasefileCentralAuthorityFieldErrors } from '../interfaces/cases-create-casefile-central-authority-field-errors.interface';
-import type { ICasesCreateCasefileCentralAuthorityFormData } from '../interfaces/cases-create-casefile-central-authority-form-data.interface';
-import type { ICasesCreateCasefileCentralAuthorityForm } from '../interfaces/cases-create-casefile-central-authority-form.interface';
+import { CASES_CENTRAL_AUTHORITY_FIELD_ERRORS } from './constants/cases-central-authority-field-errors.constant';
+import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES } from './constants/cases-central-authority-field-names.constant';
+import type { ICasesCentralAuthorityFieldErrors } from './interfaces/cases-central-authority-field-errors.interface';
+import type { ICasesCentralAuthorityFormData } from './interfaces/cases-central-authority-form-data.interface';
+import type { ICasesCentralAuthorityForm } from './interfaces/cases-central-authority-form.interface';
 
-interface ICasesCreateCasefileCentralAuthorityFormControls {
+interface ICasesCentralAuthorityFormControls {
   create_casefile_central_authority_remo_reference: FormControl<string | null>;
   create_casefile_central_authority_reference: FormControl<string | null>;
   create_casefile_central_authority_major_creditor_id: FormControl<number | null>;
@@ -29,23 +29,22 @@ interface ICasesCreateCasefileCentralAuthorityFormControls {
     GovukTextInputComponent,
     CapitalisationDirective,
   ],
-  templateUrl: './cases-create-casefile-central-authority-form.component.html',
+  templateUrl: './cases-central-authority-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CasesCreateCasefileCentralAuthorityFormComponent extends AbstractFormBaseComponent implements OnInit {
-  @Output() protected override formSubmit = new EventEmitter<ICasesCreateCasefileCentralAuthorityForm>();
-  protected override fieldErrors: ICasesCreateCasefileCentralAuthorityFieldErrors =
-    CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_ERRORS;
+export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponent implements OnInit {
+  @Output() protected override formSubmit = new EventEmitter<ICasesCentralAuthorityForm>();
+  protected override fieldErrors: ICasesCentralAuthorityFieldErrors = CASES_CENTRAL_AUTHORITY_FIELD_ERRORS;
 
   // eslint-disable-next-line @angular-eslint/no-output-native
   @Output() public readonly cancel = new EventEmitter<void>();
 
-  @Input({ required: true }) public initialFormData!: ICasesCreateCasefileCentralAuthorityFormData;
+  @Input({ required: true }) public initialFormData!: ICasesCentralAuthorityFormData;
   @Input({ required: true }) public centralAuthorityAutocompleteItems!: (IAlphagovAccessibleAutocompleteItem & {
     active?: boolean;
   })[];
-  public readonly fieldNames = CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES;
-  public override form = new FormGroup<ICasesCreateCasefileCentralAuthorityFormControls>({
+  public readonly fieldNames = CASES_CENTRAL_AUTHORITY_FIELD_NAMES;
+  public override form = new FormGroup<ICasesCentralAuthorityFormControls>({
     create_casefile_central_authority_remo_reference: new FormControl<string | null>(null, Validators.maxLength(20)),
     create_casefile_central_authority_reference: new FormControl<string | null>(null, Validators.maxLength(50)),
     create_casefile_central_authority_major_creditor_id: new FormControl<number | null>(null),
@@ -53,8 +52,8 @@ export class CasesCreateCasefileCentralAuthorityFormComponent extends AbstractFo
 
   protected override hasUnsavedChanges(): boolean {
     const authorityChanged =
-      this.form.controls[CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId].value !==
-      this.initialFormData[CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId];
+      this.form.controls[CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId].value !==
+      this.initialFormData[CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId];
 
     return super.hasUnsavedChanges() || (!this.formSubmitted && authorityChanged);
   }

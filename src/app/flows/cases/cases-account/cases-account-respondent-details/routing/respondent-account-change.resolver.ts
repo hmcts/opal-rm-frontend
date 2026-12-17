@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { createAccountEditorResolver } from '../../routing/account-editor.resolver';
+import { createAccountEditorResolver, readEditorCountries } from '../../routing/account-editor.resolver';
 import { RespondentAccountChangeMapperService } from '../services/respondent-account-change-mapper.service';
 import { RESPONDENT_ACCOUNT_ROUTE } from './cases-account-respondent-navigation';
 export const respondentAccountChangeResolver = createAccountEditorResolver(() => {
@@ -11,6 +11,7 @@ export const respondentAccountChangeResolver = createAccountEditorResolver(() =>
       entity: 'respondent',
       header: (service, id) => service.getRespondentAccountHeaderSummary(id),
     },
+    readReferenceData: readEditorCountries,
     readDetails: (service, header) =>
       service.getRespondentDetails(header.respondentAccountId, header.respondentAccountPartyId),
     prepare: (_accountId, header, party, countries) => mapper.toEntry(header, party, countries),

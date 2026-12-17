@@ -6,23 +6,23 @@ import { AlphagovAccessibleAutocompleteComponent } from '@hmcts/opal-frontend-co
 import type { IAlphagovAccessibleAutocompleteItem } from '@hmcts/opal-frontend-common/components/alphagov/alphagov-accessible-autocomplete/interfaces';
 import { GovukTextInputComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-text-input';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES as FIELD_NAMES } from '../constants/cases-create-casefile-central-authority-field-names.constant';
-import type { ICasesCreateCasefileCentralAuthorityFormData } from '../interfaces/cases-create-casefile-central-authority-form-data.interface';
-import { CasesCreateCasefileCentralAuthorityFormComponent } from './cases-create-casefile-central-authority-form.component';
+import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES as FIELD_NAMES } from './constants/cases-central-authority-field-names.constant';
+import type { ICasesCentralAuthorityFormData } from './interfaces/cases-central-authority-form-data.interface';
+import { CasesCentralAuthorityFormComponent } from './cases-central-authority-form.component';
 
-describe('CasesCreateCasefileCentralAuthorityFormComponent', () => {
+describe('CasesCentralAuthorityFormComponent', () => {
   const centralAuthorityItems: IAlphagovAccessibleAutocompleteItem[] = [{ name: 'Central authority 901', value: 901 }];
-  const defaultFormData: ICasesCreateCasefileCentralAuthorityFormData = {
+  const defaultFormData: ICasesCentralAuthorityFormData = {
     [FIELD_NAMES.remoReference]: null,
     [FIELD_NAMES.centralAuthorityReference]: null,
     [FIELD_NAMES.majorCreditorId]: null,
   };
 
-  let fixture: ComponentFixture<CasesCreateCasefileCentralAuthorityFormComponent>;
-  let component: CasesCreateCasefileCentralAuthorityFormComponent;
+  let fixture: ComponentFixture<CasesCentralAuthorityFormComponent>;
+  let component: CasesCentralAuthorityFormComponent;
 
-  const createComponent = (initialFormData: ICasesCreateCasefileCentralAuthorityFormData = defaultFormData): void => {
-    fixture = TestBed.createComponent(CasesCreateCasefileCentralAuthorityFormComponent);
+  const createComponent = (initialFormData: ICasesCentralAuthorityFormData = defaultFormData): void => {
+    fixture = TestBed.createComponent(CasesCentralAuthorityFormComponent);
     component = fixture.componentInstance;
     component.initialFormData = initialFormData;
     component.centralAuthorityAutocompleteItems = centralAuthorityItems;
@@ -36,7 +36,7 @@ describe('CasesCreateCasefileCentralAuthorityFormComponent', () => {
       value: vi.fn(),
     });
     await TestBed.configureTestingModule({
-      imports: [CasesCreateCasefileCentralAuthorityFormComponent],
+      imports: [CasesCentralAuthorityFormComponent],
       providers: [provideRouter([])],
     }).compileComponents();
   });

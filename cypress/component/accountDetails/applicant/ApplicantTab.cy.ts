@@ -1,5 +1,6 @@
 import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
 import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import { ApplicantAccountDetailsSelectors as S } from '../../../shared/selectors/applicant-account-details.selectors';
 import type { Router } from '@angular/router';
 import { setupApplicantOverview, detailsPath } from './applicant-overview.setup';
 import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
@@ -228,7 +229,7 @@ describe('PO-11757 Applicant tab', () => {
     { tags: buildTags() },
     () => {
       let headers = 0;
-      interceptDetails();
+      cy.intercept({ method: 'GET', pathname: root }, ok(editDetails)).as('details');
       cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, (request) => {
         headers++;
         request.reply(
@@ -238,14 +239,15 @@ describe('PO-11757 Applicant tab', () => {
         );
       });
       setupApplicantOverview(path);
+      cy.wait('@details');
       cy.get('#applicant-tab-party-details-change').click();
       cy.contains('Error code: APPLICANT-CHANGE').should('be.visible');
       cy.get('@applicantRouter').its('url').should('eq', path);
       cy.get(card('party-details')).should('be.visible');
-      cy.intercept({ method: 'GET', pathname: root }, ok(editDetails));
       cy.get('#applicant-tab-party-details-change').click();
-      cy.intercept({ method: 'GET', pathname: root }, ok(editDetails));
+      cy.wait('@details');
       cy.contains('h1', 'Applicant details');
+      cy.get(S.field('first_names')).should('be.visible').and('have.value', 'Synthetic');
       cy.contains('Error code: APPLICANT-CHANGE').should('not.exist');
     },
   );

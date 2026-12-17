@@ -135,7 +135,7 @@
     [control]="form.controls.create_casefile_applicant_individual_date_of_birth"
     [maxDate]="maximumDate"
     [errors]="formControlErrorMessages['create_casefile_applicant_individual_date_of_birth']"
-    (dateChange)="setInputValue($event, 'create_casefile_applicant_individual_date_of_birth')"
+    (dateChange)="setDateOfBirth($event, fieldNames.dateOfBirth, context().kind)"
   />
   @if (accountContext()) {
     @if (accountAge() !== null) {

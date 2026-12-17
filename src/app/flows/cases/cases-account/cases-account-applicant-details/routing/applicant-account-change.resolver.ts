@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import type { ApplicantAccountHeaderSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 import type { ApplicantAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 import { createAccountEditorResolver } from '../../routing/account-editor.resolver';
-import { APPLICANT_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
+import { APPLICANT_ACCOUNT_ID_PARAM, APPLICANT_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
 import type { ApplicantAccountChangeEntry } from '../types/applicant-account-change-entry.type';
 import { ApplicantAccountChangeMapperService } from '../services/applicant-account-change-mapper.service';
 export const applicantAccountChangeResolver = createAccountEditorResolver<
@@ -13,7 +13,7 @@ export const applicantAccountChangeResolver = createAccountEditorResolver<
   const mapper = inject(ApplicantAccountChangeMapperService);
   return {
     admission: {
-      idParam: 'applicantAccountId',
+      idParam: APPLICANT_ACCOUNT_ID_PARAM,
       accountRoute: APPLICANT_ACCOUNT_ROUTE,
       entity: 'applicant',
       header: (maintenance, id) => maintenance.getApplicantAccountHeaderSummary(id),

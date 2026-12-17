@@ -300,6 +300,22 @@ describe('PO-11765 Change Applicant details', () => {
       cy.wait('@patch').its('request.body.applicantDetails.thirdParty.address.countryId').should('eq', 826);
     },
   );
+  it('AC5. keeps a calendar-only date of birth change when leaving is declined', { tags: tags() }, () => {
+    setupApplicantChange();
+    const dateOfBirth = S.field('date_of_birth');
+    cy.get(dateOfBirth).should('have.value', '08/06/1982');
+    cy.contains('button', 'Choose date').click();
+    cy.contains('button', 'Wednesday 9 June 1982').click();
+    cy.get(dateOfBirth).should('have.value', '09/06/1982');
+    cy.window().then((window) => {
+      cy.stub(window, 'confirm').as('confirm').returns(false);
+    });
+    cy.get(S.cancel).click();
+    cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
+    cy.get(dateOfBirth).should('be.visible').and('have.value', '09/06/1982');
+    cy.get('@patch.all').should('have.length', 0);
+  });
+
   it(
     'AC5. retains a rejected dirty Cancel and returns to the current Applicant tab after confirmation',
     { tags: tags() },

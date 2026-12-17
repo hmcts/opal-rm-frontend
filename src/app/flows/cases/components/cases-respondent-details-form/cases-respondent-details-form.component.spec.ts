@@ -944,6 +944,30 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
     }
   });
 
+  it.each([
+    ['account', '08/06/1982', '09/06/1982', true],
+    ['account', '08/06/1982', '08/06/1982', false],
+    ['account', null, '', false],
+    ['creation', '08/06/1982', '09/06/1982', false],
+  ] as const)(
+    'reports unsaved edits in %s mode when the calendar goes from %s to %s',
+    (mode, original, selected, dirty) => {
+      if (mode === 'account')
+        fixture.componentRef.setInput('context', { kind: 'account', caption: 'RM-TEST', age: null });
+      component.initialFormData = { ...emptyFormData, create_casefile_respondent_details_date_of_birth: original };
+      fixture.detectChanges();
+      const unsaved = vi.fn();
+      component['unsavedChanges'].subscribe(unsaved);
+
+      fixture.debugElement.query(By.directive(MojDatePickerComponent)).triggerEventHandler('dateChange', selected);
+
+      expect(component.dateOfBirthControl.value).toBe(selected);
+      expect(component.dateOfBirthControl.touched).toBe(true);
+      expect(component.dateOfBirthControl.dirty).toBe(dirty);
+      expect(unsaved).toHaveBeenCalledWith(dirty);
+    },
+  );
+
   describe('account amendment context', () => {
     beforeEach(() => {
       fixture.componentRef.setInput('context', { kind: 'account', caption: 'RM-TEST – Synthetic EXAMPLE', age: 43 });

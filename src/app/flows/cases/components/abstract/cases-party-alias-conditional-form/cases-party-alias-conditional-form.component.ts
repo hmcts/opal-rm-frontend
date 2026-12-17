@@ -116,6 +116,14 @@ export abstract class CasesPartyAliasConditionalFormComponent<
     return Number(value);
   }
 
+  protected setDateOfBirth(value: string, controlName: TControlName, mode: 'creation' | 'account'): void {
+    const control = this.form.controls[controlName];
+    if (mode === 'account' && (control.value ?? '') !== value) {
+      control.markAsDirty();
+    }
+    this.setInputValue(value, controlName);
+  }
+
   public override addAlias(index: number, formArrayName: string): void {
     if (this.aliasControls.length < 5) {
       this.form.markAsDirty();

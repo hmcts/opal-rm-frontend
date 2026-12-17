@@ -415,6 +415,25 @@ describe('PO-11763 Change Respondent details', () => {
     );
   }
 
+  it('AC5. keeps a calendar-only date of birth change when leaving is declined', { tags: buildTags() }, () => {
+    cy.intercept('PUT', partyUrl, { statusCode: 500 }).as('replace');
+    open();
+    cy.get(field('date_of_birth')).should('have.value', '08/06/1982');
+    cy.contains('button', 'Choose date').click();
+    cy.contains('button', 'Wednesday 9 June 1982').click();
+    cy.get(field('date_of_birth')).should('have.value', '09/06/1982');
+    cy.window().then((window) => {
+      const event = new window.Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      expect(event.defaultPrevented).to.be.true;
+      cy.stub(window, 'confirm').as('confirm').returns(false);
+    });
+    cy.contains('a', 'Cancel').click();
+    cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
+    cy.get(field('date_of_birth')).should('be.visible').and('have.value', '09/06/1982');
+    cy.get('@replace.all').should('have.length', 0);
+  });
+
   it(
     'AC5. Cancel keeps edits when departure is rejected, then returns to the current account after discard',
     { tags: buildTags() },

@@ -289,7 +289,9 @@ export class CasesApplicantIndividualFormComponent
       bankTypeValidators: [Validators.required],
       nonUkAccountNumberValidators: [
         optionalMaxLengthValidator(20),
-        ...(this.accountContext() ? [casesApplicantNonUkAccountNumberValidator] : []),
+        ...(this.accountContext()
+          ? [casesApplicantNonUkAccountNumberValidator(this.initialFormData[FIELD_NAMES.nonUkBankAccountNumber])]
+          : []),
       ],
     });
     const disabled = <T>(value: T): { value: T; disabled: true } => ({ value, disabled: true });

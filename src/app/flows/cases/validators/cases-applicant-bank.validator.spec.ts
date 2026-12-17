@@ -4,6 +4,7 @@ import {
   casesApplicantBranchSortCodeValidator,
   casesApplicantIbanValidator,
   casesApplicantInternationalIdentifierRequiredValidator,
+  casesApplicantNonUkAccountNumberValidator,
   casesApplicantUkAccountNumberValidator,
   casesApplicantUkSortCodeValidator,
 } from './cases-applicant-bank.validator';
@@ -37,6 +38,34 @@ describe('CasesCreateCasefileApplicantBankValidator', () => {
       expect(casesApplicantUkSortCodeValidator(new FormControl('1-23-456'))).toEqual({
         ukSortCodePattern: true,
       });
+    });
+  });
+
+  describe('casesApplicantNonUkAccountNumberValidator', () => {
+    it('accepts a saved alphanumeric number again after an edit is reverted', () => {
+      const control = new FormControl('NONUK123', casesApplicantNonUkAccountNumberValidator('NONUK123'));
+      expect(control.valid).toBe(true);
+
+      control.markAsDirty();
+      control.setValue('NONUK124');
+      expect(control.errors).toEqual({ nonUkAccountNumberPattern: true });
+
+      control.setValue('NONUK123');
+      expect(control.valid).toBe(true);
+    });
+
+    it.each([
+      [null, 'NONUK123'],
+      ['NONUK123', 'nonuk123'],
+      ['ABC-123', 'ABC-123'],
+    ])('rejects a non-numeric value outside the unchanged alphanumeric exception (%s to %s)', (original, value) => {
+      expect(casesApplicantNonUkAccountNumberValidator(original)(new FormControl(value))).toEqual({
+        nonUkAccountNumberPattern: true,
+      });
+    });
+
+    it.each(['001234', '', null])('allows a saved number to be replaced or cleared (%s)', (value) => {
+      expect(casesApplicantNonUkAccountNumberValidator('NONUK123')(new FormControl(value))).toBeNull();
     });
   });
 

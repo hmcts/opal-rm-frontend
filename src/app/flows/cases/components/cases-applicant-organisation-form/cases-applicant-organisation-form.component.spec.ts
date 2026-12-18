@@ -960,6 +960,46 @@ describe('CasesApplicantOrganisationFormComponent', () => {
         unavailableCountries: { main: { id: 999, name: null } },
       });
     }
+    it('defers closing the country list until the action is activated in account mode only', () => {
+      fixture.detectChanges();
+      const host: HTMLElement = fixture.nativeElement;
+      const actions = host.querySelector<HTMLElement>('.govuk-button-group')!;
+      const cancel = actions.querySelector('a')!;
+      const field = document.createElement('input');
+      host.querySelector('opal-lib-alphagov-accessible-autocomplete')!.append(field);
+      const press = (target: HTMLElement) =>
+        target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+
+      field.focus();
+      expect(press(cancel)).toBe(true);
+      account();
+      fixture.detectChanges();
+      expect(press(actions)).toBe(true);
+      expect(press(cancel)).toBe(false);
+      expect(document.activeElement).toBe(field);
+
+      const onCancel = vi.fn(() => document.activeElement);
+      component.cancel.subscribe(onCancel);
+      cancel.click();
+      expect(onCancel).toHaveReturnedWith(cancel);
+      expect(press(cancel)).toBe(true);
+    });
+
+    it('leaves a chooser in another form alone', () => {
+      account();
+      fixture.detectChanges();
+      const host: HTMLElement = fixture.nativeElement;
+      const other = document.createElement('form');
+      const chooser = document.createElement('opal-lib-alphagov-accessible-autocomplete');
+      const field = document.createElement('input');
+      chooser.append(field);
+      other.append(chooser);
+      host.append(other);
+      field.focus();
+      const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      expect(host.querySelector('#returnToCaseDetails')!.dispatchEvent(press)).toBe(true);
+    });
+
     it('withholds banking without validation and explains an unavailable country', () => {
       account(false);
       fixture.detectChanges();

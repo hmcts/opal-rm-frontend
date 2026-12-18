@@ -24,6 +24,7 @@ import { ASCII_ALPHANUMERIC_PATTERN, EMAIL_ADDRESS_PATTERN } from '@hmcts/opal-f
 import { optionalMaxLengthValidator } from '@hmcts/opal-frontend-common/validators/optional-max-length';
 import { patternValidator } from '@hmcts/opal-frontend-common/validators/pattern-validator';
 import { Subject } from 'rxjs';
+import { AutocompleteActionsDirective } from '../../directives/autocomplete-actions.directive';
 import { CasesAddressComponent } from '../cases-address/cases-address.component';
 import type { ICasesAddressFieldNames } from '../cases-address/interfaces/cases-address-field-names.interface';
 import { CasesBankDetailsComponent } from '../cases-bank-details/cases-bank-details.component';
@@ -89,6 +90,7 @@ interface IApplicantOrganisationFormControls {
     CapitalisationDirective,
     CasesContactDetailsComponent,
     CasesAddressComponent,
+    AutocompleteActionsDirective,
     CasesBankDetailsComponent,
   ],
   templateUrl: './cases-applicant-organisation-form.component.html',

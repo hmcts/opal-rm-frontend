@@ -65,7 +65,7 @@
       <p class="govuk-body">You do not have permission to view bank details on this account</p>
     }
   </section>
-  <div class="govuk-button-group">
+  <div class="govuk-button-group" [appAutocompleteActions]="!!accountContext()">
     <button
       id="returnToCaseDetails"
       class="govuk-button govuk-!-margin-bottom-0"

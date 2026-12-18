@@ -3377,9 +3377,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hmcts/opal-frontend-common-cypress@npm:^0.0.6":
-  version: 0.0.6
-  resolution: "@hmcts/opal-frontend-common-cypress@npm:0.0.6"
+"@hmcts/opal-frontend-common-cypress@npm:^0.0.8":
+  version: 0.0.8
+  resolution: "@hmcts/opal-frontend-common-cypress@npm:0.0.8"
   peerDependencies:
     "@badeball/cypress-cucumber-preprocessor": ">=18 <29"
     cypress: ">=12 <17"
@@ -3428,7 +3428,7 @@ __metadata:
     opal-cypress-find-unused-steps: dist/bin/find-unused-steps.js
     opal-cypress-resolve-placeholder-jira-epics: dist/bin/resolve-placeholder-jira-epics.js
     opal-cypress-runner: dist/bin/run-test-suite.js
-  checksum: 10/20ad0e62d39dd65b0c79a777c653c14d1237e93284ff54d6e863f0e9851d30c322b999f332dbec42069d8e9768d1a322e6f3a30f615146076e9ba4bcb24fb4f4
+  checksum: 10/f21dbfb7d2b928fb665fe50e1361ffc49d4f34bb40c5b29158b59d98bddd00ff1b387b26cb3a53dddd18eeefb695e4ec2f71bce0dc2f6040e871d0ce39da1373
   languageName: node
   linkType: hard
 
@@ -15025,7 +15025,7 @@ __metadata:
     "@hmcts/nodejs-healthcheck": "npm:^1.8.5"
     "@hmcts/nodejs-logging": "npm:^4.0.4"
     "@hmcts/opal-frontend-common": "npm:0.0.130"
-    "@hmcts/opal-frontend-common-cypress": "npm:^0.0.6"
+    "@hmcts/opal-frontend-common-cypress": "npm:^0.0.8"
     "@hmcts/opal-frontend-common-node": "npm:^0.0.51"
     "@hmcts/properties-volume": "npm:^1.1.0"
     "@hmcts/zephyr-automation-nodejs": "npm:2.0.3"

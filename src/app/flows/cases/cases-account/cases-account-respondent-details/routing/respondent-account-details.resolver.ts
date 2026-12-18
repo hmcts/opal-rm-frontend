@@ -15,7 +15,7 @@ import type {
   RespondentAccountRead,
 } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
-import { respondentAccountTab } from './cases-account-respondent-navigation';
+import { RESPONDENT_ACCOUNT_ID_PARAM, respondentAccountTab } from './cases-account-respondent-navigation';
 import { type AccountDetailsReadResult, AccountDetailsReadService } from '../../services/account-details-read.service';
 import {
   type ApprovedOrigin,
@@ -36,7 +36,7 @@ export const respondentAccountDetailsResolver: ResolveFn<ResolvedRespondentAccou
   if (isPlatformServer(inject(PLATFORM_ID))) return null;
 
   // The account guard validates the parent parameter before resolution.
-  const accountId = Number(route.parent!.paramMap.get('respondentAccountId'));
+  const accountId = Number(route.parent!.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM));
   const maintenance = inject(OpalMaintenanceService);
   const globalStore = inject(GlobalStore);
   const reads = inject(AccountDetailsReadService);

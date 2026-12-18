@@ -5,14 +5,14 @@ import { AbstractFormParentBaseComponent } from '@hmcts/opal-frontend-common/com
 import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from '../routing/constants/cases-create-casefile-routing-paths.constant';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
-import { CasesCreateCasefileCentralAuthorityFormComponent } from './cases-create-casefile-central-authority-form/cases-create-casefile-central-authority-form.component';
-import type { ICasesCreateCasefileCentralAuthorityFormData } from './interfaces/cases-create-casefile-central-authority-form-data.interface';
-import type { ICasesCreateCasefileCentralAuthorityForm } from './interfaces/cases-create-casefile-central-authority-form.interface';
+import { CasesCentralAuthorityFormComponent } from '../../components/cases-central-authority-form/cases-central-authority-form.component';
+import type { ICasesCentralAuthorityFormData } from '../../components/cases-central-authority-form/interfaces/cases-central-authority-form-data.interface';
+import type { ICasesCentralAuthorityForm } from '../../components/cases-central-authority-form/interfaces/cases-central-authority-form.interface';
 import { CasesCreateCasefileCentralAuthorityMapperService } from './services/cases-create-casefile-central-authority-mapper.service';
 
 @Component({
   selector: 'app-cases-create-casefile-central-authority',
-  imports: [CasesCreateCasefileCentralAuthorityFormComponent],
+  imports: [CasesCentralAuthorityFormComponent],
   templateUrl: './cases-create-casefile-central-authority.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -28,7 +28,7 @@ export class CasesCreateCasefileCentralAuthorityComponent extends AbstractFormPa
     '/' + CASES_CREATE_CASEFILE_ROUTING_PATHS.root + '/' + CASES_CREATE_CASEFILE_ROUTING_PATHS.children.taskList;
 
   public readonly centralAuthorityAutocompleteItems = this.mapper.toAutocompleteItems(this.records);
-  public readonly initialFormData: ICasesCreateCasefileCentralAuthorityFormData;
+  public readonly initialFormData: ICasesCentralAuthorityFormData;
 
   public constructor() {
     super();
@@ -43,7 +43,7 @@ export class CasesCreateCasefileCentralAuthorityComponent extends AbstractFormPa
     this.initialFormData = this.mapper.toFormData(reconciled);
   }
 
-  public handleFormSubmit(form: ICasesCreateCasefileCentralAuthorityForm): void {
+  public handleFormSubmit(form: ICasesCentralAuthorityForm): void {
     this.store.setCentralAuthorityDetails(this.mapper.toCentralAuthorityDetails(form.formData, this.records));
     this.stateUnsavedChanges = false;
     this.routerNavigate(this.reviewNavigation.returnPath(this.taskListPath), true);

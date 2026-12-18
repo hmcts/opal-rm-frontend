@@ -132,6 +132,7 @@ describe('Respondent account routes', () => {
           useValue: {
             getRespondentAccountHeaderSummary: getHeader,
             getAuthorityDetails: getAuthority,
+            getCurrentCentralAuthorities: () => of({ count: 0, refData: [] }),
             getRespondentAccountAtAGlance: getSummary,
             getRespondentDetails: getParty,
           },
@@ -724,9 +725,7 @@ describe('Respondent account routes', () => {
       const harness = await RouterTestingHarness.create(root + '/' + child);
       const page = harness.routeNativeElement!;
       expect(page.querySelector('h1')?.textContent).toContain(
-        child.endsWith('permission-denied')
-          ? 'You do not have permission for this'
-          : 'Change Central authority details',
+        child.endsWith('permission-denied') ? 'You do not have permission for this' : 'Central authority details',
       );
       expect(page.querySelector('a')?.getAttribute('href')).toBe(root + '/details#authority');
       await harness.navigateByUrl(root + '/details#authority');

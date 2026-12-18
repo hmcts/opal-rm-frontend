@@ -1,3 +1,4 @@
+import type { AuthorityPatchRequest } from './interfaces/opal-maintenance-authority-patch-request.interface';
 import type { ApplicantAccountPatchRequest } from './interfaces/opal-maintenance-applicant-patch-request.interface';
 import type { RespondentPartyReplaceRequest } from './interfaces/opal-maintenance-respondent-party-replace-request.interface';
 import type { MinorCreditorAccountDetails } from './interfaces/opal-maintenance-minor-creditor-details.interface';
@@ -84,6 +85,26 @@ export class OpalMaintenanceService {
     string,
     Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>
   >();
+
+  private accountWriteOptions(businessUnitId: number, etag: string) {
+    return {
+      observe: 'response' as const,
+      headers: { 'If-Match': etag, 'Business-Unit-Id': String(businessUnitId) },
+      context: withoutHttpRetry(),
+    };
+  }
+
+  private majorCreditorParams(params: IOpalMaintenanceMajorCreditorParams): HttpParams {
+    let httpParams = new HttpParams().set('business_unit_id', params.business_unit_id);
+    if (params.central_authority !== undefined) {
+      httpParams = httpParams.set('central_authority', params.central_authority);
+    }
+    if (params.active !== undefined) {
+      httpParams = httpParams.set('active', params.active);
+    }
+
+    return httpParams;
+  }
 
   private readAccountResource<T>(
     collection: keyof typeof OPAL_MAINTENANCE_CREDITOR_ACCOUNT_LABELS,
@@ -250,6 +271,22 @@ export class OpalMaintenanceService {
     );
   }
 
+  public patchRespondentAccountAuthority(
+    header: RespondentAccountHeaderSummary,
+    request: AuthorityPatchRequest,
+    etag: string,
+  ): Observable<HttpResponse<unknown>> {
+    const { respondentAccountId, businessUnitId } = header;
+    if (![respondentAccountId, businessUnitId].every((id) => Number.isSafeInteger(id) && id > 0) || !etag.trim()) {
+      throw new Error('Invalid authority patch context');
+    }
+    return this.http.patch<unknown>(
+      `/opal-maintenance-service/respondent-accounts/${respondentAccountId}`,
+      request,
+      this.accountWriteOptions(businessUnitId, etag),
+    );
+  }
+
   public patchApplicantAccount(
     header: ApplicantAccountHeaderSummary,
     request: ApplicantAccountPatchRequest,
@@ -260,11 +297,7 @@ export class OpalMaintenanceService {
     return this.http.patch<unknown>(
       `/opal-maintenance-service/applicant-accounts/${header.applicantAccountId}`,
       request,
-      {
-        observe: 'response',
-        headers: { 'If-Match': etag, 'Business-Unit-Id': String(header.businessUnitId) },
-        context: withoutHttpRetry(),
-      },
+      this.accountWriteOptions(header.businessUnitId, etag),
     );
   }
 
@@ -352,11 +385,7 @@ export class OpalMaintenanceService {
     return this.http.put<unknown>(
       `/opal-maintenance-service/respondent-accounts/${header.respondentAccountId}/respondent-account-party`,
       request,
-      {
-        observe: 'response',
-        headers: { 'If-Match': etag, 'Business-Unit-Id': String(header.businessUnitId) },
-        context: withoutHttpRetry(),
-      },
+      this.accountWriteOptions(header.businessUnitId, etag),
     );
   }
 
@@ -445,6 +474,16 @@ export class OpalMaintenanceService {
     );
   }
 
+  public getCurrentCentralAuthorities(
+    businessUnitId: number,
+  ): Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse> {
+    return this.http.get<IOpalMaintenanceMajorCreditorReferenceDataResponse>(this.majorCreditorsUrl, {
+      params: this.majorCreditorParams({ business_unit_id: businessUnitId, central_authority: true, active: true }),
+      cache: 'no-store',
+      transferCache: false,
+    });
+  }
+
   public getMajorCreditors(
     params: IOpalMaintenanceMajorCreditorParams,
   ): Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse> {
@@ -456,14 +495,6 @@ export class OpalMaintenanceService {
     const cached = this.majorCreditorsCache.get(cacheKey);
     if (cached) return cached;
 
-    let httpParams = new HttpParams().set('business_unit_id', params.business_unit_id);
-    if (params.central_authority !== undefined) {
-      httpParams = httpParams.set('central_authority', params.central_authority);
-    }
-    if (params.active !== undefined) {
-      httpParams = httpParams.set('active', params.active);
-    }
-
     let emitted = false;
     let request: Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>;
     const evictIfCurrent = () => {
@@ -472,7 +503,7 @@ export class OpalMaintenanceService {
 
     request = defer(() =>
       this.http.get<IOpalMaintenanceMajorCreditorReferenceDataResponse>(this.majorCreditorsUrl, {
-        params: httpParams,
+        params: this.majorCreditorParams(params),
       }),
     ).pipe(
       tap({

@@ -7,8 +7,8 @@ import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../s
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from '../constants/cases-create-casefile-case-types.constant';
 import { CASES_CREATE_CASEFILE_TASK_STATUSES } from '../constants/cases-create-casefile-task-statuses.constant';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
-import { CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES as FIELD_NAMES } from './constants/cases-create-casefile-central-authority-field-names.constant';
-import { CasesCreateCasefileCentralAuthorityFormComponent } from './cases-create-casefile-central-authority-form/cases-create-casefile-central-authority-form.component';
+import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES as FIELD_NAMES } from '../../components/cases-central-authority-form/constants/cases-central-authority-field-names.constant';
+import { CasesCentralAuthorityFormComponent } from '../../components/cases-central-authority-form/cases-central-authority-form.component';
 import { CasesCreateCasefileCentralAuthorityComponent } from './cases-create-casefile-central-authority.component';
 
 describe('CasesCreateCasefileCentralAuthorityComponent', () => {
@@ -57,9 +57,9 @@ describe('CasesCreateCasefileCentralAuthorityComponent', () => {
     component = fixture.componentInstance;
   };
 
-  const renderForm = (): CasesCreateCasefileCentralAuthorityFormComponent => {
+  const renderForm = (): CasesCentralAuthorityFormComponent => {
     fixture.detectChanges();
-    return fixture.debugElement.query(By.directive(CasesCreateCasefileCentralAuthorityFormComponent)).componentInstance;
+    return fixture.debugElement.query(By.directive(CasesCentralAuthorityFormComponent)).componentInstance;
   };
 
   beforeEach(async () => {
@@ -95,9 +95,7 @@ describe('CasesCreateCasefileCentralAuthorityComponent', () => {
     });
     expect(fixture.nativeElement.querySelector('.govuk-grid-column-two-thirds')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.govuk-back-link')).toBeNull();
-    expect(fixture.debugElement.queryAll(By.directive(CasesCreateCasefileCentralAuthorityFormComponent))).toHaveLength(
-      1,
-    );
+    expect(fixture.debugElement.queryAll(By.directive(CasesCentralAuthorityFormComponent))).toHaveLength(1);
   });
 
   it('refreshes a saved selection from resolved data without making the form dirty', () => {

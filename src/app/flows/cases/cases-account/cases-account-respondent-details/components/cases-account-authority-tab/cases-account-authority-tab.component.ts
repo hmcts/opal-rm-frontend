@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { RespondentAccountAuthority } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
 import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
 import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../../constants/account-details-tab-content-styles.constant';
-import { RESPONDENT_ACCOUNT_ROUTE } from '../../routing/cases-account-respondent-navigation';
+import { AUTHORITY_TAB, RESPONDENT_ACCOUNT_ROUTE } from '../../routing/cases-account-respondent-navigation';
 import { respondentAuthorityRows } from '../../utils/respondent-authority-display';
 
 @Component({
@@ -19,7 +19,7 @@ export class CasesAccountAuthorityTabComponent {
     return [
       RESPONDENT_ACCOUNT_ROUTE,
       this.authority().respondentAccountId,
-      'authority',
+      AUTHORITY_TAB,
       'change',
       ...(this.changeAccess() === 'denied' ? ['permission-denied'] : []),
     ];

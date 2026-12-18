@@ -1,7 +1,7 @@
 import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as MINOR_FIELDS } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-minor-creditor-details/constants/cases-create-casefile-minor-creditor-field-names.constant';
 import { CASES_CREATE_CASEFILE_ORDER_DETAILS_FIELD_NAMES as ORDER_FIELDS } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-details/constants/cases-create-casefile-order-details-field-names.constant';
 import { CASES_CREATE_CASEFILE_CASE_TYPE_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-case-type/constants/cases-create-casefile-case-type-field-names.constant';
-import { CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-central-authority/constants/cases-create-casefile-central-authority-field-names.constant';
+import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES } from 'src/app/flows/cases/components/cases-central-authority-form/constants/cases-central-authority-field-names.constant';
 import { CASES_CREATE_CASEFILE_INTEREST_INDEXATION_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-interest-indexation/constants/cases-create-casefile-interest-indexation-field-names.constant';
 import { CASES_CREATE_CASEFILE_MANAGING_PAYMENTS_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-managing-payments/constants/cases-create-casefile-managing-payments-field-names.constant';
 import { CASES_CREATE_CASEFILE_COMMENTS_NOTES_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-comments-notes/constants/cases-create-casefile-comments-notes-field-names.constant';
@@ -304,13 +304,13 @@ export const CreateCasefileSelectors = {
   },
   centralAuthority: {
     heading: 'h1',
-    remoReference: `#${CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.remoReference}`,
-    centralAuthorityReference: `#${CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.centralAuthorityReference}`,
-    majorCreditorId: `#${CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId}`,
-    autocomplete: `#${CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId}-autocomplete`,
-    autocompleteOptions: `#${CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId}-autocomplete__listbox [role="option"]`,
-    remoReferenceError: `#${CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.remoReference}-error-message`,
-    centralAuthorityReferenceError: `#${CASES_CREATE_CASEFILE_CENTRAL_AUTHORITY_FIELD_NAMES.centralAuthorityReference}-error-message`,
+    remoReference: `#${CASES_CENTRAL_AUTHORITY_FIELD_NAMES.remoReference}`,
+    centralAuthorityReference: `#${CASES_CENTRAL_AUTHORITY_FIELD_NAMES.centralAuthorityReference}`,
+    majorCreditorId: `#${CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId}`,
+    autocomplete: `#${CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId}-autocomplete`,
+    autocompleteOptions: `#${CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId}-autocomplete__listbox [role="option"]`,
+    remoReferenceError: `#${CASES_CENTRAL_AUTHORITY_FIELD_NAMES.remoReference}-error-message`,
+    centralAuthorityReferenceError: `#${CASES_CENTRAL_AUTHORITY_FIELD_NAMES.centralAuthorityReference}-error-message`,
     errorSummary: '.govuk-error-summary',
     errorSummaryLinks: '.govuk-error-summary a',
     returnToCaseDetails: '#returnToCaseDetails',

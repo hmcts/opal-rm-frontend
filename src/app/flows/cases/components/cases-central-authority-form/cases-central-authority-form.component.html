@@ -44,7 +44,7 @@
   @if (accountMode) {
     <hr class="govuk-section-break govuk-section-break--xl govuk-section-break--visible" />
   }
-  <div class="govuk-button-group" (mousedown)="accountMode && keepActionsInPlace($event)">
+  <div class="govuk-button-group" [appAutocompleteActions]="accountMode">
     <button class="govuk-button govuk-!-margin-right-4" id="returnToCaseDetails" type="submit">
       {{ accountMode ? 'Save changes' : 'Return to case details' }}
     </button>

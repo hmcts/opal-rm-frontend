@@ -1,3 +1,4 @@
+import { clickFormAction } from '../../../support/utils/click-form-action';
 import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefile-test-copy.constant';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
@@ -19,34 +20,6 @@ const account = '/opal-maintenance-service/respondent-accounts/' + header.respon
 const invalid = 'Select a current central authority or remove the selection';
 const saved = 'Central authority details updated.';
 const alternative = '0456 - Alternative Authority';
-
-// Use one screen position for both events so a collapsing list cannot move the action out from under the pointer.
-function clickAction(selector: string): void {
-  cy.get(selector)
-    .should('be.visible')
-    .then(async ([action]) => {
-      action.scrollIntoView({ block: 'nearest' });
-      const view = action.ownerDocument.defaultView!;
-      // Cypress masks window.frameElement. Use the matching frame to include runner scaling and offsets.
-      const frame = Array.from(view.parent.document.querySelectorAll('iframe'))
-        .find((item) => item.contentWindow === view)!
-        .getBoundingClientRect();
-      const bounds = action.getBoundingClientRect();
-      const x = frame.left + ((bounds.left + bounds.width / 2) * frame.width) / view.innerWidth;
-      const y = frame.top + ((bounds.top + bounds.height / 2) * frame.height) / view.innerHeight;
-      const mouse = (type: string) =>
-        Cypress.automation('remote:debugger:protocol', {
-          command: 'Input.dispatchMouseEvent',
-          params: { type, x, y, button: 'left', clickCount: 1 },
-        });
-      await mouse('mouseMoved');
-      await mouse('mousePressed');
-      const pressed = action.getBoundingClientRect();
-      await mouse('mouseReleased');
-      // The GOV.UK button depresses by its 2px shadow while held.
-      expect(pressed.top, 'action position during click').to.be.closeTo(bounds.top, 2);
-    });
-}
 
 describe('PO-11767 Change Central authority details', () => {
   const open = (unit = header.businessUnitId) => {
@@ -217,7 +190,7 @@ describe('PO-11767 Change Central authority details', () => {
       it(`AC2, AC7. one click saves the ${match} from ${initial}`, { tags: tags() }, () => {
         openEditor();
         enterChoice(match);
-        clickAction(S.saveAuthority);
+        clickFormAction(S.saveAuthority);
         cy.wait('@patchAuthority').its('request.body.authority.central_authority_id').should('eq', '302');
         cy.contains(saved).should('be.visible');
         cy.get('@patchAuthority.all').should('have.length', 1);
@@ -230,7 +203,7 @@ describe('PO-11767 Change Central authority details', () => {
         cy.stub(win, 'confirm').as('confirm').returns(false);
       });
       enterChoice('highlighted option');
-      clickAction(S.authorityCancel);
+      clickFormAction(S.authorityCancel);
       cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
       cy.get(S.authorityChooser).should('have.value', alternative);
       cy.get('@patchAuthority.all').should('have.length', 0);
@@ -240,7 +213,7 @@ describe('PO-11767 Change Central authority details', () => {
       it(`AC4, AC7. one click rejects unconfirmed "${text}" from ${initial}`, { tags: tags() }, () => {
         openEditor();
         cy.get(S.authorityChooser).clear().type(text);
-        clickAction(S.saveAuthority);
+        clickFormAction(S.saveAuthority);
         cy.get('.govuk-error-summary').should('be.focused').and('contain.text', invalid);
         cy.get(S.authorityChooser).should('have.value', text);
         cy.get('@patchAuthority.all').should('have.length', 0);

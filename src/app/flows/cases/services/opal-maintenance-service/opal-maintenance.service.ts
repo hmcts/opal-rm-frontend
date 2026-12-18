@@ -1,3 +1,5 @@
+import type { MinorCreditorAccountPatchRequest } from './interfaces/opal-maintenance-minor-creditor-patch.interface';
+import { isPositiveId, isNonBlankString } from './utils/opal-maintenance-response-guards';
 import type { AuthorityPatchRequest } from './interfaces/opal-maintenance-authority-patch-request.interface';
 import type { ApplicantAccountPatchRequest } from './interfaces/opal-maintenance-applicant-patch-request.interface';
 import type { RespondentPartyReplaceRequest } from './interfaces/opal-maintenance-respondent-party-replace-request.interface';
@@ -317,6 +319,22 @@ export class OpalMaintenanceService {
   ): Observable<AccountDetailsRead<MinorCreditorAccountDetails>> {
     return this.readAccountResource('minor-creditor-accounts', id, null, (body, accountId) =>
       decodeMinorCreditorAccountDetails(body, accountId, expected),
+    );
+  }
+
+  public patchMinorCreditorAccount(
+    header: MinorCreditorAccountHeaderSummary,
+    request: MinorCreditorAccountPatchRequest,
+    etag: string,
+  ): Observable<HttpResponse<unknown>> {
+    const { creditorAccountId, businessUnitId } = header;
+    if (!isPositiveId(creditorAccountId) || !isPositiveId(businessUnitId) || !isNonBlankString(etag)) {
+      throw new Error('Invalid Minor creditor patch context');
+    }
+    return this.http.patch<unknown>(
+      `/opal-maintenance-service/minor-creditor-accounts/${creditorAccountId}`,
+      request,
+      this.accountWriteOptions(businessUnitId, etag),
     );
   }
 

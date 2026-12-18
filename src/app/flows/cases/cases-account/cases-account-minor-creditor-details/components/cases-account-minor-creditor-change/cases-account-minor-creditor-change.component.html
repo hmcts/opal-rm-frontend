@@ -1,0 +1,24 @@
+<app-account-editor-shell
+  [state]="state"
+  [opening]="routeReads.opening()"
+  heading="Minor creditor details"
+  alertId="minor-creditor-change-error"
+  savedPrefix="minor-creditor-saved"
+  [savedMessage]="savedMessage"
+  [returnPath]="returnPath"
+  [formTemplate]="formTemplate"
+  (returnToAccount)="returnToAccount($event)"
+>
+  <ng-template #formTemplate let-entry>
+    <app-cases-create-casefile-minor-creditor-details-form
+      [initialFormData]="entry.form"
+      [context]="entry.context"
+      [countryAutocompleteItems]="entry.countries"
+      [countrySelectOptions]="entry.countries"
+      [pending]="state.pending()"
+      (formSubmit)="submit($event)"
+      (unsavedChanges)="state.setDirty($event)"
+      (cancel)="returnToAccount()"
+    />
+  </ng-template>
+</app-account-editor-shell>

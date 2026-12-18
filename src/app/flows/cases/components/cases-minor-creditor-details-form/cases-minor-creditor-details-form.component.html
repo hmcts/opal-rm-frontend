@@ -1,7 +1,7 @@
-<span class="govuk-caption-l">Order terms</span>
+<span class="govuk-caption-l">{{ context?.caption ?? 'Order terms' }}</span>
 <h1 class="govuk-heading-l">Minor creditor details</h1>
 <opal-lib-govuk-error-summary [errors]="formErrorSummaryMessage" (errorClick)="scrollTo($event)" />
-<form (submit)="handleFormSubmit($event)">
+<form [attr.inert]="pending ? '' : null" (submit)="handleFormSubmit($event)">
   <div
     class="govuk-!-margin-bottom-6"
     [class.govuk-form-group--error]="!!formControlErrorMessages[fieldNames.creditorType]"
@@ -57,23 +57,30 @@
     [form]="form"
     [formControlErrorMessages]="formControlErrorMessages"
     [fieldNames]="addressFieldNames"
+    [countryHint]="countryHint"
     [countryAutocompleteItems]="countryAutocompleteItems"
   />
 
-  <app-cases-create-casefile-bank-details
-    [form]="form"
-    [formControlErrorMessages]="formControlErrorMessages"
-    [fieldNames]="bankFieldNames"
-    [bankOptions]="bankOptions"
-    [bankTypes]="bankTypes"
-    [ukBankConditionalId]="ukBankConditionalId"
-    [nonUkBankConditionalId]="nonUkBankConditionalId"
-    [layout]="bankLayout"
-  />
+  @if (readOnlyBankType; as type) {
+    <h2 class="govuk-heading-m">Bank details</h2>
+    <p class="govuk-body">Type of bank account: {{ type }}</p>
+    <p class="govuk-body">You do not have permission to view bank details on this account</p>
+  } @else {
+    <app-cases-create-casefile-bank-details
+      [form]="form"
+      [formControlErrorMessages]="formControlErrorMessages"
+      [fieldNames]="bankFieldNames"
+      [bankOptions]="bankOptions"
+      [bankTypes]="bankTypes"
+      [ukBankConditionalId]="ukBankConditionalId"
+      [nonUkBankConditionalId]="nonUkBankConditionalId"
+      [layout]="bankLayout"
+    />
+  }
 
-  <div class="govuk-button-group">
+  <div class="govuk-button-group" [appAutocompleteActions]="!!context">
     <button type="submit" class="govuk-button govuk-!-margin-right-4" id="create_casefile_minor_creditor_save">
-      Save details
+      {{ context ? 'Save changes' : 'Save details' }}
     </button>
     <span id="create_casefile_minor_creditor_cancel">
       <opal-lib-govuk-cancel-link (linkClickEvent)="cancel.emit()" />

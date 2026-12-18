@@ -37,6 +37,7 @@ export function setupMinorCreditorOverview(
   release: boolean | 'unresolved' = true,
   maintenanceUnit: number | null = 44,
   canSearch = true,
+  bankUnit?: number,
 ) {
   const globalStore = new GlobalStore();
   const user = structuredClone(OPAL_USER_STATE_MOCK);
@@ -63,6 +64,20 @@ export function setupMinorCreditorOverview(
       business_unit_id: maintenanceUnit,
       permissions: [{ permission_id: PERMISSIONS['account-maintenance'], permission_name: 'Account Maintenance' }],
     });
+  }
+  if (bankUnit !== undefined) {
+    const grant = {
+      permission_id: PERMISSIONS['view-creditor-bank-details'],
+      permission_name: 'View Creditor Bank Details',
+    };
+    const role = user.business_unit_users.find((unit) => unit.business_unit_id === bankUnit);
+    if (role) role.permissions.push(grant);
+    else
+      user.business_unit_users.push({
+        ...user.business_unit_users[0],
+        business_unit_id: bankUnit,
+        permissions: [grant],
+      });
   }
   globalStore.setUserState(user);
   globalStore.setAuthenticated(true);

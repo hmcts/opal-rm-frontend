@@ -1,5 +1,8 @@
+import type { CasesMinorCreditorAccountContext } from './interfaces/cases-minor-creditor-account-context.interface';
+import { casesUnavailableCountryMessage } from '../../utils/cases-unavailable-country-message';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   EventEmitter,
@@ -17,6 +20,7 @@ import { GovukErrorSummaryComponent } from '@hmcts/opal-frontend-common/componen
 import { GovukRadiosItemComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-radio';
 import type { IGovUkSelectOptions } from '@hmcts/opal-frontend-common/components/govuk/govuk-select/interfaces';
 import { GovukTextInputComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-text-input';
+import { AutocompleteActionsDirective } from '../../directives/autocomplete-actions.directive';
 import { CasesAddressComponent } from '../cases-address/cases-address.component';
 import type { ICasesAddressFieldNames } from '../cases-address/interfaces/cases-address-field-names.interface';
 import { CasesBankDetailsComponent } from '../cases-bank-details/cases-bank-details.component';
@@ -41,6 +45,7 @@ import {
     GovukErrorSummaryComponent,
     GovukRadiosItemComponent,
     GovukTextInputComponent,
+    AutocompleteActionsDirective,
     CasesAddressComponent,
     CasesBankDetailsComponent,
   ],
@@ -48,6 +53,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesMinorCreditorDetailsFormComponent extends AbstractFormBaseComponent implements OnInit {
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private entrySnapshot!: (string | number | null)[];
 
@@ -56,6 +62,8 @@ export class CasesMinorCreditorDetailsFormComponent extends AbstractFormBaseComp
   // eslint-disable-next-line @angular-eslint/no-output-native
   @Output() public readonly cancel = new EventEmitter<void>();
 
+  @Input() public context?: CasesMinorCreditorAccountContext;
+  @Input() public pending = false;
   @Input({ required: true }) public initialFormData!: ICasesMinorCreditorFormData;
   @Input({ required: true }) public countryAutocompleteItems!: IAlphagovAccessibleAutocompleteItem[];
   @Input({ required: true }) public countrySelectOptions!: IGovUkSelectOptions[];
@@ -120,15 +128,29 @@ export class CasesMinorCreditorDetailsFormComponent extends AbstractFormBaseComp
     ],
   } as const;
 
+  public get countryHint(): string {
+    return casesUnavailableCountryMessage(this.context?.unavailableCountry, this.form.controls[F.countryId].value);
+  }
+
+  public get readOnlyBankType(): string | undefined {
+    const banking = this.context?.banking;
+    return banking && banking.access !== 'editable' ? banking.label : undefined;
+  }
+
   private snapshot(): (string | number | null)[] {
     const data = this.form.getRawValue();
     return Object.values(F).map((key) => {
+      if (this.form.controls[key].disabled) return null;
       const value = data[key];
       if (!this.form.valid) return value;
       if (key === F.countryId) return Number(value);
       const text = String(value ?? '').trim();
       return key === F.ukSortCode ? text.replaceAll('-', '') : text || null;
     });
+  }
+
+  private applyBranches(): void {
+    applyMinorCreditorBranches(this.form, (names) => this.clearBranchErrors(names), this.context, this.initialFormData);
   }
 
   private clearBranchErrors(names: readonly string[]): void {
@@ -147,7 +169,7 @@ export class CasesMinorCreditorDetailsFormComponent extends AbstractFormBaseComp
 
   public acceptSavedData(data: ICasesMinorCreditorFormData): void {
     this.form.patchValue(data, { emitEvent: false });
-    applyMinorCreditorBranches(this.form, (names) => this.clearBranchErrors(names));
+    this.applyBranches();
     this.entrySnapshot = this.snapshot();
     this.form.markAsPristine();
     this.formSubmitted = false;
@@ -156,6 +178,7 @@ export class CasesMinorCreditorDetailsFormComponent extends AbstractFormBaseComp
 
   public override handleFormSubmit(event: SubmitEvent): void {
     event.preventDefault();
+    if (this.pending) return;
     this.handleErrorMessages();
     if (!this.form.valid) {
       super.handleFormSubmit(event);
@@ -170,20 +193,34 @@ export class CasesMinorCreditorDetailsFormComponent extends AbstractFormBaseComp
   }
 
   public override ngOnInit(): void {
-    this.form = createMinorCreditorForm(this.countryAutocompleteItems);
+    this.form = createMinorCreditorForm(this.countryAutocompleteItems, this.context);
+    if (this.context) {
+      this.fieldErrors = {
+        ...this.fieldErrors,
+        [F.addressLine1]: {
+          ...this.fieldErrors[F.addressLine1],
+          maxlength: { message: 'Address line 1 must be 35 characters or fewer', priority: 3 },
+        },
+      };
+    }
     this.setInitialErrorMessages();
     this.form.patchValue(this.initialFormData, { emitEvent: false });
-    applyMinorCreditorBranches(this.form, (names) => this.clearBranchErrors(names));
+    this.applyBranches();
     this.entrySnapshot = this.snapshot();
     this.form.markAsPristine();
 
     this.form.controls[F.creditorType].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => applyMinorCreditorBranches(this.form, (names) => this.clearBranchErrors(names)));
+      .subscribe(() => this.applyBranches());
     this.form.controls[F.bankType].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => applyMinorCreditorBranches(this.form, (names) => this.clearBranchErrors(names)));
+      .subscribe(() => this.applyBranches());
 
+    if (this.context?.unavailableCountry) {
+      this.form.controls[F.countryId].valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.changeDetector.markForCheck());
+    }
     super.ngOnInit();
   }
 }

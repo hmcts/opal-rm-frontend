@@ -26,10 +26,18 @@
           (dismissConfirmation)="dismiss()"
         />
       }
+      <app-account-details-freshness
+        idPrefix="minor-creditor-saved"
+        [warning]="false"
+        [confirmed]="savedConfirmation()"
+        [refreshDisabled]="false"
+        [confirmationMessage]="savedMessage"
+        (dismissConfirmation)="dismissSaved()"
+      />
       <app-minor-creditor-account-header
         [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
         [showActions]="actions() !== 'hidden'"
-        [returnTab]="detailsTab() ? 'creditor' : undefined"
+        [returnTab]="detailsTab() ? creditorTabKey : undefined"
       />
     }
 
@@ -57,7 +65,7 @@
             <a
               class="moj-sub-navigation__link"
               [routerLink]="[]"
-              fragment="creditor"
+              [fragment]="creditorTabKey"
               [attr.aria-current]="detailsTab() ? 'page' : null"
               >Creditor</a
             >

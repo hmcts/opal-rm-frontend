@@ -1,5 +1,13 @@
-import { createAccountChangePermissionGuard } from '../../routing/account-change-permission.guard';
-import { MINOR_CREDITOR_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
+import { accountChangeRouteId } from '../../routing/account-change-context';
+import { minorCreditorAccountChangeCanDeactivateGuard } from './minor-creditor-account-change-can-deactivate.guard';
+import { minorCreditorAccountChangeResolver } from './minor-creditor-account-change.resolver';
+import { MinorCreditorAccountChangeMapperService } from '../services/minor-creditor-account-change-mapper.service';
+import { MinorCreditorAccountChangeStore } from '../stores/minor-creditor-account-change.store';
+import {
+  MINOR_CREDITOR_ACCOUNT_ROUTE,
+  MINOR_CREDITOR_ACCOUNT_TAB,
+  MINOR_CREDITOR_ACCOUNT_ID_PARAM,
+} from '../../routing/cases-account-details-root.constant';
 import { creditorAccountGuard } from '../../routing/creditor-account.guard';
 import type { Routes } from '@angular/router';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
@@ -14,13 +22,7 @@ const loadMinorCreditor = () =>
     (module) => module.CasesAccountMinorCreditorDetailsComponent,
   );
 
-const changeGuard = createAccountChangePermissionGuard({
-  idParam: 'creditorAccountId',
-  accountRoute: MINOR_CREDITOR_ACCOUNT_ROUTE,
-  entity: 'creditor',
-  header: (maintenance, id) => maintenance.getMinorCreditorAccountHeaderSummary(id),
-});
-const loadChange = () =>
+const loadDenied = () =>
   import('../../components/account-details-change-placeholder/account-details-change-placeholder.component').then(
     (module) => module.AccountDetailsChangePlaceholderComponent,
   );
@@ -31,30 +33,36 @@ const minorCreditorAccountPages: Routes = [
     loadComponent: loadMinorCreditor,
     data: { title: 'Minor creditor account details' },
     providers: [AccountDetailsReadService],
-    resolve: { title: TitleResolver, creditor: minorCreditorAccountDetailsResolver },
+    resolve: { title: TitleResolver, [MINOR_CREDITOR_ACCOUNT_TAB]: minorCreditorAccountDetailsResolver },
   },
   {
     path: 'creditor/change',
     data: {
       ...PRIMARY_NAV_HIDDEN_ROUTE_DATA,
       accountRoute: MINOR_CREDITOR_ACCOUNT_ROUTE,
-      idParam: 'creditorAccountId',
-      returnTab: 'creditor',
+      idParam: MINOR_CREDITOR_ACCOUNT_ID_PARAM,
+      returnTab: MINOR_CREDITOR_ACCOUNT_TAB,
       returnLinkId: 'minor-creditor-account-change-return',
     },
     children: [
       {
         path: '',
         pathMatch: 'full',
-        loadComponent: loadChange,
-        canActivate: [changeGuard],
+        loadComponent: () =>
+          import('../components/cases-account-minor-creditor-change/cases-account-minor-creditor-change.component').then(
+            (module) => module.CasesAccountMinorCreditorChangeComponent,
+          ),
+        canDeactivate: [minorCreditorAccountChangeCanDeactivateGuard],
+        runGuardsAndResolvers: (from, to) =>
+          accountChangeRouteId(from, MINOR_CREDITOR_ACCOUNT_ID_PARAM) !==
+          accountChangeRouteId(to, MINOR_CREDITOR_ACCOUNT_ID_PARAM),
         providers: [AccountDetailsReadService],
-        data: { title: 'Change Minor creditor details', heading: 'Change Minor creditor details', linkText: 'Cancel' },
-        resolve: { title: TitleResolver },
+        data: { title: 'Change Minor creditor details' },
+        resolve: { title: TitleResolver, minorCreditorChange: minorCreditorAccountChangeResolver },
       },
       {
         path: 'permission-denied',
-        loadComponent: loadChange,
+        loadComponent: loadDenied,
         data: { title: 'Permission denied', heading: 'You do not have permission for this', linkText: 'Go back' },
         resolve: { title: TitleResolver },
       },
@@ -70,7 +78,8 @@ const minorCreditorAccountPages: Routes = [
 
 export const casesAccountMinorCreditorRoutes: Routes = [
   {
-    path: 'minor-creditor/:creditorAccountId',
+    path: `minor-creditor/:${MINOR_CREDITOR_ACCOUNT_ID_PARAM}`,
+    providers: [MinorCreditorAccountChangeStore, MinorCreditorAccountChangeMapperService, AccountDetailsReadService],
     canActivate: [authGuard, accountGuard],
     canActivateChild: [creditorAccountGuard],
     children: minorCreditorAccountPages,

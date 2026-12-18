@@ -1,4 +1,4 @@
-export interface ICasesCreateCasefileMinorCreditorFormData {
+export interface ICasesMinorCreditorFormData {
   create_casefile_minor_creditor_type: 'individual' | 'organisation' | null;
   create_casefile_minor_creditor_title: string | null;
   create_casefile_minor_creditor_first_names: string | null;

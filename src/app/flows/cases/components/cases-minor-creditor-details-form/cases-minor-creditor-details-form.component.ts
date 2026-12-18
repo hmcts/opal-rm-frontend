@@ -17,22 +17,21 @@ import { GovukErrorSummaryComponent } from '@hmcts/opal-frontend-common/componen
 import { GovukRadiosItemComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-radio';
 import type { IGovUkSelectOptions } from '@hmcts/opal-frontend-common/components/govuk/govuk-select/interfaces';
 import { GovukTextInputComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-text-input';
-import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
-import type { ICasesAddressFieldNames } from '../../../components/cases-address/interfaces/cases-address-field-names.interface';
-import { CasesBankDetailsComponent } from '../../../components/cases-bank-details/cases-bank-details.component';
-import type { ICasesBankDetailsFieldNames } from '../../../components/cases-bank-details/interfaces/cases-bank-details-field-names.interface';
-import { CASES_APPLICANT_BANK_OPTIONS } from '../../../constants/cases-applicant-bank-options.constant';
-import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_ERRORS } from '../constants/cases-create-casefile-minor-creditor-field-errors.constant';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
-import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
-import type { ICasesCreateCasefileMinorCreditorForm } from '../interfaces/cases-create-casefile-minor-creditor-form.interface';
+import { CasesAddressComponent } from '../cases-address/cases-address.component';
+import type { ICasesAddressFieldNames } from '../cases-address/interfaces/cases-address-field-names.interface';
+import { CasesBankDetailsComponent } from '../cases-bank-details/cases-bank-details.component';
+import type { ICasesBankDetailsFieldNames } from '../cases-bank-details/interfaces/cases-bank-details-field-names.interface';
+import { CASES_APPLICANT_BANK_OPTIONS } from '../../constants/cases-applicant-bank-options.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../constants/cases-applicant-bank-types.constant';
+import { CASES_MINOR_CREDITOR_FIELD_ERRORS } from './constants/cases-minor-creditor-field-errors.constant';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from './constants/cases-minor-creditor-field-names.constant';
+import type { ICasesMinorCreditorFormData } from './interfaces/cases-minor-creditor-form-data.interface';
+import type { ICasesMinorCreditorForm } from './interfaces/cases-minor-creditor-form.interface';
 import {
   applyMinorCreditorBranches,
   createMinorCreditorForm,
-  type CasesCreateCasefileMinorCreditorFormGroup,
-} from '../utils/cases-create-casefile-minor-creditor-form';
-import { toMinorCreditorDetails, toMinorCreditorFormData } from '../utils/cases-create-casefile-minor-creditor-mapper';
+  type CasesMinorCreditorFormGroup,
+} from './utils/cases-minor-creditor-form';
 
 @Component({
   selector: 'app-cases-create-casefile-minor-creditor-details-form',
@@ -45,23 +44,23 @@ import { toMinorCreditorDetails, toMinorCreditorFormData } from '../utils/cases-
     CasesAddressComponent,
     CasesBankDetailsComponent,
   ],
-  templateUrl: './cases-create-casefile-minor-creditor-details-form.component.html',
+  templateUrl: './cases-minor-creditor-details-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CasesCreateCasefileMinorCreditorDetailsFormComponent extends AbstractFormBaseComponent implements OnInit {
+export class CasesMinorCreditorDetailsFormComponent extends AbstractFormBaseComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
-  private entrySnapshot!: ICasesCreateCasefileMinorCreditorFormData;
+  private entrySnapshot!: (string | number | null)[];
 
-  protected override fieldErrors = CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_ERRORS;
-  @Output() protected override formSubmit = new EventEmitter<ICasesCreateCasefileMinorCreditorForm>();
+  protected override fieldErrors = CASES_MINOR_CREDITOR_FIELD_ERRORS;
+  @Output() protected override formSubmit = new EventEmitter<ICasesMinorCreditorForm>();
   // eslint-disable-next-line @angular-eslint/no-output-native
   @Output() public readonly cancel = new EventEmitter<void>();
 
-  @Input({ required: true }) public initialFormData!: ICasesCreateCasefileMinorCreditorFormData;
+  @Input({ required: true }) public initialFormData!: ICasesMinorCreditorFormData;
   @Input({ required: true }) public countryAutocompleteItems!: IAlphagovAccessibleAutocompleteItem[];
   @Input({ required: true }) public countrySelectOptions!: IGovUkSelectOptions[];
 
-  public override form!: CasesCreateCasefileMinorCreditorFormGroup;
+  public override form!: CasesMinorCreditorFormGroup;
   public readonly fieldNames = F;
   public readonly identityOptions = [
     {
@@ -121,9 +120,15 @@ export class CasesCreateCasefileMinorCreditorDetailsFormComponent extends Abstra
     ],
   } as const;
 
-  private normalizeCurrentData(): ICasesCreateCasefileMinorCreditorFormData {
+  private snapshot(): (string | number | null)[] {
     const data = this.form.getRawValue();
-    return this.form.valid ? toMinorCreditorFormData(toMinorCreditorDetails(data)) : data;
+    return Object.values(F).map((key) => {
+      const value = data[key];
+      if (!this.form.valid) return value;
+      if (key === F.countryId) return Number(value);
+      const text = String(value ?? '').trim();
+      return key === F.ukSortCode ? text.replaceAll('-', '') : text || null;
+    });
   }
 
   private clearBranchErrors(names: readonly string[]): void {
@@ -136,14 +141,14 @@ export class CasesCreateCasefileMinorCreditorDetailsFormComponent extends Abstra
   }
 
   protected override hasUnsavedChanges(): boolean {
-    const current = this.normalizeCurrentData();
-    return Object.values(F).some((fieldName) => current[fieldName] !== this.entrySnapshot[fieldName]);
+    const current = this.snapshot();
+    return current.some((value, index) => value !== this.entrySnapshot[index]);
   }
 
-  public acceptSavedData(data: ICasesCreateCasefileMinorCreditorFormData): void {
+  public acceptSavedData(data: ICasesMinorCreditorFormData): void {
     this.form.patchValue(data, { emitEvent: false });
     applyMinorCreditorBranches(this.form, (names) => this.clearBranchErrors(names));
-    this.entrySnapshot = this.normalizeCurrentData();
+    this.entrySnapshot = this.snapshot();
     this.form.markAsPristine();
     this.formSubmitted = false;
     this.unsavedChanges.emit(false);
@@ -169,7 +174,7 @@ export class CasesCreateCasefileMinorCreditorDetailsFormComponent extends Abstra
     this.setInitialErrorMessages();
     this.form.patchValue(this.initialFormData, { emitEvent: false });
     applyMinorCreditorBranches(this.form, (names) => this.clearBranchErrors(names));
-    this.entrySnapshot = this.normalizeCurrentData();
+    this.entrySnapshot = this.snapshot();
     this.form.markAsPristine();
 
     this.form.controls[F.creditorType].valueChanges

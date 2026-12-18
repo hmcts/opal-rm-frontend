@@ -5,13 +5,13 @@ import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../service
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from '../routing/constants/cases-create-casefile-routing-paths.constant';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
 import { cancelOrderTermAmendmentAfterNavigation } from '../utils/cases-create-casefile-order-term-amendment-navigation';
-import { CasesCreateCasefileMinorCreditorDetailsFormComponent } from './cases-create-casefile-minor-creditor-details-form/cases-create-casefile-minor-creditor-details-form.component';
-import type { ICasesCreateCasefileMinorCreditorForm } from './interfaces/cases-create-casefile-minor-creditor-form.interface';
+import { CasesMinorCreditorDetailsFormComponent } from '../../components/cases-minor-creditor-details-form/cases-minor-creditor-details-form.component';
+import type { ICasesMinorCreditorForm } from '../../components/cases-minor-creditor-details-form/interfaces/cases-minor-creditor-form.interface';
 import { toMinorCreditorDetails, toMinorCreditorFormData } from './utils/cases-create-casefile-minor-creditor-mapper';
 
 @Component({
   selector: 'app-cases-create-casefile-minor-creditor-details',
-  imports: [CasesCreateCasefileMinorCreditorDetailsFormComponent],
+  imports: [CasesMinorCreditorDetailsFormComponent],
   templateUrl: './cases-create-casefile-minor-creditor-details.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,7 +23,7 @@ export class CasesCreateCasefileMinorCreditorDetailsComponent
   private readonly navigationRouter = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly store = inject(CasesCreateCasefileStore);
-  private readonly formComponent = viewChild(CasesCreateCasefileMinorCreditorDetailsFormComponent);
+  private readonly formComponent = viewChild(CasesMinorCreditorDetailsFormComponent);
   private readonly entryTermId = this.store.currentOrderTermId();
   private readonly paths = CASES_CREATE_CASEFILE_ROUTING_PATHS;
   private readonly summaryPath = '/' + this.paths.root + '/' + this.paths.children.minorCreditorSummary;
@@ -74,7 +74,7 @@ export class CasesCreateCasefileMinorCreditorDetailsComponent
     this.store.setUnsavedChanges(unsavedChanges);
   }
 
-  public handleFormSubmit(value: ICasesCreateCasefileMinorCreditorForm): void {
+  public handleFormSubmit(value: ICasesMinorCreditorForm): void {
     if (this.navigationInFlight || this.entryTermId === null || this.store.currentOrderTermId() !== this.entryTermId)
       return;
     const details = toMinorCreditorDetails(value.formData);

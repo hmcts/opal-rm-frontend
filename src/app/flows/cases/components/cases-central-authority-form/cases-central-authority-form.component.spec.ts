@@ -240,15 +240,36 @@ describe('CasesCentralAuthorityFormComponent', () => {
       component.pending = true;
       component.handleFormSubmit(new SubmitEvent('submit'));
       expect(submit).toHaveBeenCalledOnce();
-      const actions = fixture.nativeElement.querySelector('.govuk-button-group');
-      expect(actions.dispatchEvent(new MouseEvent('mousedown', { cancelable: true }))).toBe(true);
-      const chooser = document.createElement('input');
-      chooser.id = FIELD_NAMES.majorCreditorId + '-autocomplete';
-      actions.appendChild(chooser);
-      chooser.focus();
-      expect(actions.dispatchEvent(new MouseEvent('mousedown', { cancelable: true }))).toBe(false);
-      actions.querySelector('a').click();
+      fixture.nativeElement.querySelector('.govuk-button-group a').click();
       expect(cancel).toHaveBeenCalledOnce();
+    });
+
+    it.each(['input', 'option'])('commits the focused %s on activation before validating Save', (target) => {
+      const submit = open(null);
+      const actions = fixture.nativeElement.querySelector('.govuk-button-group');
+      const save = actions.querySelector('button');
+      const press = () => save.dispatchEvent(new MouseEvent('mousedown', { cancelable: true, bubbles: true }));
+      expect(press()).toBe(true);
+      const chooser = fixture.debugElement.query(By.directive(AlphagovAccessibleAutocompleteComponent)).nativeElement;
+      const field = document.createElement('input');
+      chooser.appendChild(field);
+      field.value = centralAuthorityItems[0].name;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      const focused = target === 'input' ? field : document.createElement('li');
+      if (target === 'option') {
+        focused.setAttribute('role', 'option');
+        focused.tabIndex = -1;
+        chooser.appendChild(focused);
+      }
+      const control = component.form.controls[FIELD_NAMES.majorCreditorId];
+      focused.addEventListener('blur', () => control.setValue(901));
+      focused.focus();
+      expect(press()).toBe(false);
+      expect(control.invalid).toBe(true);
+      save.click();
+      expect(submit).toHaveBeenCalledWith({
+        formData: { ...defaultFormData, [FIELD_NAMES.majorCreditorId]: 901, authorityCleared: false },
+      });
     });
 
     it.each([null, 901])('distinguishes a typo from a clear starting at %s', (choice) => {

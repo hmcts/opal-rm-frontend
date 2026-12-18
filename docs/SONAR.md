@@ -77,6 +77,8 @@ independently named and are populated by mappers at the form-to-domain boundary.
 
 The Respondent form is shared under `src/app/flows/cases/components/cases-respondent-details-form/`.
 The Applicant Individual/Organisation forms and bank controls are also shared under Cases `components/`.
+The shared Minor Creditor form lives under `components/cases-minor-creditor-details-form/` and keeps the
+`create_casefile_minor_creditor_` control and error target identifiers in both journeys.
 The canonical identifier check scans both creation and shared Cases templates. Moving a form into shared code
 preserves its existing control keys and DOM identifiers, including the `create_casefile_respondent_details_` prefix.
 

@@ -7,10 +7,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ICasesCreateCasefileState } from '../interfaces/cases-create-casefile-state.interface';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
 import { CasesCreateCasefileMinorCreditorDetailsComponent } from './cases-create-casefile-minor-creditor-details.component';
-import { CasesCreateCasefileMinorCreditorDetailsFormComponent } from './cases-create-casefile-minor-creditor-details-form/cases-create-casefile-minor-creditor-details-form.component';
+import { CasesMinorCreditorDetailsFormComponent } from '../../components/cases-minor-creditor-details-form/cases-minor-creditor-details-form.component';
 import { MINOR_CREDITOR_DETAILS_MOCK } from './mocks/cases-create-casefile-minor-creditor.mock';
 import { toMinorCreditorFormData } from './utils/cases-create-casefile-minor-creditor-mapper';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from './constants/cases-create-casefile-minor-creditor-field-names.constant';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
 
 const term = {
   termId: 1,
@@ -135,8 +135,8 @@ describe('CasesCreateCasefileMinorCreditorDetailsComponent', () => {
     fixture.detectChanges();
     component.handleFormSubmit(submission());
     await fixture.whenStable();
-    const child = fixture.debugElement.query(By.directive(CasesCreateCasefileMinorCreditorDetailsFormComponent))
-      .componentInstance as CasesCreateCasefileMinorCreditorDetailsFormComponent;
+    const child = fixture.debugElement.query(By.directive(CasesMinorCreditorDetailsFormComponent))
+      .componentInstance as CasesMinorCreditorDetailsFormComponent;
     child.form.controls[F.organisationName].setValue('Changed creditor');
     expect(store.unsavedChanges()).toBe(true);
     child.handleFormSubmit(new SubmitEvent('submit'));

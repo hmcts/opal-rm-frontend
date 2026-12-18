@@ -6,7 +6,7 @@ import {
   createCountriesUnavailableProblem,
 } from '../mocks/countries.mock';
 import { Router } from '@angular/router';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-minor-creditor-details/constants/cases-create-casefile-minor-creditor-field-names.constant';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from 'src/app/flows/cases/components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
 import type { ICasesCreateCasefileMinorCreditorDetails } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-minor-creditor-details.interface';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { CreateCasefileSelectors as S } from '../../../shared/selectors/create-casefile.selectors';

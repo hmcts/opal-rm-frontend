@@ -1,19 +1,21 @@
+import type { CasesMinorCreditorAccountContext } from './interfaces/cases-minor-creditor-account-context.interface';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
-import { CasesBankDetailsComponent } from '../../../components/cases-bank-details/cases-bank-details.component';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
-import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
-import { toMinorCreditorFormData } from '../utils/cases-create-casefile-minor-creditor-mapper';
-import { CasesCreateCasefileMinorCreditorDetailsFormComponent } from './cases-create-casefile-minor-creditor-details-form.component';
+import { CasesAddressComponent } from '../cases-address/cases-address.component';
+import { CasesBankDetailsComponent } from '../cases-bank-details/cases-bank-details.component';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from './constants/cases-minor-creditor-field-names.constant';
+import type { ICasesMinorCreditorFormData } from './interfaces/cases-minor-creditor-form-data.interface';
+import { EMPTY_MINOR_CREDITOR_FORM } from './constants/cases-minor-creditor-empty-form.constant';
+import { CasesMinorCreditorDetailsFormComponent } from './cases-minor-creditor-details-form.component';
 
-describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
+describe('CasesMinorCreditorDetailsFormComponent', () => {
   const countries = [{ name: 'United Kingdom', value: 826 }];
 
-  const render = (initialFormData = toMinorCreditorFormData(null)) => {
-    const fixture = TestBed.createComponent(CasesCreateCasefileMinorCreditorDetailsFormComponent);
+  const render = (initialFormData = { ...EMPTY_MINOR_CREDITOR_FORM }, context?: CasesMinorCreditorAccountContext) => {
+    const fixture = TestBed.createComponent(CasesMinorCreditorDetailsFormComponent);
+    if (context) fixture.componentRef.setInput('context', context);
     fixture.componentRef.setInput('initialFormData', initialFormData);
     fixture.componentRef.setInput('countryAutocompleteItems', countries);
     fixture.componentRef.setInput('countrySelectOptions', countries);
@@ -21,8 +23,8 @@ describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
     return fixture;
   };
 
-  const validOrganisationNone = (): ICasesCreateCasefileMinorCreditorFormData => ({
-    ...toMinorCreditorFormData(null),
+  const validOrganisationNone = (): ICasesMinorCreditorFormData => ({
+    ...EMPTY_MINOR_CREDITOR_FORM,
     [F.creditorType]: 'organisation',
     [F.organisationName]: 'Example creditor',
     [F.addressLine1]: '1 Test Street',
@@ -42,7 +44,7 @@ describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     await TestBed.configureTestingModule({
-      imports: [CasesCreateCasefileMinorCreditorDetailsFormComponent],
+      imports: [CasesMinorCreditorDetailsFormComponent],
       providers: [provideRouter([])],
     }).compileComponents();
   });
@@ -314,5 +316,137 @@ describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
 
     expect(emitted).toHaveBeenCalledOnce();
     expect(fixture.componentInstance.form.getRawValue()).toEqual(validOrganisationNone());
+  });
+
+  it('compares normalised valid values and retains raw invalid edits when checking for unsaved changes', () => {
+    const fixture = render({
+      ...validOrganisationNone(),
+      [F.bankType]: 'uk',
+      [F.ukNameOnAccount]: 'Test payee',
+      [F.ukAccountNumber]: '00001234',
+      [F.ukPaymentReference]: 'Test payment',
+      [F.ukSortCode]: '001122',
+    });
+    const component = fixture.componentInstance;
+    const changed = vi.spyOn(component['unsavedChanges'], 'emit');
+    const controls = component.form.controls;
+    controls[F.ukSortCode].setValue('00-11-22');
+    controls[F.countryId].setValue('826');
+    controls[F.addressLine2].setValue('  ');
+    controls[F.organisationName].setValue(' Example creditor ');
+    expect(changed).toHaveBeenLastCalledWith(false);
+    controls[F.ukSortCode].setValue('00-11-');
+    expect(changed).toHaveBeenLastCalledWith(true);
+    controls[F.ukSortCode].setValue('001122');
+    expect(changed).toHaveBeenLastCalledWith(false);
+    controls[F.bankType].setValue('none');
+    expect(changed).toHaveBeenLastCalledWith(true);
+  });
+
+  describe('account mode', () => {
+    const account = (
+      data = validOrganisationNone(),
+      banking: CasesMinorCreditorAccountContext['banking'] = { access: 'editable', originalNonUkNumber: null },
+    ) => render(data, { caption: 'Test account', banking, unavailableCountry: { id: 999, name: null } });
+
+    it('uses the account caption, limits line 1 to 35 code points and requires an active selection', () => {
+      const fixture = account({ ...validOrganisationNone(), [F.countryId]: null });
+      const controls = fixture.componentInstance.form.controls;
+      expect(fixture.nativeElement.textContent).toContain('Test account');
+      expect(fixture.nativeElement.textContent).toContain('The previously selected country is no longer available.');
+      expect(fixture.nativeElement.textContent).toContain('Save changes');
+      expect(fixture.componentInstance.form.pristine).toBe(true);
+      const boundary = 'A'.repeat(34) + '𠮷';
+      controls[F.addressLine1].setValue(boundary);
+      expect(controls[F.addressLine1].valid).toBe(true);
+      controls[F.addressLine1].setValue(boundary + 'a');
+      submit(fixture);
+      expect(fixture.nativeElement.textContent).toContain('Address line 1 must be 35 characters or fewer');
+      expect(fixture.nativeElement.textContent).toContain('Select a country');
+      controls[F.countryId].setValue(826);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('no longer available');
+    });
+
+    it.each([
+      [F.firstNames, 45],
+      [F.lastName, 45],
+      [F.organisationName, 60],
+    ] as const)('preserves the original %s only in the account editor', (field, length) => {
+      const original = 'X'.repeat(length);
+      const data: ICasesMinorCreditorFormData = {
+        ...validOrganisationNone(),
+        [F.creditorType]: field === F.organisationName ? 'organisation' : 'individual',
+        [F.firstNames]: 'First',
+        [F.lastName]: 'Last',
+        [field]: original,
+      };
+      const { form } = account(data).componentInstance;
+      const name = form.controls[field];
+      expect(form.valid).toBe(true);
+      form.controls[F.bankType].setValue('none');
+      expect(name.valid).toBe(true);
+      name.setValue('Y'.repeat(41));
+      expect(name.hasError('maxlength')).toBe(true);
+      name.setValue('Y'.repeat(40));
+      expect(name.valid).toBe(true);
+      name.setValue('  ');
+      expect(name.hasError('required')).toBe(true);
+      name.setValue(original);
+      expect(name.valid).toBe(true);
+      expect(render(data).componentInstance.form.controls[field].hasError('maxlength')).toBe(true);
+    });
+
+    it('applies the name limit to a new identity after switching type', () => {
+      const { form } = account({ ...validOrganisationNone(), [F.organisationName]: 'Z'.repeat(60) }).componentInstance;
+      form.controls[F.creditorType].setValue('individual');
+      form.controls[F.firstNames].setValue('Z'.repeat(60));
+      expect(form.controls[F.firstNames].hasError('maxlength')).toBe(true);
+    });
+
+    it.each(['ACC-123', 'NONUK123', '1'.repeat(21)])(
+      'validates only changes to the original Non-UK number %s',
+      (original) => {
+        const fixture = account(
+          { ...validOrganisationNone(), [F.bankType]: 'non-uk', [F.nonUkAccountNumber]: original },
+          { access: 'editable', originalNonUkNumber: original },
+        );
+        const controls = fixture.componentInstance.form.controls;
+        const number = controls[F.nonUkAccountNumber];
+        expect(number.valid).toBe(true);
+        for (const value of ['NEW123', '1'.repeat(20), '1'.repeat(21) + '2', '', original]) {
+          number.setValue(value);
+          expect(number.valid).toBe(value === '' || value === original || value.length === 20);
+        }
+        controls[F.bankType].setValue('none');
+        controls[F.bankType].setValue('non-uk');
+        number.setValue('NEW123');
+        expect(number.hasError('pattern')).toBe(true);
+        number.setValue(original);
+        expect(number.valid).toBe(true);
+      },
+    );
+
+    it('excludes read-only banking even when a disabled control changes, and suppresses pending submissions', () => {
+      const fixture = account(validOrganisationNone(), { access: 'withheld', label: 'UK bank account' });
+      const component = fixture.componentInstance;
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      expect(fixture.nativeElement.textContent).toContain('UK bank account');
+      expect(fixture.nativeElement.textContent).toContain(
+        'You do not have permission to view bank details on this account',
+      );
+      expect(fixture.debugElement.query(By.directive(CasesBankDetailsComponent))).toBeNull();
+      expect(component.form.controls[F.bankType].disabled).toBe(true);
+      component.form.controls[F.bankType].setValue('uk');
+      expect(component.form.controls[F.ukNameOnAccount].disabled).toBe(true);
+      expect(component.form.valid).toBe(true);
+      expect(unsaved).not.toHaveBeenCalledWith(true);
+      const emitted = vi.spyOn(component['formSubmit'], 'emit');
+      fixture.componentRef.setInput('pending', true);
+      fixture.detectChanges();
+      submit(fixture);
+      expect(fixture.nativeElement.querySelector('form').hasAttribute('inert')).toBe(true);
+      expect(emitted).not.toHaveBeenCalled();
+    });
   });
 });

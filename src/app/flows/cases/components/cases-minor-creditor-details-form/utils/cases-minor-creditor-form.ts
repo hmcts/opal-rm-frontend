@@ -1,3 +1,5 @@
+import type { CasesMinorCreditorAccountContext } from '../interfaces/cases-minor-creditor-account-context.interface';
+import { casesApplicantNonUkAccountNumberValidator } from '../../../validators/cases-applicant-bank.validator';
 import {
   FormControl,
   FormGroup,
@@ -8,16 +10,16 @@ import {
 } from '@angular/forms';
 import { createCasesCountrySelectionValidator } from '../../../validators/cases-country-selection.validator';
 import { maxCodePointLengthValidator } from '../../../validators/cases-max-code-point-length.validator';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
-import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-minor-creditor-field-names.constant';
+import type { ICasesMinorCreditorFormData } from '../interfaces/cases-minor-creditor-form-data.interface';
 
-export type CasesCreateCasefileMinorCreditorFormControls = {
-  [K in keyof ICasesCreateCasefileMinorCreditorFormData]: FormControl<ICasesCreateCasefileMinorCreditorFormData[K]>;
+export type CasesMinorCreditorFormControls = {
+  [K in keyof ICasesMinorCreditorFormData]: FormControl<ICasesMinorCreditorFormData[K]>;
 };
 
-export type CasesCreateCasefileMinorCreditorFormGroup = FormGroup<CasesCreateCasefileMinorCreditorFormControls>;
+export type CasesMinorCreditorFormGroup = FormGroup<CasesMinorCreditorFormControls>;
 
-type MinorCreditorControlName = keyof ICasesCreateCasefileMinorCreditorFormData;
+type MinorCreditorControlName = keyof ICasesMinorCreditorFormData;
 type Branch = readonly { name: MinorCreditorControlName; validators: readonly ValidatorFn[] }[];
 
 const trimRequiredValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
@@ -44,34 +46,51 @@ export const minorCreditorSortCodeValidator: ValidatorFn = (control) => {
   return /^(?:\d{6}|\d{2}-\d{2}-\d{2})$/.test(value) ? null : { sortCodeFormat: true };
 };
 
-const INDIVIDUAL_BRANCH: Branch = [
-  { name: F.title, validators: optionalText(20) },
-  { name: F.firstNames, validators: requiredText(40) },
-  { name: F.lastName, validators: requiredText(40) },
-];
-const ORGANISATION_BRANCH: Branch = [{ name: F.organisationName, validators: requiredText(40) }];
+// Applicant-linked accounts can already have longer names. Only the exact saved value is exempt.
+function requiredName(original?: string | null): readonly ValidatorFn[] {
+  const length = Validators.maxLength(40);
+  return [trimRequiredValidator, (control) => (control.value === original ? null : length(control))];
+}
+
 const UK_BRANCH: Branch = [
   { name: F.ukNameOnAccount, validators: requiredText(18) },
   { name: F.ukSortCode, validators: [trimRequiredValidator, minorCreditorSortCodeValidator] },
   { name: F.ukAccountNumber, validators: [trimRequiredValidator, Validators.pattern(/^\d{6,8}$/)] },
   { name: F.ukPaymentReference, validators: requiredText(18) },
 ];
-const NON_UK_BRANCH: Branch = [
-  { name: F.nonUkNameOnAccount, validators: requiredText(18) },
-  { name: F.nonUkAccountNumber, validators: [Validators.pattern(/^\d{1,20}$/), Validators.maxLength(20)] },
-  { name: F.nonUkPaymentReference, validators: requiredText(18) },
-  { name: F.nonUkBicSwiftCode, validators: [Validators.pattern(/^[A-Za-z0-9]{8,11}$/)] },
-  { name: F.nonUkIban, validators: [Validators.pattern(/^[A-Za-z0-9]{1,34}$/)] },
-  { name: F.nonUkBankName, validators: [maxCodePointLengthValidator(100)] },
-  { name: F.nonUkBranchSortCode, validators: [Validators.pattern(/^\d+$/), Validators.maxLength(12)] },
-];
+function nonUkAccountNumber(original: string | null): ValidatorFn {
+  const numeric = casesApplicantNonUkAccountNumberValidator(original);
+  const length = Validators.maxLength(20);
+  return (control) => {
+    if (control.value === original) return null;
+    return numeric(control) ? { pattern: true } : length(control);
+  };
+}
+
+function nonUkBranch(context?: CasesMinorCreditorAccountContext): Branch {
+  const banking = context?.banking;
+  const validators =
+    banking?.access === 'editable'
+      ? [nonUkAccountNumber(banking.originalNonUkNumber)]
+      : [Validators.pattern(/^\d{1,20}$/), Validators.maxLength(20)];
+  return [
+    { name: F.nonUkNameOnAccount, validators: requiredText(18) },
+    { name: F.nonUkAccountNumber, validators },
+    { name: F.nonUkPaymentReference, validators: requiredText(18) },
+    { name: F.nonUkBicSwiftCode, validators: [Validators.pattern(/^[A-Za-z0-9]{8,11}$/)] },
+    { name: F.nonUkIban, validators: [Validators.pattern(/^[A-Za-z0-9]{1,34}$/)] },
+    { name: F.nonUkBankName, validators: [maxCodePointLengthValidator(100)] },
+    { name: F.nonUkBranchSortCode, validators: [Validators.pattern(/^\d+$/), Validators.maxLength(12)] },
+  ];
+}
 
 const disabledControl = <T>(): FormControl<T | null> => new FormControl<T | null>({ value: null, disabled: true });
 
 export const createMinorCreditorForm = (
   countryOptions: readonly { value: string | number }[],
-): CasesCreateCasefileMinorCreditorFormGroup =>
-  new FormGroup<CasesCreateCasefileMinorCreditorFormControls>({
+  context?: CasesMinorCreditorAccountContext,
+): CasesMinorCreditorFormGroup =>
+  new FormGroup<CasesMinorCreditorFormControls>({
     [F.creditorType]: new FormControl<'individual' | 'organisation' | null>(
       null,
       selectionValidator(['individual', 'organisation']),
@@ -80,14 +99,20 @@ export const createMinorCreditorForm = (
     [F.firstNames]: disabledControl<string>(),
     [F.lastName]: disabledControl<string>(),
     [F.organisationName]: disabledControl<string>(),
-    [F.addressLine1]: new FormControl<string | null>(null, [...requiredText(40)]),
+    [F.addressLine1]: new FormControl<string | null>(
+      null,
+      context ? [trimRequiredValidator, maxCodePointLengthValidator(35)] : [...requiredText(40)],
+    ),
     [F.addressLine2]: new FormControl<string | null>(null, Validators.maxLength(30)),
     [F.addressLine3]: new FormControl<string | null>(null, Validators.maxLength(30)),
     [F.addressLine4]: new FormControl<string | null>(null, Validators.maxLength(30)),
     [F.addressLine5]: new FormControl<string | null>(null, Validators.maxLength(30)),
     [F.postalOrZipCode]: new FormControl<string | null>(null, Validators.maxLength(10)),
     [F.countryId]: new FormControl<number | string | null>(null, createCasesCountrySelectionValidator(countryOptions)),
-    [F.bankType]: new FormControl<'uk' | 'non-uk' | 'none' | null>(null, selectionValidator(['uk', 'non-uk', 'none'])),
+    [F.bankType]: new FormControl<'uk' | 'non-uk' | 'none' | null>(
+      { value: null, disabled: !!context && context.banking.access !== 'editable' },
+      selectionValidator(['uk', 'non-uk', 'none']),
+    ),
     [F.ukNameOnAccount]: disabledControl<string>(),
     [F.ukSortCode]: disabledControl<string>(),
     [F.ukAccountNumber]: disabledControl<string>(),
@@ -102,7 +127,7 @@ export const createMinorCreditorForm = (
   });
 
 const applyBranch = (
-  form: CasesCreateCasefileMinorCreditorFormGroup,
+  form: CasesMinorCreditorFormGroup,
   branch: Branch,
   active: boolean,
   clearErrors: (names: readonly string[]) => void,
@@ -124,14 +149,23 @@ const applyBranch = (
 };
 
 export const applyMinorCreditorBranches = (
-  form: CasesCreateCasefileMinorCreditorFormGroup,
+  form: CasesMinorCreditorFormGroup,
   clearErrors: (names: readonly string[]) => void,
+  context?: CasesMinorCreditorAccountContext,
+  initial?: ICasesMinorCreditorFormData,
 ): void => {
   const creditorType = form.controls[F.creditorType].value;
-  const bankType = form.controls[F.bankType].value;
-  applyBranch(form, INDIVIDUAL_BRANCH, creditorType === 'individual', clearErrors);
-  applyBranch(form, ORGANISATION_BRANCH, creditorType === 'organisation', clearErrors);
+  const bankType = form.controls[F.bankType].enabled ? form.controls[F.bankType].value : null;
+  const original = context && initial?.[F.creditorType] === creditorType ? initial : undefined;
+  const individual: Branch = [
+    { name: F.title, validators: optionalText(20) },
+    { name: F.firstNames, validators: requiredName(original?.[F.firstNames]) },
+    { name: F.lastName, validators: requiredName(original?.[F.lastName]) },
+  ];
+  const organisation: Branch = [{ name: F.organisationName, validators: requiredName(original?.[F.organisationName]) }];
+  applyBranch(form, individual, creditorType === 'individual', clearErrors);
+  applyBranch(form, organisation, creditorType === 'organisation', clearErrors);
   applyBranch(form, UK_BRANCH, bankType === 'uk', clearErrors);
-  applyBranch(form, NON_UK_BRANCH, bankType === 'non-uk', clearErrors);
+  applyBranch(form, nonUkBranch(context), bankType === 'non-uk', clearErrors);
   form.updateValueAndValidity({ emitEvent: false });
 };

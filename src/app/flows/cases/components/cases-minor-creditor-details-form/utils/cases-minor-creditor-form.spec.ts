@@ -1,8 +1,8 @@
 import type { AbstractControl } from '@angular/forms';
 import { describe, expect, it, vi } from 'vitest';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_ERRORS } from '../constants/cases-create-casefile-minor-creditor-field-errors.constant';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
-import { applyMinorCreditorBranches, createMinorCreditorForm } from './cases-create-casefile-minor-creditor-form';
+import { CASES_MINOR_CREDITOR_FIELD_ERRORS } from '../constants/cases-minor-creditor-field-errors.constant';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-minor-creditor-field-names.constant';
+import { applyMinorCreditorBranches, createMinorCreditorForm } from './cases-minor-creditor-form';
 
 const countries = [{ value: 826 }, { value: '840' }] as const;
 
@@ -300,7 +300,7 @@ describe('minor creditor conditional branches', () => {
 
 describe('minor creditor error configuration', () => {
   it('uses the approved sort-code messages and priorities', () => {
-    expect(CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_ERRORS[F.ukSortCode]).toEqual({
+    expect(CASES_MINOR_CREDITOR_FIELD_ERRORS[F.ukSortCode]).toEqual({
       required: { message: 'Enter sort code', priority: 1 },
       sortCodeFormat: { message: 'Enter correct sort code', priority: 2 },
       sortCodeLength: { message: 'Sort code must only contain 6 numbers', priority: 3 },
@@ -308,10 +308,10 @@ describe('minor creditor error configuration', () => {
   });
 
   it('does not require either international identifier', () => {
-    expect(CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_ERRORS[F.nonUkBicSwiftCode]).toEqual({
+    expect(CASES_MINOR_CREDITOR_FIELD_ERRORS[F.nonUkBicSwiftCode]).toEqual({
       pattern: { message: 'Enter correct BIC or SWIFT code or IBAN number', priority: 2 },
     });
-    expect(CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_ERRORS[F.nonUkIban]).toEqual({
+    expect(CASES_MINOR_CREDITOR_FIELD_ERRORS[F.nonUkIban]).toEqual({
       pattern: { message: 'Enter correct BIC or SWIFT code or IBAN number', priority: 2 },
     });
   });

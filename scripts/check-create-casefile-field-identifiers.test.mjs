@@ -24,14 +24,14 @@ const orderTermsSummaryTemplatePath = `${createCasefilePath}/cases-create-casefi
 const orderTermsInputPageTemplatePath = `${createCasefilePath}/cases-create-casefile-order-terms-input/cases-create-casefile-order-terms-input.component.html`;
 const orderTermCreditorDirectory = 'cases-create-casefile-order-term-creditor';
 const orderTermCreditorTemplatePath = `${createCasefilePath}/${orderTermCreditorDirectory}/cases-create-casefile-order-term-creditor-form/cases-create-casefile-order-term-creditor-form.component.html`;
-const minorCreditorDirectory = 'cases-create-casefile-minor-creditor-details';
-const minorCreditorTemplatePath = `${createCasefilePath}/${minorCreditorDirectory}/cases-create-casefile-minor-creditor-details-form/cases-create-casefile-minor-creditor-details-form.component.html`;
+const minorCreditorDirectory = '../components/cases-minor-creditor-details-form';
+const minorCreditorTemplatePath = `${createCasefilePath}/${minorCreditorDirectory}/cases-minor-creditor-details-form.component.html`;
 const temporaryRepositories = [];
 
 const supportingFieldNameConstants = [
   {
-    path: `${minorCreditorDirectory}/constants/cases-create-casefile-minor-creditor-field-names.constant.ts`,
-    exportName: 'CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES',
+    path: `${minorCreditorDirectory}/constants/cases-minor-creditor-field-names.constant.ts`,
+    exportName: 'CASES_MINOR_CREDITOR_FIELD_NAMES',
     key: 'creditorType',
     value: 'create_casefile_minor_creditor_type',
   },
@@ -146,6 +146,7 @@ test('prints the exact success message for canonical field maps and controls', a
 });
 
 for (const [context, templatePath] of [
+  ['shared Minor Creditor form', minorCreditorTemplatePath],
   [
     'shared Respondent form',
     'src/app/flows/cases/components/cases-respondent-details-form/cases-respondent-details-form.component.html',

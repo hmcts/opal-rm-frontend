@@ -8,6 +8,8 @@ import { map } from 'rxjs';
 import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
 import {
   APPLICANT_ACCOUNT_ID_PARAM,
+  MINOR_CREDITOR_ACCOUNT_TAB,
+  MINOR_CREDITOR_ACCOUNT_ID_PARAM,
   APPLICANT_ACCOUNT_TAB,
 } from '../../../routing/cases-account-details-root.constant';
 import type { ResolvedAccountDetails } from '../../../services/account-details-read.service';
@@ -17,7 +19,7 @@ import { AccountDetailsFocus } from '../../../utils/account-details-focus';
 
 const ACCOUNT_ID_PARAMS = {
   [APPLICANT_ACCOUNT_TAB]: APPLICANT_ACCOUNT_ID_PARAM,
-  creditor: 'creditorAccountId',
+  [MINOR_CREDITOR_ACCOUNT_TAB]: MINOR_CREDITOR_ACCOUNT_ID_PARAM,
 } as const;
 
 export abstract class AccountDetailsBaseComponent<Header extends { businessUnitId: number }, Summary> {
@@ -56,7 +58,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
     accountType: string,
     private readonly tab: keyof typeof ACCOUNT_ID_PARAMS,
     routeId: (value: string | null) => number | null,
-    receipt?: { takeSaved(accountId: number): boolean },
+    receipt: { takeSaved(accountId: number): boolean },
   ) {
     this.focus = new AccountDetailsFocus(
       this.state,
@@ -87,7 +89,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
           initialise: (account) => {
             this.focus.reset();
             this.state.initialise(account);
-            this.savedConfirmation.set(receipt?.takeSaved(account.accountId) ?? false);
+            this.savedConfirmation.set(receipt.takeSaved(account.accountId));
             this.focus.restoreHeading();
           },
         },

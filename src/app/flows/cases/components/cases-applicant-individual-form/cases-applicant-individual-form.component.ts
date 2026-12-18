@@ -41,6 +41,7 @@ import { optionalMaxLengthValidator } from '@hmcts/opal-frontend-common/validato
 import { optionalValidDateValidator } from '@hmcts/opal-frontend-common/validators/optional-valid-date';
 import { patternValidator } from '@hmcts/opal-frontend-common/validators/pattern-validator';
 import { CasesPartyAliasConditionalFormComponent } from '../abstract/cases-party-alias-conditional-form/cases-party-alias-conditional-form.component';
+import { AutocompleteActionsDirective } from '../../directives/autocomplete-actions.directive';
 import { CasesAddressComponent } from '../cases-address/cases-address.component';
 import type { ICasesAddressFieldNames } from '../cases-address/interfaces/cases-address-field-names.interface';
 import { CasesBankDetailsComponent } from '../cases-bank-details/cases-bank-details.component';
@@ -159,6 +160,7 @@ type ApplicantIndividualRawFormData = Omit<
     MojDatePickerComponent,
     CasesContactDetailsComponent,
     CasesAddressComponent,
+    AutocompleteActionsDirective,
     CasesBankDetailsComponent,
     CasesDateOfBirthAgeComponent,
     CasesThirdPartyComponent,

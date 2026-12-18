@@ -18,6 +18,35 @@ const lookup = '/opal-maintenance-service/major-creditors*';
 const account = '/opal-maintenance-service/respondent-accounts/' + header.respondentAccountId;
 const invalid = 'Select a current central authority or remove the selection';
 const saved = 'Central authority details updated.';
+const alternative = '0456 - Alternative Authority';
+
+// Use one screen position for both events so a collapsing list cannot move the action out from under the pointer.
+function clickAction(selector: string): void {
+  cy.get(selector)
+    .should('be.visible')
+    .then(async ([action]) => {
+      action.scrollIntoView({ block: 'nearest' });
+      const view = action.ownerDocument.defaultView!;
+      // Cypress masks window.frameElement. Use the matching frame to include runner scaling and offsets.
+      const frame = Array.from(view.parent.document.querySelectorAll('iframe'))
+        .find((item) => item.contentWindow === view)!
+        .getBoundingClientRect();
+      const bounds = action.getBoundingClientRect();
+      const x = frame.left + ((bounds.left + bounds.width / 2) * frame.width) / view.innerWidth;
+      const y = frame.top + ((bounds.top + bounds.height / 2) * frame.height) / view.innerHeight;
+      const mouse = (type: string) =>
+        Cypress.automation('remote:debugger:protocol', {
+          command: 'Input.dispatchMouseEvent',
+          params: { type, x, y, button: 'left', clickCount: 1 },
+        });
+      await mouse('mouseMoved');
+      await mouse('mousePressed');
+      const pressed = action.getBoundingClientRect();
+      await mouse('mouseReleased');
+      // The GOV.UK button depresses by its 2px shadow while held.
+      expect(pressed.top, 'action position during click').to.be.closeTo(bounds.top, 2);
+    });
+}
 
 describe('PO-11767 Change Central authority details', () => {
   const open = (unit = header.businessUnitId) => {
@@ -156,19 +185,22 @@ describe('PO-11767 Change Central authority details', () => {
     },
   );
 
+  function enterChoice(match: 'highlighted option' | 'exact label'): void {
+    cy.get(S.authorityChooser)
+      .clear()
+      .type(match === 'exact label' ? alternative : 'Alternative');
+    if (match === 'highlighted option') {
+      cy.focused().type('{downarrow}');
+      cy.contains('[role=option]', alternative).should('be.focused');
+    }
+  }
+
   for (const match of ['highlighted option', 'exact label'] as const) {
     it('AC2, AC7. Tab confirms the ' + match + ' before saving', { tags: tags() }, () => {
       open();
-      const label = '0456 - Alternative Authority';
-      cy.get(S.authorityChooser)
-        .clear()
-        .type(match === 'exact label' ? label : 'Alternative');
-      if (match === 'highlighted option') {
-        cy.focused().type('{downarrow}');
-        cy.contains('[role=option]', 'Alternative Authority').should('be.focused');
-      }
+      enterChoice(match);
       cy.press(Cypress.Keyboard.Keys.TAB);
-      cy.get(S.authorityChooser).should('have.value', label);
+      cy.get(S.authorityChooser).should('have.value', alternative);
       cy.get(S.saveAuthority).should('be.focused').type('{enter}');
       cy.wait('@patchAuthority').its('request.body.authority.central_authority_id').should('eq', '302');
       cy.contains(saved).should('be.visible');
@@ -176,12 +208,50 @@ describe('PO-11767 Change Central authority details', () => {
   }
 
   for (const initial of ['populated', 'none'] as const) {
+    const openEditor = () => {
+      interceptAccountRead('authority', { body: mocks[initial], headers: { ETag: '"12"' } });
+      open();
+    };
+
+    for (const match of ['highlighted option', 'exact label'] as const) {
+      it(`AC2, AC7. one click saves the ${match} from ${initial}`, { tags: tags() }, () => {
+        openEditor();
+        enterChoice(match);
+        clickAction(S.saveAuthority);
+        cy.wait('@patchAuthority').its('request.body.authority.central_authority_id').should('eq', '302');
+        cy.contains(saved).should('be.visible');
+        cy.get('@patchAuthority.all').should('have.length', 1);
+      });
+    }
+
+    it(`AC5. one click on Cancel warns with a highlighted option from ${initial}`, { tags: tags() }, () => {
+      openEditor();
+      cy.window().then((win) => {
+        cy.stub(win, 'confirm').as('confirm').returns(false);
+      });
+      enterChoice('highlighted option');
+      clickAction(S.authorityCancel);
+      cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
+      cy.get(S.authorityChooser).should('have.value', alternative);
+      cy.get('@patchAuthority.all').should('have.length', 0);
+    });
+
+    for (const text of ['Alternative', 'NOTKNOWN']) {
+      it(`AC4, AC7. one click rejects unconfirmed "${text}" from ${initial}`, { tags: tags() }, () => {
+        openEditor();
+        cy.get(S.authorityChooser).clear().type(text);
+        clickAction(S.saveAuthority);
+        cy.get('.govuk-error-summary').should('be.focused').and('contain.text', invalid);
+        cy.get(S.authorityChooser).should('have.value', text);
+        cy.get('@patchAuthority.all').should('have.length', 0);
+      });
+    }
+
     it(
       'AC5, AC7. preserves unmatched text and dirty state from ' + initial + ' until deliberate correction',
       { tags: tags() },
       () => {
-        interceptAccountRead('authority', { body: mocks[initial], headers: { ETag: '"12"' } });
-        open();
+        openEditor();
         cy.get(S.authorityChooser).clear().type('NOTKNOWN');
         cy.press(Cypress.Keyboard.Keys.TAB);
         cy.get(S.saveAuthority).click();

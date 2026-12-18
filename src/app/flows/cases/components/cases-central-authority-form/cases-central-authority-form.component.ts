@@ -10,6 +10,7 @@ import {
   Input,
   OnInit,
   Output,
+  viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AbstractFormBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-form-base';
@@ -48,6 +49,9 @@ interface ICasesCentralAuthorityFormControls {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponent implements OnInit {
+  private readonly chooser = viewChild.required(AlphagovAccessibleAutocompleteComponent, {
+    read: ElementRef<HTMLElement>,
+  });
   private editedInput?: HTMLInputElement;
   private typedName = '';
   private selection: 'initial' | 'typing' | 'cleared' | 'confirmed' = 'initial';
@@ -136,23 +140,22 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
   }
 
   public keepActionsInPlace(event: MouseEvent): void {
-    // Blurring the inline suggestions would move Save or Cancel between mouse down and click.
-    if (
-      (event.currentTarget as HTMLElement).ownerDocument.activeElement?.id ===
-      `${this.fieldNames.majorCreditorId}-autocomplete`
-    ) {
-      event.preventDefault();
-    }
+    // Defer blur until activation so the inline options cannot collapse under the pointer.
+    const chooser = this.chooser().nativeElement;
+    if (chooser.contains(chooser.ownerDocument.activeElement)) event.preventDefault();
   }
 
   public cancelAccount(event: Event): void {
     event.preventDefault();
+    (event.currentTarget as HTMLAnchorElement).focus({ preventScroll: true });
     this.cancel.emit();
   }
 
   public override handleFormSubmit(event: SubmitEvent): void {
     event.preventDefault();
     if (this.pending) return;
+    // Common UI resolves an exact label or highlighted option on blur, as it does on Tab.
+    if (this.accountMode) event.submitter?.focus({ preventScroll: true });
     if (!this.accountMode || !this.form.valid) {
       super.handleFormSubmit(event);
       return;

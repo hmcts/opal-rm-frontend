@@ -5,7 +5,7 @@ import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
-import { of, throwError } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { casesDraftAccessGuard } from './cases-draft-access.guard';
@@ -55,6 +55,11 @@ describe('casesDraftAccessGuard', () => {
       ],
     });
   });
+  it('cancels navigation when the session supersedes the permission check', async () => {
+    getUserState.mockReturnValue(EMPTY);
+    expect(await runGuard()).toBe(false);
+  });
+
   it('allows active, released BU 44 permission 21', async () => expect(await runGuard()).toBe(true));
   it.each([null, undefined])('denies unavailable identity %s', async (user) => {
     getUserState.mockReturnValue(of(user));

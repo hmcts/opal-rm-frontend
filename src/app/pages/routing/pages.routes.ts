@@ -17,8 +17,6 @@ import { CASES_DRAFT_ROUTING_PATHS } from '@app/flows/cases/cases-draft/routing/
 import { Routes } from '@angular/router';
 import { PAGES_ROUTING_PATHS } from './constants/routing-paths.constant';
 import { DASHBOARD_ROUTING_PATHS } from '../dashboard/constants/dashboard-routing-paths.constant';
-import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
-import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { dashboardLandingGuard } from '../dashboard/guards/dashboard-landing/dashboard-landing.guard';
 import { dashboardTypeGuard } from '../dashboard/guards/dashboard-type/dashboard-type.guard';
 import { dashboardSectionPermissionsGuard } from '../dashboard/guards/dashboard-section-permissions/dashboard-section-permissions.guard';
@@ -32,13 +30,13 @@ export const routing: Routes = [
   {
     path: DASHBOARD_ROUTING_PATHS.root,
     loadComponent: () => import('../dashboard/dashboard.component').then((m) => m.DashboardComponent),
-    canActivate: [authGuard, accountGuard, dashboardLandingGuard],
+    canActivate: [dashboardLandingGuard],
     pathMatch: 'full',
   },
   {
     path: `${DASHBOARD_ROUTING_PATHS.root}/:dashboardType`,
     loadComponent: () => import('../dashboard/dashboard.component').then((c) => c.DashboardComponent),
-    canActivate: [authGuard, accountGuard, dashboardTypeGuard, dashboardSectionPermissionsGuard],
+    canActivate: [dashboardTypeGuard, dashboardSectionPermissionsGuard],
   },
   ...casesDraftCheckerRouting,
   ...casesAccountDetailsRoutes,
@@ -46,7 +44,7 @@ export const routing: Routes = [
     path: CASES_DRAFT_ROUTING_PATHS.root,
     loadChildren: () =>
       import('../../flows/cases/cases-draft/routing/cases-draft.routes').then((module) => module.routing),
-    canActivate: [authGuard, accountGuard, release1cRmCreateCaseFilesFeatureFlagGuard, casesDraftAccessGuard],
+    canActivate: [release1cRmCreateCaseFilesFeatureFlagGuard, casesDraftAccessGuard],
     canActivateChild: [release1cRmCreateCaseFilesFeatureFlagGuard, casesDraftAccessGuard],
     data: { sectionKey: 'cases' },
   },
@@ -69,12 +67,7 @@ export const routing: Routes = [
         },
       },
     ],
-    canActivate: [
-      authGuard,
-      accountGuard,
-      release1cRmCreateCaseFilesFeatureFlagGuard,
-      businessUnitRoutePermissionsGuard,
-    ],
+    canActivate: [release1cRmCreateCaseFilesFeatureFlagGuard, businessUnitRoutePermissionsGuard],
     canActivateChild: [release1cRmCreateCaseFilesFeatureFlagGuard, businessUnitRoutePermissionsGuard],
     data: { ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, sectionKey: 'cases', routePermissionId: [21, 22] },
     children: [
@@ -97,7 +90,7 @@ export const routing: Routes = [
       ),
     providers: [CasesDraftCasefileStore],
     children: casesCreateCasefileRouting,
-    canActivate: [authGuard, accountGuard, release1cRmCreateCaseFilesFeatureFlagGuard, casesDraftAccessGuard],
+    canActivate: [release1cRmCreateCaseFilesFeatureFlagGuard, casesDraftAccessGuard],
     canActivateChild: [release1cRmCreateCaseFilesFeatureFlagGuard, casesDraftAccessGuard],
     canDeactivate: [canDeactivateGuard],
     data: {

@@ -1,3 +1,4 @@
+import { setFixtureLogin } from '../../support/fixture-login';
 import { LoginLocators as L } from '../../shared/selectors/login.locators';
 import { createScopedLogger } from '../../support/utils/log.helper';
 import { isLocalOrPrEnvironment } from './auth-environment.actions';
@@ -15,6 +16,7 @@ export function restoreAuthenticatedSession(email: string): void {
   const password = Cypress.env('CYPRESS_TEST_PASSWORD') || '';
   log('action', 'Logging in');
 
+  cy.then(() => setFixtureLogin(undefined));
   cy.session(
     email,
     () => {
@@ -47,13 +49,15 @@ export function restoreAuthenticatedSession(email: string): void {
     {
       cacheAcrossSpecs: true,
       validate() {
+        setFixtureLogin(undefined);
         cy.request({
           method: 'GET',
           url: '/sso/authenticated',
           failOnStatusCode: false,
-        }).then(({ status, body }) => {
+        }).then(({ status, body, headers }) => {
           expect(status).to.eq(200);
           expect(body).to.eq(true);
+          setFixtureLogin(headers['x-opal-login']);
         });
       },
     },
@@ -84,6 +88,7 @@ export function assertDashboardLandingPage(): void {
 }
 
 export function signOut(): void {
+  cy.then(() => setFixtureLogin(undefined));
   log('action', 'Signing out from the header');
 
   cy.contains(L.accountNavigationLink, 'Sign out', { timeout: 20_000 }).click();

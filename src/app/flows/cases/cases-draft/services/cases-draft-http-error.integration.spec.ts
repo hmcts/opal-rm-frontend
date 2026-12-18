@@ -4,12 +4,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NavigationStart, provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appConfig } from '../../../../app.config';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
-import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { AppComponent } from '../../../../app.component';
@@ -55,7 +53,6 @@ describe('checker HTTP boundary through production interceptors and application 
             initializeLaunchDarklyChangeListener: vi.fn(),
           },
         },
-        { provide: SessionService, useValue: { getTokenExpiry: () => of({ expiry: null }) } },
       ],
     });
     const store = TestBed.inject(GlobalStore);
@@ -89,6 +86,60 @@ describe('checker HTTP boundary through production interceptors and application 
     await fixture.whenStable();
     fixture.detectChanges();
   }
+
+  it('preserves the pinned login and uses ordinary errors after a blocked or uncertain submission', async () => {
+    const client = TestBed.inject(HttpClient);
+    const login = crypto.randomUUID();
+    client.get('/sso/authenticated').subscribe();
+    http.expectOne('/sso/authenticated').flush(true, { headers: { 'X-Opal-Login': login } });
+    const url = '/opal-maintenance-service/draft-casefiles';
+    const error = vi.fn();
+    const send = async () => {
+      client.post(url, { business_unit_id: 44 }).subscribe({ error });
+      const request = await vi.waitFor(() => http.expectOne(url));
+      expect(request.request.headers.get('X-Opal-Login')).toBe(login);
+      expect(request.request.method).toBe('POST');
+      return request;
+    };
+    (await send()).flush(
+      { title: 'Service Unavailable', detail: 'Unable to verify the current session.', retriable: false },
+      {
+        status: 503,
+        statusText: 'Unavailable',
+        headers: { 'X-Opal-Session': 'unavailable' },
+      },
+    );
+    await settle();
+    expect(TestBed.inject(GlobalStore).bannerError()).toMatchObject({
+      error: true,
+      message: 'Unable to verify the current session.',
+    });
+    expect(error).toHaveBeenCalledOnce();
+    http.expectNone(url);
+    (await send()).error(new ProgressEvent('error'));
+    await settle();
+    expect(TestBed.inject(GlobalStore).bannerError().error).toBe(true);
+    expect(TestBed.inject(GlobalStore).bannerError().message).not.toBe('Unable to verify the current session.');
+    expect(error).toHaveBeenCalledTimes(2);
+    http.expectNone(url);
+  });
+
+  it('propagates a blocked PATCH once through the shared HTTP stack', async () => {
+    const path = '/opal-maintenance-service/draft-casefiles/1';
+    const onError = vi.fn();
+    TestBed.inject(HttpClient)
+      .patch(path, {}, { headers: { 'If-Match': '"4"' } })
+      .subscribe({ error: onError });
+    await settle();
+    const req = await vi.waitFor(() => http.expectOne(path));
+    expect(req.request.headers.get('If-Match')).toBe('"4"');
+    req.flush(null, { status: 503, statusText: 'Unavailable', headers: { 'X-Opal-Session': 'unavailable' } });
+    await settle();
+    expect(onError).toHaveBeenCalledOnce();
+    expect(onError.mock.calls[0][0].headers.get('X-Opal-Session')).toBe('unavailable');
+    expect(TestBed.inject(GlobalStore).bannerError().error).toBe(true);
+    http.expectNone(path);
+  });
   it.each([
     [403, '/error/permission-denied'],
     [500, '/error/internal-server'],
@@ -295,7 +346,6 @@ describe('inputter all-rejected HTTP through production interceptors and applica
             initializeLaunchDarklyChangeListener: vi.fn(),
           },
         },
-        { provide: SessionService, useValue: { getTokenExpiry: () => of({ expiry: null }) } },
       ],
     });
     const store = TestBed.inject(GlobalStore);

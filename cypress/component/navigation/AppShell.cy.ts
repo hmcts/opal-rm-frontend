@@ -4,10 +4,8 @@ import { provideRouter } from '@angular/router';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
-import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { mount } from 'cypress/angular';
-import { NEVER } from 'rxjs';
 import { AppComponent } from 'src/app/app.component';
 import { LoginLocators as Login } from '../../shared/selectors/login.locators';
 import { PrimaryNavigationLocators as Nav } from '../../shared/selectors/primary-navigation.locators';
@@ -34,12 +32,6 @@ const mountAppShell = ({
           store.setUserState(userState);
           store.setFeatureFlags({ [RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG]: createCaseFilesEnabled });
           return store;
-        },
-      },
-      {
-        provide: SessionService,
-        useValue: {
-          getTokenExpiry: () => NEVER,
         },
       },
       {
@@ -106,5 +98,24 @@ describe('App shell', () => {
       cy.get(Nav.container).should('not.exist');
       cy.get(Login.accountNavigationLink).should('contain.text', 'Sign out');
     });
+  });
+});
+
+describe('Session renewal', () => {
+  const buildTags = () => ['@JIRA-STORY:PO-11644', '@JIRA-EPIC:PO-2472'];
+
+  it('keeps the shell free of expiry warnings and manual sign-in prompts', { tags: buildTags() }, () => {
+    cy.intercept('GET', '**/session/expiry*').as('expiry');
+    mountAppShell({ authenticated: true, userState: structuredClone(STARTER_USER_STATE_CASES_ONLY) }).then(
+      ({ fixture }) => {
+        fixture.componentInstance.globalStore.setAuthenticated(true);
+        fixture.detectChanges();
+      },
+    );
+    cy.get('main').should('exist').and('not.contain.text', 'Your session');
+    cy.get('main a[href="/sso/login"]').should('not.exist');
+    cy.get('@expiry.all').should('have.length', 0);
+    cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
+    cy.checkA11y('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } });
   });
 });

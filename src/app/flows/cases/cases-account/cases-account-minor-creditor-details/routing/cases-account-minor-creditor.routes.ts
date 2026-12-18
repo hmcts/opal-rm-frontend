@@ -3,8 +3,6 @@ import { MINOR_CREDITOR_ACCOUNT_ROUTE } from '../../routing/cases-account-detail
 import { creditorAccountGuard } from '../../routing/creditor-account.guard';
 import type { Routes } from '@angular/router';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
-import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
-import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { minorCreditorAccountDetailsResolver } from './minor-creditor-account-details.resolver';
@@ -71,7 +69,6 @@ const minorCreditorAccountPages: Routes = [
 export const casesAccountMinorCreditorRoutes: Routes = [
   {
     path: 'minor-creditor/:creditorAccountId',
-    canActivate: [authGuard, accountGuard],
     canActivateChild: [creditorAccountGuard],
     children: minorCreditorAccountPages,
   },

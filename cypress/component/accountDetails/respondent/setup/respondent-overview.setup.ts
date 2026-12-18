@@ -6,11 +6,10 @@ import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
-import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { mount } from 'cypress/angular';
 import type { RouteHandler } from 'cypress/types/net-stubbing';
-import { NEVER, of } from 'rxjs';
+import { of } from 'rxjs';
 import { AppComponent } from 'src/app/app.component';
 import { appConfig } from 'src/app/app.config';
 import { PERMISSIONS } from 'src/app/constants/permissions.constant';
@@ -95,7 +94,6 @@ export function setupRespondentOverview(
           { provide: GlobalStore, useValue: globalStore },
           { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },
           { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(user) } },
-          { provide: SessionService, useValue: { getTokenExpiry: () => NEVER } },
           { provide: AppInsightsService, useValue: { logException: () => undefined, logPageView: () => undefined } },
           {
             provide: LaunchDarklyService,

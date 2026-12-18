@@ -5,7 +5,6 @@ import { createPersistedCasefileDetail } from 'src/app/flows/cases/services/opal
 import { CasesDraftCheckAndValidateTabsComponent } from 'src/app/flows/cases/cases-draft/cases-draft-check-and-validate-tabs/cases-draft-check-and-validate-tabs.component';
 import type { CasesDraftSortColumn } from 'src/app/flows/cases/cases-draft/types/cases-draft-sort-column.type';
 import { AppComponent } from 'src/app/app.component';
-import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -62,7 +61,6 @@ export function setupCheckerDashboard(options: ICheckerDashboardSetupOptions = {
     userState: signal(user),
     featureFlags: signal({ 'release-1c-rm-create-case-files': true }),
     bannerError,
-    tokenExpiry: signal(null),
     setBannerError: cy
       .stub()
       .as('checkerBannerError')
@@ -167,7 +165,6 @@ export function setupCheckerDashboard(options: ICheckerDashboardSetupOptions = {
             initializeLaunchDarklyChangeListener: () => undefined,
           },
         },
-        { provide: SessionService, useValue: { getTokenExpiry: () => of(null) } },
         { provide: AppInsightsService, useValue: { logPageView: () => undefined } },
         {
           provide: OpalMaintenanceService,

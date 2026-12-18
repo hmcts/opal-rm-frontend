@@ -169,6 +169,19 @@ The application's home page will be available at **http://localhost:5000**.
 
 **Note** this is running the [Angular SSR](https://angular.dev/guide/ssr) application and expects the [opal-maintenance-service](https://github.com/hmcts/opal-maintenance-service) and [opal-user-service](https://github.com/hmcts/opal-user-service) to also be running locally to function correctly.
 
+##### Server rendering and session checks
+
+Angular renders the public pages `/error/concurrency-failure`, `/error/permission-denied` and `/error/internal-server` on the server. All other document requests that reach Angular receive the application shell with an empty router outlet and the `maintenance` user-state domain. The browser checks the session and loads protected content after JavaScript starts. Respondent account denial recovery also runs in the browser. Express still handles authentication, APIs, assets and health checks before Angular.
+
+Run the following checks locally to verify that direct visits, refreshes and simultaneous requests trigger no session or account lookups during server rendering. The tests also check the public error pages, health and authentication responses, Dynatrace and prerendered HTML.
+
+```bash
+corepack yarn test --include='src/app/app.config*.spec.ts'
+corepack yarn build:ssr
+node --test scripts/ssr-session.test.cjs
+node --test scripts/dynatrace-ssr.test.cjs
+```
+
 #### 6. Redis (Optional)
 
 By default Redis is disabled for local development. If desired, start up a Redis instance locally:
@@ -726,3 +739,27 @@ The following tags can be used in your test scenarios to control ticket creation
 
 - Tags are case-sensitive and must be used exactly as shown.
 - `yarn check:cypress:test-metadata` uses `@hmcts/opal-frontend-common-cypress` to report executable Cypress tests with missing epic metadata, multiple epic references, or unresolved placeholder epic values.
+
+## SSO renewal
+
+With `FEATURES_SSO_ENABLED=false`, local and Cypress stub logins skip silent renewal.
+With `FEATURES_SSO_ENABLED=true`, enable Redis session storage and configure the existing
+managed Redis connection. The Node library stores the serialised MSAL cache and a temporary
+renewal lock in the same Express session (`sess:<sessionId>`). Other pods can reuse the renewed
+credentials. Logout destroys the session and its cache.
+
+The Node library binds each SSO session to the origin of the configured `frontendHostname`
+(scheme, host and port). Set `FRONTEND_HOSTNAME` consistently across pods for each deployment
+and use distinct origins for Fines and RM. Changing the origin requires a new sign-in.
+
+Session data includes refresh credentials and is stored without application-level encryption.
+Restrict access to Redis session records. Keep their contents out of logs and browser responses.
+
+The Node proxy checks and, when necessary, renews the access token on each protected request.
+The browser never polls for expiry or displays a countdown. A temporary outage uses the existing
+error banner. If Microsoft requires interaction, OPAL opens the existing SSO login automatically.
+The callback returns home. Unsaved edits can be lost and OPAL never replays a Save.
+A tab associated with a replaced login returns home without signing out the newer login.
+
+Cypress fixture writes use the public login identifier from the latest validated session.
+Drain or invalidate renewable sessions before reverting to a server without renewal support.

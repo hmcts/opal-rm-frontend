@@ -23,6 +23,7 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
+import { protectedPages } from '@app/app.routes';
 import { routing } from '@app/pages/routing/pages.routes';
 import { CasesCreateCasefileStore } from '../../cases-create-casefile/stores/cases-create-casefile.store';
 import { CASES_CREATE_CASEFILE_STATE } from '../../cases-create-casefile/constants/cases-create-casefile-state.constant';
@@ -69,7 +70,7 @@ describe('checker production route boundaries', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          ...routing,
+          protectedPages(routing),
           { path: 'access-denied', component: DeniedComponent },
           { path: 'error/permission-denied', component: DeniedComponent },
           { path: 'error/:kind', component: DeniedComponent },
@@ -811,6 +812,28 @@ describe('checker production route boundaries', () => {
     expect(harness.routeNativeElement).toBeNull();
     http.expectNone((request) => request.url.startsWith('/opal-maintenance-service/'));
   });
+  it('leaves a mounted review for permission denial when the release is disabled', async () => {
+    const harness = await openPersisted('/cases/draft/check-and-validate/review/123');
+    expect(harness.routeNativeElement?.querySelector('#review-heading')).not.toBeNull();
+    featureFlags.set({ [key]: false });
+    await settle(harness);
+    expect(TestBed.inject(Router).url).toBe('/error/permission-denied');
+    expect(harness.routeNativeElement?.querySelector('#review-heading')).toBeNull();
+    expect(getState(TestBed.inject(CasesCreateCasefileStore))).toEqual(CASES_CREATE_CASEFILE_STATE);
+  });
+
+  it('lets the guard redirect a mounted review to local sign-in on expiry', async () => {
+    const harness = await openPersisted('/cases/draft/check-and-validate/review/123');
+    vi.spyOn(TestBed.inject(AuthService), 'checkAuthenticated').mockImplementation(() => {
+      authenticated.set(false);
+      return of(false);
+    });
+    await harness.navigateByUrl(dashboard);
+    await settle(harness);
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    expect(getState(TestBed.inject(CasesCreateCasefileStore))).toEqual(CASES_CREATE_CASEFILE_STATE);
+  });
+
   it('replaces Delete with shared permission denial on live 22-to-21 loss while retaining read access', async () => {
     const harness = await openPersisted(deleteUrl);
     const user = permittedUser();

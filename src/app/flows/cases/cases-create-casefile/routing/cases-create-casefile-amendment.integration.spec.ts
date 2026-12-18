@@ -13,6 +13,8 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
+import { protectedPages } from '@app/app.routes';
 import { routing } from '@app/pages/routing/pages.routes';
 import { CasesDraftCasefileStore } from '../../cases-draft/stores/cases-draft-casefile.store';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
@@ -50,7 +52,7 @@ describe('authorised amendment route lifecycle', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          ...routing,
+          protectedPages(routing),
           { path: 'error/permission-denied', component: DeniedPage },
           { path: 'access-denied', component: DeniedPage },
         ]),
@@ -64,6 +66,7 @@ describe('authorised amendment route lifecycle', () => {
             userState: user,
             authenticated,
             featureFlags: signal({ 'release-1c-rm-create-case-files': true }),
+            bannerError: () => GLOBAL_ERROR_STATE,
             setBannerError: vi.fn(),
           },
         },

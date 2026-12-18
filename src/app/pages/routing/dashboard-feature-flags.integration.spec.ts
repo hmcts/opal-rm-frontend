@@ -3,12 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { protectedPages } from '@app/app.routes';
 import { routing } from './pages.routes';
 import { DASHBOARD_SECTION_PERMISSIONS } from '../dashboard/constants/dashboard-section-permissions.constant';
 
@@ -40,7 +42,10 @@ describe('dashboard release routing', () => {
     getUserState.mockReset().mockReturnValue(of(user));
     TestBed.configureTestingModule({
       providers: [
-        { provide: GlobalStore, useValue: { featureFlags: flags, ssoEnabled: () => false } },
+        {
+          provide: GlobalStore,
+          useValue: { featureFlags: flags, ssoEnabled: () => false, bannerError: () => GLOBAL_ERROR_STATE },
+        },
         { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },
         { provide: OpalUserService, useValue: { getLoggedInUserState: getUserState, clearUserStateCache: vi.fn() } },
         {
@@ -51,9 +56,11 @@ describe('dashboard release routing', () => {
           },
         },
         provideRouter([
-          ...routing
-            .filter((route) => route.path === '' || route.path?.startsWith('dashboard'))
-            .map((route) => (route.loadComponent ? { ...route, loadComponent: async () => Dashboard } : route)),
+          protectedPages(
+            routing
+              .filter((route) => route.path === '' || route.path?.startsWith('dashboard'))
+              .map((route) => (route.loadComponent ? { ...route, loadComponent: async () => Dashboard } : route)),
+          ),
           { path: 'access-denied', component: Denied },
           { path: 'account-created', component: Denied },
           { path: 'sign-in', component: SignIn },

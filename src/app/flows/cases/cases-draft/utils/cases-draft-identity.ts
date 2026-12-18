@@ -4,6 +4,11 @@ import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from '../../services/opal-mainte
 import type { CasesDraftDashboardMode } from '../types/cases-draft-dashboard-mode.type';
 import type { ICasesDraftIdentity } from '../interfaces/cases-draft-identity.interface';
 
+/** Leave session expiry and unavailable account redirects to the shared route guards. */
+export function hasActiveAccount(authenticated: boolean, user: IOpalUserState): boolean {
+  return authenticated && user.status === 'active';
+}
+
 /** Resolves the BU user scope only for active users permitted in the released RM business unit. */
 export function resolveCasesDraftIdentity(
   user: IOpalUserState | null | undefined,

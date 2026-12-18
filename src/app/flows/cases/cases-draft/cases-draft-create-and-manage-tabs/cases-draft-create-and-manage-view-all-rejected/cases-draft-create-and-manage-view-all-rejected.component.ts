@@ -21,6 +21,7 @@ import {
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import type { SortDirectionType } from '@hmcts/opal-frontend-common/components/abstract/abstract-sortable-table/types';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { CasesDraftTableComponent } from '../../cases-draft-table/cases-draft-table.component';
 import { CASES_DRAFT_ALL_REJECTED } from '../../constants/cases-draft-all-rejected.constant';
 import type { ICasesDraftIdentity } from '../../interfaces/cases-draft-identity.interface';
@@ -30,7 +31,7 @@ import type { CasesDraftSortColumn } from '../../types/cases-draft-sort-column.t
 import type { ICasesDraftAllRejectedResolvedCasefiles } from '../../interfaces/cases-draft-all-rejected-resolved-casefiles.interface';
 import { CasesDraftDashboardService } from '../../services/cases-draft-dashboard.service';
 import { CasesDraftNavigationService } from '../../services/cases-draft-navigation.service';
-import { sameCasesDraftIdentity } from '../../utils/cases-draft-identity';
+import { hasActiveAccount, sameCasesDraftIdentity } from '../../utils/cases-draft-identity';
 
 @Component({
   selector: 'app-cases-draft-create-and-manage-view-all-rejected',
@@ -49,6 +50,7 @@ export class CasesDraftCreateAndManageViewAllRejectedComponent {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly data = inject(CasesDraftDashboardService);
+  private readonly globalStore = inject(GlobalStore);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly routeData = toSignal(this.route.data, {
     initialValue: this.route.snapshot.data,
@@ -136,7 +138,11 @@ export class CasesDraftCreateAndManageViewAllRejectedComponent {
       element.focus();
   }
   private async denyAccess(): Promise<void> {
-    if (this.router.url === '/access-denied') return;
+    if (
+      !hasActiveAccount(this.globalStore.authenticated(), this.globalStore.userState()) ||
+      this.router.url === '/access-denied'
+    )
+      return;
     try {
       await this.router.navigateByUrl('/access-denied');
     } catch (error: unknown) {

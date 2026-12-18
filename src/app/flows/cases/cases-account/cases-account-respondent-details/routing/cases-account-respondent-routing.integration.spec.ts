@@ -21,6 +21,7 @@ import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { filter, firstValueFrom, of, Subject } from 'rxjs';
+import { protectedPages } from '@app/app.routes';
 import { routing } from '@routing/pages/pages.routes';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
@@ -103,7 +104,6 @@ describe('Respondent account routes', () => {
     getParty.mockReset();
     getAuthority.mockReset();
 
-    const account = routing.find((route) => route.path === 'cases/account');
     const error = commonRouting.find((route) => route.path === 'error/internal-server')!;
     TestBed.configureTestingModule({
       providers: [
@@ -137,7 +137,7 @@ describe('Respondent account routes', () => {
           },
         },
         provideRouter([
-          ...(account ? [account] : []),
+          protectedPages(routing.filter((route) => route.path === 'cases/account')),
           { path: 'access-denied', component: AccessDeniedPage },
           commonRouting.find((route) => route.path === 'error/permission-denied')!,
           { path: 'account-created', component: AccountCreatedPage },

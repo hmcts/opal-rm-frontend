@@ -85,7 +85,7 @@ describe('CasesCreateCasefileComponent', () => {
     expect(TestBed.inject(CasesCreateCasefileReviewNavigationService).context()).toBeNull();
   });
   it.each(['authentication', 'release', 'user', 'BU user', 'permission'])(
-    'clears persisted data and uses Permission Denied on %s loss',
+    'clears persisted data on %s loss',
     (condition) => {
       const persisted = fixture.debugElement.injector.get(CasesDraftCasefileStore);
       const result = resolved();
@@ -105,7 +105,8 @@ describe('CasesCreateCasefileComponent', () => {
       fixture.detectChanges();
       expect(persisted.draft()).toBeNull();
       expect(store.caseTypeSelection()).toBeNull();
-      expect(navigate).toHaveBeenCalledWith('/error/permission-denied');
+      if (condition === 'authentication') expect(navigate).not.toHaveBeenCalled();
+      else expect(navigate).toHaveBeenCalledExactlyOnceWith('/error/permission-denied');
     },
   );
   it('keeps the saved envelope when only review permission is lost', () => {

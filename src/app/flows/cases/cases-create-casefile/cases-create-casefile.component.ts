@@ -1,11 +1,15 @@
 import { CasesDraftCasefileStore } from '../cases-draft/stores/cases-draft-casefile.store';
-import { resolveCasesDraftIdentity, sameCasesDraftIdentity } from '../cases-draft/utils/cases-draft-identity';
+import {
+  hasActiveAccount,
+  resolveCasesDraftIdentity,
+  sameCasesDraftIdentity,
+} from '../cases-draft/utils/cases-draft-identity';
 import { resolveCasesDraftReadIdentity } from '../cases-draft/utils/cases-draft-casefile-permissions';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from '../constants/release-1c-rm-create-case-files-feature-flag.constant';
 import { CasesCreateCasefileReviewNavigationService } from './services/cases-create-casefile-review-navigation.service';
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, effect, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { CanDeactivateTypes } from '@hmcts/opal-frontend-common/guards/can-deactivate/types';
 import { CasesCreateCasefileStore } from './stores/cases-create-casefile.store';
 
@@ -22,6 +26,8 @@ export class CasesCreateCasefileComponent implements OnDestroy {
   private readonly persistedStore = inject(CasesDraftCasefileStore);
   private readonly globalStore = inject(GlobalStore);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly hideAmendmentEditor = signal(false);
 
   constructor() {
     effect(() => {
@@ -34,12 +40,17 @@ export class CasesCreateCasefileComponent implements OnDestroy {
       const currentIdentity = requiresInputter
         ? resolveCasesDraftIdentity(this.globalStore.userState(), released, 'inputter')
         : resolveCasesDraftReadIdentity(this.globalStore.userState(), released);
-      const current = this.globalStore.authenticated() ? currentIdentity : null;
+      const activeAccount = hasActiveAccount(this.globalStore.authenticated(), this.globalStore.userState());
+      const current = activeAccount ? currentIdentity : null;
       if (!sameCasesDraftIdentity(current, identity)) {
+        // Editors retain their own form values. Review pages need to stay mounted for the pending submission guard.
+        this.hideAmendmentEditor.set(requiresInputter && !this.route.firstChild?.snapshot.data['casefileIntent']);
         this.store.resetStore();
         this.persistedStore.resetStore();
         this.reviewNavigation.clearContext();
-        void this.router.navigateByUrl('/error/permission-denied');
+        if (activeAccount) {
+          void this.router.navigateByUrl('/error/permission-denied');
+        }
       }
     });
   }

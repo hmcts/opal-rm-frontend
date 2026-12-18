@@ -9,8 +9,6 @@ import {
   businessUnitRoutePermissionsGuard,
 } from '@hmcts/opal-frontend-common/guards/business-unit-route-permissions';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
-import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { release1cRmCreateCaseFilesFeatureFlagGuard } from '../../utils/resolve-create-case-files-release.utils';
 import { resolveCasesDraftIdentity } from '../utils/cases-draft-identity';
 import { CASES_DRAFT_DASHBOARD_MODE } from '../constants/cases-draft-dashboard-mode.token';
@@ -110,7 +108,7 @@ export const routing: Routes = [
       CasesDraftNavigationService,
     ],
     children,
-    canActivate: [authGuard, accountGuard, release1cRmCreateCaseFilesFeatureFlagGuard],
+    canActivate: [release1cRmCreateCaseFilesFeatureFlagGuard],
     canActivateChild: [release1cRmCreateCaseFilesFeatureFlagGuard],
     data: { sectionKey: 'cases' },
   },

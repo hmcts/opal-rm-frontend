@@ -3,8 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, RouterOutlet } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { protectedPages } from '@app/app.routes';
 import { routing } from './pages.routes';
 import { routing as casesCreateCasefileRouting } from '../../flows/cases/cases-create-casefile/routing/cases-create-casefile.routes';
 
@@ -56,7 +58,7 @@ describe('create-casefile feature access', () => {
               }),
           },
         },
-        { provide: GlobalStore, useValue: { featureFlags: flags } },
+        { provide: GlobalStore, useValue: { featureFlags: flags, bannerError: () => GLOBAL_ERROR_STATE } },
         {
           provide: LaunchDarklyService,
           useValue: {
@@ -65,14 +67,16 @@ describe('create-casefile feature access', () => {
           },
         },
         provideRouter([
-          {
-            ...shell,
-            loadComponent: async () => Shell,
-            children: [
-              { path: 'case-type', component: CasePage, resolve: { value: resolver } },
-              { path: 'task-list', component: CasePage, resolve: { value: resolver } },
-            ],
-          },
+          protectedPages([
+            {
+              ...shell,
+              loadComponent: async () => Shell,
+              children: [
+                { path: 'case-type', component: CasePage, resolve: { value: resolver } },
+                { path: 'task-list', component: CasePage, resolve: { value: resolver } },
+              ],
+            },
+          ]),
           { path: 'access-denied', component: DeniedPage },
         ]),
       ],

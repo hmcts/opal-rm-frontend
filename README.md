@@ -169,6 +169,19 @@ The application's home page will be available at **http://localhost:5000**.
 
 **Note** this is running the [Angular SSR](https://angular.dev/guide/ssr) application and expects the [opal-maintenance-service](https://github.com/hmcts/opal-maintenance-service) and [opal-user-service](https://github.com/hmcts/opal-user-service) to also be running locally to function correctly.
 
+##### Server rendering and session checks
+
+Angular renders the public pages `/error/concurrency-failure`, `/error/permission-denied` and `/error/internal-server` on the server. All other document requests that reach Angular receive the application shell with an empty router outlet and the `maintenance` user-state domain. The browser checks the session and loads protected content after JavaScript starts. Respondent account denial recovery also runs in the browser. Express still handles authentication, APIs, assets and health checks before Angular.
+
+Run the following checks locally to verify that direct visits, refreshes and simultaneous requests trigger no session or account lookups during server rendering. The tests also check the public error pages, health and authentication responses, Dynatrace and prerendered HTML.
+
+```bash
+corepack yarn test --include='src/app/app.config*.spec.ts'
+corepack yarn build:ssr
+node --test scripts/ssr-session.test.cjs
+node --test scripts/dynatrace-ssr.test.cjs
+```
+
 #### 6. Redis (Optional)
 
 By default Redis is disabled for local development. If desired, start up a Redis instance locally:

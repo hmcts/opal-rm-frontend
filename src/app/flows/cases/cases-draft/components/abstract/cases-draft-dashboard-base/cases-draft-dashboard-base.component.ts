@@ -19,6 +19,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AbstractTabData } from '@hmcts/opal-frontend-common/components/abstract/abstract-tab-data';
 import type { SortDirectionType } from '@hmcts/opal-frontend-common/components/abstract/abstract-sortable-table/types';
 import { getCasesDraftTabMetadata } from '../../../utils/cases-draft-tab-metadata';
@@ -32,13 +33,14 @@ import type { ICasesDraftResolvedList } from '../../../interfaces/cases-draft-re
 import type { ICasesDraftNavigation } from '../../../interfaces/cases-draft-navigation.interface';
 import type { ICasesDraftTabData } from '../../../interfaces/cases-draft-tab-data.interface';
 import { defaultCasesDraftNavigation, parseCasesDraftNavigation } from '../../../utils/cases-draft-navigation';
-import { sameCasesDraftIdentity } from '../../../utils/cases-draft-identity';
+import { hasActiveAccount, sameCasesDraftIdentity } from '../../../utils/cases-draft-identity';
 import { mapCasesDraftRows } from '../../../utils/cases-draft-summary';
 
 /** Shared table behavior; each routed dashboard retains its own badge and permission-error reactions. */
 export abstract class CasesDraftDashboardBaseComponent extends AbstractTabData {
   private readonly destroy$ = new Subject<void>();
   private readonly injector = inject(Injector);
+  private readonly globalStore = inject(GlobalStore);
   protected readonly dashboardRouter = inject(Router);
   protected abstract readonly heading: Signal<ElementRef<HTMLElement> | undefined>;
   protected abstract readonly mode: CasesDraftDashboardMode;
@@ -98,7 +100,9 @@ export abstract class CasesDraftDashboardBaseComponent extends AbstractTabData {
       startWith(this.identity()),
       distinctUntilChanged(sameCasesDraftIdentity),
       tap((identity) => {
-        if (!identity) void this.navigate('/access-denied');
+        if (!identity && hasActiveAccount(this.globalStore.authenticated(), this.globalStore.userState())) {
+          void this.navigate('/access-denied');
+        }
       }),
       shareReplay({ bufferSize: 1, refCount: true }),
     );

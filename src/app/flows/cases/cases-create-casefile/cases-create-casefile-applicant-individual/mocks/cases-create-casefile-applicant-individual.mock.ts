@@ -1,4 +1,4 @@
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantIndividual } from '../../interfaces/cases-create-casefile-applicant-individual.interface';
 import type { ICasesCreateCasefileApplicantIndividualFormData } from '../interfaces/cases-create-casefile-applicant-individual-form-data.interface';
 
@@ -29,7 +29,7 @@ export const CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS: {
     },
     thirdParty: null,
     bankDetails: {
-      type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+      type: CASES_APPLICANT_BANK_TYPES.UK,
       nameOnAccount: 'Test Applicant',
       sortCode: '123456',
       accountNumber: '12345678',
@@ -69,7 +69,7 @@ export const CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS: {
     create_casefile_applicant_individual_third_party_address_line_5: null,
     create_casefile_applicant_individual_third_party_postal_or_zip_code: null,
     create_casefile_applicant_individual_third_party_country_id: null,
-    create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+    create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.UK,
     create_casefile_applicant_individual_uk_bank_name_on_account: 'Test Applicant',
     create_casefile_applicant_individual_uk_bank_sort_code: '123456',
     create_casefile_applicant_individual_uk_bank_account_number: '12345678',

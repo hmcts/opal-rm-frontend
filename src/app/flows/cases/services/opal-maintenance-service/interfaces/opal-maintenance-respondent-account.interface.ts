@@ -6,6 +6,7 @@ export interface RespondentAccountName {
 
 interface RespondentAccountAddress {
   lines: string[];
+  countryId?: number;
   postcode?: string | null;
   country?: string | null;
 }

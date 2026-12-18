@@ -280,7 +280,12 @@ describe('PO-10625 real caller boundary dispatch support', () => {
       return cy.wrap(null, { log: false });
     });
     cy.stub(cy, 'location').callsFake((property: string) =>
-      cy.then(() => ({ pathname: state.path, hash: '#' + state.tab, search: '' })[property as 'pathname']),
+      cy.then(() => {
+        if (property === 'pathname' && state.path === '/cases/draft/check-and-validate/tabs') {
+          expect(state.pendingCounts, 'outstanding badge requests before checking ' + state.tab).to.be.empty;
+        }
+        return { pathname: state.path, hash: '#' + state.tab, search: '' }[property as 'pathname'];
+      }),
     );
     cy.stub(cy, 'wait').callsFake((alias: string) =>
       cy.then(() => {

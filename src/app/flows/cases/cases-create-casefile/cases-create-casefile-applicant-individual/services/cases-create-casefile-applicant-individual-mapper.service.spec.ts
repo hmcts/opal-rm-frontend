@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantIndividual } from '../../interfaces/cases-create-casefile-applicant-individual.interface';
 import type { ICasesCreateCasefileApplicantOrganisation } from '../../interfaces/cases-create-casefile-applicant-organisation.interface';
 import type { ICasesCreateCasefileApplicantIndividualFormData } from '../interfaces/cases-create-casefile-applicant-individual-form-data.interface';
@@ -36,7 +36,7 @@ const validUkFormData: ICasesCreateCasefileApplicantIndividualFormData = {
   create_casefile_applicant_individual_third_party_address_line_5: 'Representative Region',
   create_casefile_applicant_individual_third_party_postal_or_zip_code: 'TE2 2ST',
   create_casefile_applicant_individual_third_party_country_id: 2,
-  create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+  create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.UK,
   create_casefile_applicant_individual_uk_bank_name_on_account: 'Test Applicant',
   create_casefile_applicant_individual_uk_bank_sort_code: '123456',
   create_casefile_applicant_individual_uk_bank_account_number: '12345678',
@@ -88,7 +88,7 @@ const fullyPopulatedUkApplicant: ICasesCreateCasefileApplicantIndividual = {
     },
   },
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+    type: CASES_APPLICANT_BANK_TYPES.UK,
     nameOnAccount: 'Test Applicant',
     sortCode: '123456',
     accountNumber: '12345678',
@@ -118,7 +118,7 @@ const organisationApplicant: ICasesCreateCasefileApplicantOrganisation = {
       countryId: 826,
     },
   },
-  bankDetails: { type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE },
+  bankDetails: { type: CASES_APPLICANT_BANK_TYPES.NONE },
 };
 
 describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
@@ -194,7 +194,7 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
   it('round-trips a fully populated non-UK applicant', () => {
     const formData: ICasesCreateCasefileApplicantIndividualFormData = {
       ...validUkFormData,
-      create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       create_casefile_applicant_individual_uk_bank_name_on_account: 'Stale UK account name',
       create_casefile_applicant_individual_uk_bank_sort_code: '11-22-33',
       create_casefile_applicant_individual_uk_bank_account_number: '11112222',
@@ -210,7 +210,7 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
     const saved = mapper.toApplicantDetails(formData);
 
     expect(saved.bankDetails).toEqual({
-      type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       nameOnAccount: 'Non-UK Applicant',
       accountNumber: '87654321',
       paymentReference: 'PAY-456',
@@ -226,9 +226,9 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
     expect(
       mapper.toApplicantDetails({
         ...validUkFormData,
-        create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE,
+        create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NONE,
       }).bankDetails,
-    ).toEqual({ type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE });
+    ).toEqual({ type: CASES_APPLICANT_BANK_TYPES.NONE });
   });
 
   it('omits inactive alias, third-party, bank and restriction values', () => {
@@ -242,14 +242,14 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
         create_casefile_applicant_individual_third_party_relationship: 'Stale relationship',
         create_casefile_applicant_individual_third_party_address_line_1: 'Stale address',
         create_casefile_applicant_individual_third_party_country_id: 2,
-        create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE,
+        create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NONE,
         create_casefile_applicant_individual_restricted_information: false,
         create_casefile_applicant_individual_restricted_information_reason: 'Stale reason',
       }),
     ).toMatchObject({
       aliases: [],
       thirdParty: null,
-      bankDetails: { type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE },
+      bankDetails: { type: CASES_APPLICANT_BANK_TYPES.NONE },
       restrictedInformation: { restricted: false, reason: null },
     });
   });
@@ -316,14 +316,14 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
     expect(
       mapper.toApplicantDetails({
         ...validUkFormData,
-        create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
         create_casefile_applicant_individual_non_uk_bank_name_on_account: 'Non-UK Applicant',
         create_casefile_applicant_individual_non_uk_bank_account_number: null,
         create_casefile_applicant_individual_non_uk_bank_bic_swift_code: 'BICCODE',
         create_casefile_applicant_individual_non_uk_bank_iban: null,
       }).bankDetails,
     ).toMatchObject({
-      type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       accountNumber: null,
       bicSwiftCode: 'BICCODE',
       iban: null,
@@ -334,14 +334,14 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
     expect(
       mapper.toApplicantDetails({
         ...validUkFormData,
-        create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
         create_casefile_applicant_individual_non_uk_bank_name_on_account: 'Non-UK Applicant',
         create_casefile_applicant_individual_non_uk_bank_account_number: null,
         create_casefile_applicant_individual_non_uk_bank_bic_swift_code: '   ',
         create_casefile_applicant_individual_non_uk_bank_iban: 'GB29NWBK60161331926819',
       }).bankDetails,
     ).toMatchObject({
-      type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       accountNumber: null,
       bicSwiftCode: null,
       iban: 'GB29NWBK60161331926819',
@@ -352,7 +352,7 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
     expect(() =>
       mapper.toApplicantDetails({
         ...validUkFormData,
-        create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
         create_casefile_applicant_individual_non_uk_bank_name_on_account: 'Non-UK Applicant',
         create_casefile_applicant_individual_non_uk_bank_account_number: '87654321',
         create_casefile_applicant_individual_non_uk_bank_bic_swift_code: '   ',
@@ -365,7 +365,7 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
     expect(() =>
       mapper.toApplicantDetails({
         ...validUkFormData,
-        create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
         create_casefile_applicant_individual_non_uk_bank_name_on_account: null,
         create_casefile_applicant_individual_non_uk_bank_account_number: '87654321',
         create_casefile_applicant_individual_non_uk_bank_bic_swift_code: 'BICCODE',

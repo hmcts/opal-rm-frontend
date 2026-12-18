@@ -6,7 +6,7 @@ import {
   type ValidationErrors,
   type ValidatorFn,
 } from '@angular/forms';
-import { createCasesCreateCasefileCountrySelectionValidator } from '../../validators/cases-create-casefile-country-selection.validator';
+import { createCasesCountrySelectionValidator } from '../../../validators/cases-country-selection.validator';
 import { maxCodePointLengthValidator } from '../../validators/cases-create-casefile-max-code-point-length.validator';
 import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
 import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
@@ -86,10 +86,7 @@ export const createMinorCreditorForm = (
     [F.addressLine4]: new FormControl<string | null>(null, Validators.maxLength(30)),
     [F.addressLine5]: new FormControl<string | null>(null, Validators.maxLength(30)),
     [F.postalOrZipCode]: new FormControl<string | null>(null, Validators.maxLength(10)),
-    [F.countryId]: new FormControl<number | string | null>(
-      null,
-      createCasesCreateCasefileCountrySelectionValidator(countryOptions),
-    ),
+    [F.countryId]: new FormControl<number | string | null>(null, createCasesCountrySelectionValidator(countryOptions)),
     [F.bankType]: new FormControl<'uk' | 'non-uk' | 'none' | null>(null, selectionValidator(['uk', 'non-uk', 'none'])),
     [F.ukNameOnAccount]: disabledControl<string>(),
     [F.ukSortCode]: disabledControl<string>(),

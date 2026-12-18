@@ -1,4 +1,4 @@
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantOrganisation } from '../../interfaces/cases-create-casefile-applicant-organisation.interface';
 import type { ICasesCreateCasefileApplicantOrganisationFormData } from '../interfaces/cases-create-casefile-applicant-organisation-form-data.interface';
 
@@ -45,7 +45,7 @@ const validUkFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
   create_casefile_applicant_organisation_address_line_5: 'Example Region',
   create_casefile_applicant_organisation_postal_or_zip_code: 'EX1 1MP',
   create_casefile_applicant_organisation_country_id: 826,
-  create_casefile_applicant_organisation_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+  create_casefile_applicant_organisation_bank_type: CASES_APPLICANT_BANK_TYPES.UK,
   create_casefile_applicant_organisation_uk_bank_name_on_account: 'Example Org',
   create_casefile_applicant_organisation_uk_bank_sort_code: '112233',
   create_casefile_applicant_organisation_uk_bank_account_number: '12345678',
@@ -71,7 +71,7 @@ const savedUk: ICasesCreateCasefileApplicantOrganisation = {
     },
   },
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+    type: CASES_APPLICANT_BANK_TYPES.UK,
     nameOnAccount: 'Example Org',
     sortCode: '112233',
     accountNumber: '12345678',
@@ -81,7 +81,7 @@ const savedUk: ICasesCreateCasefileApplicantOrganisation = {
 
 const validNonUkFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
   ...validUkFormData,
-  create_casefile_applicant_organisation_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+  create_casefile_applicant_organisation_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
   create_casefile_applicant_organisation_uk_bank_name_on_account: null,
   create_casefile_applicant_organisation_uk_bank_sort_code: null,
   create_casefile_applicant_organisation_uk_bank_account_number: null,
@@ -98,7 +98,7 @@ const validNonUkFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
 const savedNonUk: ICasesCreateCasefileApplicantOrganisation = {
   ...savedUk,
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+    type: CASES_APPLICANT_BANK_TYPES.NON_UK,
     nameOnAccount: 'Example Intl Org',
     bicSwiftCode: 'EXAMGB2L',
     iban: 'GB29NWBK60161331926819',
@@ -111,7 +111,7 @@ const savedNonUk: ICasesCreateCasefileApplicantOrganisation = {
 
 const validNoneFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
   ...validUkFormData,
-  create_casefile_applicant_organisation_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE,
+  create_casefile_applicant_organisation_bank_type: CASES_APPLICANT_BANK_TYPES.NONE,
   create_casefile_applicant_organisation_uk_bank_name_on_account: null,
   create_casefile_applicant_organisation_uk_bank_sort_code: null,
   create_casefile_applicant_organisation_uk_bank_account_number: null,
@@ -120,7 +120,7 @@ const validNoneFormData: ICasesCreateCasefileApplicantOrganisationFormData = {
 
 const savedNone: ICasesCreateCasefileApplicantOrganisation = {
   ...savedUk,
-  bankDetails: { type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE },
+  bankDetails: { type: CASES_APPLICANT_BANK_TYPES.NONE },
 };
 
 export const CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_MOCKS = {

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantOrganisation } from '../../interfaces/cases-create-casefile-applicant-organisation.interface';
 import type { CasesCreateCasefileApplicantBankDetails } from '../../types/cases-create-casefile-applicant-bank-details.type';
 import type { CasesCreateCasefileApplicantDetails } from '../../types/cases-create-casefile-applicant-details.type';
@@ -57,9 +57,9 @@ export class CasesCreateCasefileApplicantOrganisationMapperService {
     formData: ICasesCreateCasefileApplicantOrganisationFormData,
   ): CasesCreateCasefileApplicantBankDetails {
     switch (formData.create_casefile_applicant_organisation_bank_type) {
-      case CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK:
+      case CASES_APPLICANT_BANK_TYPES.UK:
         return {
-          type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+          type: CASES_APPLICANT_BANK_TYPES.UK,
           nameOnAccount: requiredString(
             formData.create_casefile_applicant_organisation_uk_bank_name_on_account,
             'UK bank name on account',
@@ -77,14 +77,14 @@ export class CasesCreateCasefileApplicantOrganisationMapperService {
             'UK bank payment reference',
           ),
         };
-      case CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK: {
+      case CASES_APPLICANT_BANK_TYPES.NON_UK: {
         const bicSwiftCode = optional(formData.create_casefile_applicant_organisation_non_uk_bank_bic_swift_code);
         const iban = optional(formData.create_casefile_applicant_organisation_non_uk_bank_iban);
         if (bicSwiftCode === null && iban === null) {
           throw new Error('Required non-UK bank BIC/SWIFT code or IBAN is missing');
         }
         return {
-          type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+          type: CASES_APPLICANT_BANK_TYPES.NON_UK,
           nameOnAccount: requiredString(
             formData.create_casefile_applicant_organisation_non_uk_bank_name_on_account,
             'non-UK bank name on account',
@@ -97,8 +97,8 @@ export class CasesCreateCasefileApplicantOrganisationMapperService {
           branchSortCode: optional(formData.create_casefile_applicant_organisation_non_uk_bank_branch_sort_code),
         };
       }
-      case CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE:
-        return { type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE };
+      case CASES_APPLICANT_BANK_TYPES.NONE:
+        return { type: CASES_APPLICANT_BANK_TYPES.NONE };
       case null:
         throw new Error('Required applicant bank type is missing');
       default:
@@ -115,10 +115,8 @@ export class CasesCreateCasefileApplicantOrganisationMapperService {
       return { ...EMPTY_FORM_DATA };
     }
 
-    const ukBankDetails =
-      saved.bankDetails.type === CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK ? saved.bankDetails : null;
-    const nonUkBankDetails =
-      saved.bankDetails.type === CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK ? saved.bankDetails : null;
+    const ukBankDetails = saved.bankDetails.type === CASES_APPLICANT_BANK_TYPES.UK ? saved.bankDetails : null;
+    const nonUkBankDetails = saved.bankDetails.type === CASES_APPLICANT_BANK_TYPES.NON_UK ? saved.bankDetails : null;
 
     return {
       create_casefile_applicant_organisation_name: saved.organisationName,

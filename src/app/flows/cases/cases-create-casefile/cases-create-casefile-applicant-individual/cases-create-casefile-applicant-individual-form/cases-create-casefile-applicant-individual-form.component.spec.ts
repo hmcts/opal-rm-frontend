@@ -3,10 +3,10 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasesCreateCasefileBankDetailsComponent } from '../../components/cases-create-casefile-bank-details/cases-create-casefile-bank-details.component';
-import { CasesCreateCasefileDateOfBirthAgeComponent } from '../../components/cases-create-casefile-date-of-birth-age/cases-create-casefile-date-of-birth-age.component';
-import { CasesCreateCasefileRestrictedInformationComponent } from '../../components/cases-create-casefile-restricted-information/cases-create-casefile-restricted-information.component';
-import { CasesCreateCasefileThirdPartyComponent } from '../../components/cases-create-casefile-third-party/cases-create-casefile-third-party.component';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from '../../constants/cases-create-casefile-applicant-bank-types.constant';
+import { CasesDateOfBirthAgeComponent } from '../../../components/cases-date-of-birth-age/cases-date-of-birth-age.component';
+import { CasesRestrictedInformationComponent } from '../../../components/cases-restricted-information/cases-restricted-information.component';
+import { CasesThirdPartyComponent } from '../../../components/cases-third-party/cases-third-party.component';
+import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantIndividualFormData } from '../interfaces/cases-create-casefile-applicant-individual-form-data.interface';
 import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS } from '../mocks/cases-create-casefile-applicant-individual.mock';
 import { CasesCreateCasefileApplicantIndividualFormComponent } from './cases-create-casefile-applicant-individual-form.component';
@@ -185,8 +185,8 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
   it('passes the original form and applicant-specific contracts to the shared conditional sections', () => {
     fixture.detectChanges();
 
-    const thirdParty = fixture.debugElement.query(By.directive(CasesCreateCasefileThirdPartyComponent))
-      .componentInstance as CasesCreateCasefileThirdPartyComponent;
+    const thirdParty = fixture.debugElement.query(By.directive(CasesThirdPartyComponent))
+      .componentInstance as CasesThirdPartyComponent;
     expect(thirdParty.form).toBe(component.form);
     expect(thirdParty.formControlErrorMessages).toBe(component.formControlErrorMessages);
     expect(thirdParty.fieldNames).toEqual({
@@ -211,9 +211,8 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
     expect(thirdParty.relationshipLabel).toBe('Relationship to the applicant');
     expect(thirdParty.countrySelectOptions).toBe(component.countrySelectOptions);
 
-    const restrictedInformation = fixture.debugElement.query(
-      By.directive(CasesCreateCasefileRestrictedInformationComponent),
-    ).componentInstance as CasesCreateCasefileRestrictedInformationComponent;
+    const restrictedInformation = fixture.debugElement.query(By.directive(CasesRestrictedInformationComponent))
+      .componentInstance as CasesRestrictedInformationComponent;
     expect(restrictedInformation.form).toBe(component.form);
     expect(restrictedInformation.formControlErrorMessages).toBe(component.formControlErrorMessages);
     expect(restrictedInformation.checkboxFieldName).toBe('create_casefile_applicant_individual_restricted_information');
@@ -675,12 +674,12 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
 
     const revealOptions = [
       {
-        bankType: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+        bankType: CASES_APPLICANT_BANK_TYPES.UK,
         conditionalId: 'applicantUkBankConditional',
         description: 'Selecting UK bank account reveals the UK bank details fields.',
       },
       {
-        bankType: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        bankType: CASES_APPLICANT_BANK_TYPES.NON_UK,
         conditionalId: 'applicantNonUkBankConditional',
         description: 'Selecting Non-UK bank account reveals the non-UK bank details fields.',
       },
@@ -727,7 +726,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
     };
     fixture.detectChanges();
 
-    selectBankType(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK);
+    selectBankType(CASES_APPLICANT_BANK_TYPES.UK);
 
     const ukControls = [
       'create_casefile_applicant_individual_uk_bank_name_on_account',
@@ -778,7 +777,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
   it('requires a non-UK payment reference before accepting an otherwise valid account', () => {
     component.initialFormData = {
       ...CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS.validFormData,
-      create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       create_casefile_applicant_individual_uk_bank_name_on_account: null,
       create_casefile_applicant_individual_uk_bank_sort_code: null,
       create_casefile_applicant_individual_uk_bank_account_number: null,
@@ -809,7 +808,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
   it('accepts a non-UK account with a valid IBAN and revalidates the BIC requirement when IBAN changes', () => {
     component.initialFormData = {
       ...CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS.validFormData,
-      create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       create_casefile_applicant_individual_uk_bank_name_on_account: null,
       create_casefile_applicant_individual_uk_bank_sort_code: null,
       create_casefile_applicant_individual_uk_bank_account_number: null,
@@ -836,7 +835,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
     const formSubmitSpy = vi.spyOn(component['formSubmit'], 'emit');
     component.initialFormData = {
       ...CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS.validFormData,
-      create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       create_casefile_applicant_individual_uk_bank_name_on_account: null,
       create_casefile_applicant_individual_uk_bank_sort_code: null,
       create_casefile_applicant_individual_uk_bank_account_number: null,
@@ -884,7 +883,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
       message: 'Enter correct sort code',
     });
 
-    selectBankType(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK);
+    selectBankType(CASES_APPLICANT_BANK_TYPES.NON_UK);
 
     for (const controlName of conditionalControlNames.slice(10, 14)) {
       expect(component.form.controls[controlName].disabled).toBe(true);
@@ -901,7 +900,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
       'Account holder',
     );
     component.form.controls['create_casefile_applicant_individual_non_uk_bank_bic_swift_code'].setValue('ABCDEFGH');
-    selectBankType(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE);
+    selectBankType(CASES_APPLICANT_BANK_TYPES.NONE);
 
     for (const controlName of conditionalControlNames.slice(14, 21)) {
       expect(component.form.controls[controlName].disabled).toBe(true);
@@ -913,7 +912,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
   it('restores the selected saved bank branch before first render without marking the form dirty', () => {
     component.initialFormData = {
       ...CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS.validFormData,
-      create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       create_casefile_applicant_individual_uk_bank_name_on_account: null,
       create_casefile_applicant_individual_uk_bank_sort_code: null,
       create_casefile_applicant_individual_uk_bank_account_number: null,
@@ -951,7 +950,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
   it('cleans up the IBAN-to-BIC revalidation subscription when destroyed', () => {
     component.initialFormData = {
       ...CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS.validFormData,
-      create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       create_casefile_applicant_individual_uk_bank_name_on_account: null,
       create_casefile_applicant_individual_uk_bank_sort_code: null,
       create_casefile_applicant_individual_uk_bank_account_number: null,
@@ -969,7 +968,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
     expect(updateSpy).toHaveBeenCalled();
     updateSpy.mockClear();
 
-    component.ngOnDestroy();
+    fixture.destroy();
     iban.setValue('GB82WEST12345698765433');
 
     expect(updateSpy).not.toHaveBeenCalled();
@@ -1314,7 +1313,7 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
   it('uppercases the rendered non-UK payment reference without changing account or bank names', () => {
     component.initialFormData = {
       ...CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS.validFormData,
-      create_casefile_applicant_individual_bank_type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+      create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       create_casefile_applicant_individual_uk_bank_name_on_account: null,
       create_casefile_applicant_individual_uk_bank_sort_code: null,
       create_casefile_applicant_individual_uk_bank_account_number: null,
@@ -1373,8 +1372,8 @@ describe('CasesCreateCasefileApplicantIndividualFormComponent', () => {
   it('passes the applicant date of birth control to the age display', () => {
     fixture.detectChanges();
 
-    const age = fixture.debugElement.query(By.directive(CasesCreateCasefileDateOfBirthAgeComponent))
-      .componentInstance as CasesCreateCasefileDateOfBirthAgeComponent;
+    const age = fixture.debugElement.query(By.directive(CasesDateOfBirthAgeComponent))
+      .componentInstance as CasesDateOfBirthAgeComponent;
     expect(age.control).toBe(component.form.controls.create_casefile_applicant_individual_date_of_birth);
   });
 

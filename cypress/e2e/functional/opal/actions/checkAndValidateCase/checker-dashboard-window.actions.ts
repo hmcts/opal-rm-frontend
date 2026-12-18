@@ -26,6 +26,19 @@ const TABS = {
 type Calendar = ReturnType<typeof monitoringCalendar>;
 type WindowResult = { days: number; response: boolean; dom: boolean };
 
+/** Checks the queue URL and active tab after the checker reads.
+ * @param tab Selected checker tab.
+ */
+export function waitForCheckerTab(tab: CasesDraftCheckerTab): void {
+  cy.location('pathname', { timeout: Cypress.config('pageLoadTimeout') }).should(
+    'equal',
+    '/' + PATHS.root + '/' + PATHS.children.tabs,
+  );
+  cy.location('hash').should('equal', '#' + tab);
+  cy.location('search').should('equal', '');
+  cy.get(S.tab(tab)).should('have.attr', 'aria-current', 'page');
+}
+
 /** Requires the exact checker filter without inferring scope from rendered rows.
  * @param query Actual pass-through query.
  * @param actor Verified permission22 identity.
@@ -173,8 +186,6 @@ export class CheckerDashboardWindowActions {
     this.scan();
     this.enter(S.checkerEntry);
     this.waitList('to-review');
-    cy.wait('@checkerWindowCount');
-    cy.wait('@checkerWindowCount');
     cy.get(S.heading).should('have.text', 'Review cases').and('be.focused');
     this.scan();
   }
@@ -194,10 +205,9 @@ export class CheckerDashboardWindowActions {
    */
   private waitList(tab: CasesDraftCheckerTab): void {
     cy.wait('@checkerWindowList').then(() => expect(this.query['casefile_status']).to.equal(TABS[tab].status));
-    cy.location('pathname').should('equal', '/' + PATHS.root + '/' + PATHS.children.tabs);
-    cy.location('hash').should('equal', '#' + tab);
-    cy.location('search').should('equal', '');
-    cy.get(S.tab(tab)).should('have.attr', 'aria-current', 'page');
+    const counts = tab === 'rejected' || tab === 'failed' ? 1 : 2;
+    for (let index = 0; index < counts; index++) cy.wait('@checkerWindowCount');
+    waitForCheckerTab(tab);
     cy.then(() => {
       if (this.rows.length) cy.get(S.tableRows).should('have.length.greaterThan', 0);
       else cy.get(S.empty).should('be.visible').and('have.text', TABS[tab].empty);
@@ -210,11 +220,7 @@ export class CheckerDashboardWindowActions {
   public select(tab: CasesDraftCheckerTab): void {
     cy.location('hash').then((hash) => {
       this.enter(S.tab(tab));
-      if (hash !== '#' + tab) {
-        this.waitList(tab);
-        const counts = tab === 'rejected' || tab === 'failed' ? 1 : 2;
-        for (let index = 0; index < counts; index++) cy.wait('@checkerWindowCount');
-      }
+      if (hash !== '#' + tab) this.waitList(tab);
       cy.get(S.tab(tab)).should('be.focused').and('have.attr', 'aria-current', 'page');
       this.scan();
     });

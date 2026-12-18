@@ -1,4 +1,12 @@
 <div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
+  <app-account-details-freshness
+    idPrefix="respondent-saved"
+    [warning]="false"
+    [confirmed]="savedConfirmation()"
+    [refreshDisabled]="false"
+    [confirmationMessage]="savedMessage"
+    (dismissConfirmation)="savedConfirmation.set(false)"
+  />
   <ng-template #readError let-error let-read="read" let-label="label">
     @if (error) {
       @let errorCode = error.operationId ? 'Error code: ' + error.operationId : '';

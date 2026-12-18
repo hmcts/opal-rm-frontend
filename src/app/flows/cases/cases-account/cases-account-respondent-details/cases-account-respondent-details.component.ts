@@ -1,3 +1,6 @@
+import { RespondentAccountChangeStore } from './stores/respondent-account-change.store';
+import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { CasesAccountAuthorityTabComponent } from './components/cases-account-authority-tab/cases-account-authority-tab.component';
 import { NgTemplateOutlet } from '@angular/common';
@@ -64,6 +67,7 @@ const headingId = 'respondent-account-heading';
   selector: 'app-cases-account-respondent-details',
   imports: [
     RouterLink,
+    AccountDetailsFreshnessComponent,
     NgTemplateOutlet,
     MojSubNavigationComponent,
     MojAlertComponent,
@@ -92,8 +96,12 @@ export class CasesAccountRespondentDetailsComponent {
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
   );
 
+  private readonly changeState = inject(RespondentAccountChangeStore);
   private readonly route = inject(ActivatedRoute);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
+
+  protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.respondentUpdated;
+  protected readonly savedConfirmation = signal(false);
 
   protected readonly state = inject(RespondentAccountDetailsStore);
   protected readonly tab = computed(() => respondentAccountTab(this.fragment()));
@@ -201,7 +209,10 @@ export class CasesAccountRespondentDetailsComponent {
         const { data, fragment } = this.route.snapshot;
         const details = data['respondentDetails'] as ResolvedRespondentAccountDetails | null;
         if (!details) return;
-        if (this.state.open(details)) this.refreshing.set(false);
+        if (this.state.open(details)) {
+          this.refreshing.set(false);
+          this.savedConfirmation.set(this.changeState.takeSaved(details.accountId));
+        }
         this.state.selectTab(respondentAccountTab(fragment));
       });
     effect(() => {

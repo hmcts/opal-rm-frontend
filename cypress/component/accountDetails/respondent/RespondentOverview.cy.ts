@@ -377,9 +377,12 @@ describe('Respondent account details', () => {
         cy.get(S.refresh).focus();
         pressNativeEnter();
         cy.get('@accountHeader.all').should('have.length', 4);
+        // Finish the Authority refresh before testing a normal At a glance tab load.
+        cy.wait('@accountAuthority').its('response.statusCode').should('equal', 200);
         cy.get(S.header).should('contain.text', '£127.50');
         cy.get(S.warning).should('contain.text', staleMessage);
         cy.get(S.confirmation).should('not.exist');
+        cy.get(S.refresh).should('not.have.attr', 'aria-disabled', 'true');
         expectReadCounts(4, 1);
 
         cy.get(S.tab('at-a-glance')).click();

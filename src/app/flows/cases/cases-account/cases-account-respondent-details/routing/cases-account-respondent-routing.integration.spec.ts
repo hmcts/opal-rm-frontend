@@ -222,6 +222,7 @@ describe('Respondent account routes', () => {
       providers: [{ provide: AccountDetailsReadService, useValue: { read: () => of({ status: 'unavailable' }) } }],
     });
     const route = {
+      paramMap: convertToParamMap({}),
       parent: { paramMap: convertToParamMap({ respondentAccountId: '11748' }) },
     } as ActivatedRouteSnapshot;
     const outcome = TestBed.runInInjectionContext(() =>

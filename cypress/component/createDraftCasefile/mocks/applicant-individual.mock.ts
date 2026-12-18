@@ -1,4 +1,4 @@
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantIndividual } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-applicant-individual.interface';
 
 export const SAVED_APPLICANT_INDIVIDUAL: ICasesCreateCasefileApplicantIndividual = {
@@ -40,7 +40,7 @@ export const SAVED_APPLICANT_INDIVIDUAL: ICasesCreateCasefileApplicantIndividual
     },
   },
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+    type: CASES_APPLICANT_BANK_TYPES.UK,
     nameOnAccount: 'Test Applicant',
     sortCode: '123456',
     accountNumber: '12345678',
@@ -75,7 +75,7 @@ export const VALID_UK_APPLICANT_INDIVIDUAL = {
   },
   thirdParty: null,
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+    type: CASES_APPLICANT_BANK_TYPES.UK,
     nameOnAccount: 'Test Applicant',
     sortCode: '112233',
     accountNumber: '12345678',
@@ -87,7 +87,7 @@ export const VALID_UK_APPLICANT_INDIVIDUAL = {
 export const VALID_NON_UK_BIC_APPLICANT_INDIVIDUAL = {
   ...VALID_UK_APPLICANT_INDIVIDUAL,
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+    type: CASES_APPLICANT_BANK_TYPES.NON_UK,
     nameOnAccount: 'Test Applicant',
     accountNumber: 'NONUK123',
     paymentReference: 'PAY-NONUK',
@@ -101,7 +101,7 @@ export const VALID_NON_UK_BIC_APPLICANT_INDIVIDUAL = {
 export const VALID_NON_UK_IBAN_APPLICANT_INDIVIDUAL = {
   ...VALID_UK_APPLICANT_INDIVIDUAL,
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+    type: CASES_APPLICANT_BANK_TYPES.NON_UK,
     nameOnAccount: 'Test Applicant',
     accountNumber: null,
     paymentReference: 'PAY-NONUK',

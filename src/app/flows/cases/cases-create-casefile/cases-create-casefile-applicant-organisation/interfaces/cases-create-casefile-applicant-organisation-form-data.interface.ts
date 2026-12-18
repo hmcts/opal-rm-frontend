@@ -1,4 +1,4 @@
-import type { CasesCreateCasefileApplicantBankType } from '../../types/cases-create-casefile-applicant-bank-type.type';
+import type { CasesApplicantBankType } from '../../../types/cases-applicant-bank-type.type';
 
 export interface ICasesCreateCasefileApplicantOrganisationFormData {
   create_casefile_applicant_organisation_name: string | null;
@@ -14,7 +14,7 @@ export interface ICasesCreateCasefileApplicantOrganisationFormData {
   create_casefile_applicant_organisation_address_line_5: string | null;
   create_casefile_applicant_organisation_postal_or_zip_code: string | null;
   create_casefile_applicant_organisation_country_id: number | null;
-  create_casefile_applicant_organisation_bank_type: CasesCreateCasefileApplicantBankType | null;
+  create_casefile_applicant_organisation_bank_type: CasesApplicantBankType | null;
   create_casefile_applicant_organisation_uk_bank_name_on_account: string | null;
   create_casefile_applicant_organisation_uk_bank_sort_code: string | null;
   create_casefile_applicant_organisation_uk_bank_account_number: string | null;

@@ -1,5 +1,5 @@
 import type { ICasesCreateCasefileApplicantOrganisationFormData } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-applicant-organisation/interfaces/cases-create-casefile-applicant-organisation-form-data.interface';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantOrganisation } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-applicant-organisation.interface';
 
 export const SAVED_APPLICANT_ORGANISATION: ICasesCreateCasefileApplicantOrganisation = {
@@ -21,7 +21,7 @@ export const SAVED_APPLICANT_ORGANISATION: ICasesCreateCasefileApplicantOrganisa
     },
   },
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+    type: CASES_APPLICANT_BANK_TYPES.UK,
     nameOnAccount: 'Test Organisation',
     sortCode: '112233',
     accountNumber: '12345678',
@@ -48,7 +48,7 @@ export const VALID_UK_APPLICANT_ORGANISATION = {
     },
   },
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+    type: CASES_APPLICANT_BANK_TYPES.UK,
     nameOnAccount: 'Test Organisation',
     sortCode: '112233',
     accountNumber: '12345678',
@@ -59,7 +59,7 @@ export const VALID_UK_APPLICANT_ORGANISATION = {
 export const VALID_NON_UK_BIC_APPLICANT_ORGANISATION = {
   ...VALID_UK_APPLICANT_ORGANISATION,
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+    type: CASES_APPLICANT_BANK_TYPES.NON_UK,
     nameOnAccount: 'Test Organisation',
     accountNumber: 'NONUK123',
     paymentReference: 'PAY-NONUK',
@@ -73,7 +73,7 @@ export const VALID_NON_UK_BIC_APPLICANT_ORGANISATION = {
 export const VALID_NON_UK_IBAN_APPLICANT_ORGANISATION = {
   ...VALID_UK_APPLICANT_ORGANISATION,
   bankDetails: {
-    type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+    type: CASES_APPLICANT_BANK_TYPES.NON_UK,
     nameOnAccount: 'Test Organisation',
     accountNumber: null,
     paymentReference: 'PAY-NONUK',
@@ -86,7 +86,7 @@ export const VALID_NON_UK_IBAN_APPLICANT_ORGANISATION = {
 
 export const VALID_NONE_APPLICANT_ORGANISATION: ICasesCreateCasefileApplicantOrganisation = {
   ...VALID_UK_APPLICANT_ORGANISATION,
-  bankDetails: { type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE },
+  bankDetails: { type: CASES_APPLICANT_BANK_TYPES.NONE },
 };
 
 export const UK_APPLICANT_ORGANISATION_BEFORE_SAVE: ICasesCreateCasefileApplicantOrganisation = {

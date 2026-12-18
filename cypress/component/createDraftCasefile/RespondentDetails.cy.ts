@@ -3,7 +3,7 @@ import {
   GENERIC_HTTP_ERROR_MESSAGE,
   GENERIC_HTTP_ERROR_TITLE,
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
-import { CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-respondent-details/constants/cases-create-casefile-respondent-details-field-names.constant';
+import { CASES_RESPONDENT_DETAILS_FIELD_NAMES } from 'src/app/flows/cases/components/cases-respondent-details-form/constants/cases-respondent-details-field-names.constant';
 import { CASES_CREATE_CASEFILE_TASK_STATUSES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-task-statuses.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { CreateCasefileSelectors as Page } from 'cypress/shared/selectors/create-casefile.selectors';
@@ -323,7 +323,7 @@ describe('Create Casefile Respondent Details', () => {
       cy.get(Page.respondentDetails.addEmployerDetails).check();
       cy.get(Page.respondentDetails.restrictedInformation).check();
 
-      const controlFieldNames = Object.entries(CASES_CREATE_CASEFILE_RESPONDENT_DETAILS_FIELD_NAMES)
+      const controlFieldNames = Object.entries(CASES_RESPONDENT_DETAILS_FIELD_NAMES)
         .filter(([key]) => !['aliases', 'aliasFirstNames', 'aliasLastName'].includes(key))
         .map(([, value]) => value);
 

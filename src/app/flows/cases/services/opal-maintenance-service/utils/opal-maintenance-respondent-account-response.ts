@@ -128,21 +128,37 @@ export function isRespondentAccountAtAGlance(value: unknown, accountId: number):
   );
 }
 
+function isOptionalPartyAddress(value: unknown): boolean {
+  return (
+    isOptionalAddress(value) &&
+    (!isRecord(value) || value['countryId'] === undefined || isPositiveId(value['countryId']))
+  );
+}
+
 function isOptionalPartyGroup(value: unknown, optionalFields: readonly string[]): boolean {
   return (
     value == null ||
     (isRecord(value) &&
       isNonBlankString(value['name']) &&
       optionalFields.every((field) => isOptionalString(value[field])) &&
-      isOptionalAddress(value['address']))
+      isOptionalPartyAddress(value['address']))
   );
+}
+
+function normalisePartyAddress(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const address = value['address'];
+  if (!isRecord(address) || address['countryId'] === undefined) return value;
+  return { ...value, address: { ...address, countryId: normaliseNumericId(address['countryId']) } };
 }
 
 /** Retains the numeric model while accepting decimal-string identifiers from the party endpoint. */
 export function normaliseRespondentPartyIds(value: unknown): unknown {
   if (!isRecord(value)) return value;
   return {
-    ...value,
+    ...(normalisePartyAddress(value) as Record<string, unknown>),
+    thirdParty: normalisePartyAddress(value['thirdParty']),
+    employment: normalisePartyAddress(value['employment']),
     respondentAccountId: normaliseNumericId(value['respondentAccountId']),
     respondentAccountPartyId: normaliseNumericId(value['respondentAccountPartyId']),
     partyId: normaliseNumericId(value['partyId']),
@@ -175,7 +191,7 @@ export function isRespondentAccountParty(
       'restrictionReason',
     ].every((field) => isOptionalString(value[field])) &&
     isOptionalAliases(value['aliases']) &&
-    isOptionalAddress(value['address']) &&
+    isOptionalPartyAddress(value['address']) &&
     isOptionalPartyGroup(value['thirdParty'], ['relationship', 'reference']) &&
     isOptionalPartyGroup(value['employment'], ['reference', 'email', 'telephone']) &&
     typeof value['restricted'] === 'boolean'

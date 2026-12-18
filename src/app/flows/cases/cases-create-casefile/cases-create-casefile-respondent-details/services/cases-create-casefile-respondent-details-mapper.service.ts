@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { DateService } from '@hmcts/opal-frontend-common/services/date-service';
 import type { ICasesCreateCasefileRespondentDetails } from '../../interfaces/cases-create-casefile-respondent-details.interface';
 import { mapCasesCreateCasefileAddress } from '../../utils/cases-create-casefile-address-mapper';
-import type { ICasesCreateCasefileRespondentDetailsFormData } from '../interfaces/cases-create-casefile-respondent-details-form-data.interface';
+import type { ICasesRespondentDetailsFormData } from '../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form-data.interface';
 
 const optional = (value: string | null): string | null => {
   const trimmed = value?.trim() ?? '';
@@ -17,7 +17,7 @@ const requiredString = (value: string | null, description: string): string => {
   return trimmed;
 };
 
-const EMPTY_FORM_DATA: ICasesCreateCasefileRespondentDetailsFormData = {
+const EMPTY_FORM_DATA: ICasesRespondentDetailsFormData = {
   create_casefile_respondent_details_title: null,
   create_casefile_respondent_details_first_names: null,
   create_casefile_respondent_details_last_name: null,
@@ -68,9 +68,7 @@ const EMPTY_FORM_DATA: ICasesCreateCasefileRespondentDetailsFormData = {
 export class CasesCreateCasefileRespondentDetailsMapperService {
   private readonly dateService = inject(DateService);
 
-  public toFormData(
-    saved: ICasesCreateCasefileRespondentDetails | null,
-  ): ICasesCreateCasefileRespondentDetailsFormData {
+  public toFormData(saved: ICasesCreateCasefileRespondentDetails | null): ICasesRespondentDetailsFormData {
     if (saved === null) {
       return { ...EMPTY_FORM_DATA, create_casefile_respondent_details_aliases: [] };
     }
@@ -128,9 +126,7 @@ export class CasesCreateCasefileRespondentDetailsMapperService {
     };
   }
 
-  public toRespondentDetails(
-    formData: ICasesCreateCasefileRespondentDetailsFormData,
-  ): ICasesCreateCasefileRespondentDetails {
+  public toRespondentDetails(formData: ICasesRespondentDetailsFormData): ICasesCreateCasefileRespondentDetails {
     const thirdParty = formData.create_casefile_respondent_details_send_correspondence_to_third_party
       ? {
           nameOrOrganisation: requiredString(

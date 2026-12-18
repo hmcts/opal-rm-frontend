@@ -17,7 +17,7 @@ import { routing } from '@app/pages/routing/pages.routes';
 import { CasesDraftCasefileStore } from '../../cases-draft/stores/cases-draft-casefile.store';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
 import { CasesCreateCasefileTaskListComponent } from '../cases-create-casefile-task-list/cases-create-casefile-task-list.component';
-import { CasesCreateCasefileRespondentDetailsFormComponent } from '../cases-create-casefile-respondent-details/cases-create-casefile-respondent-details-form/cases-create-casefile-respondent-details-form.component';
+import { CasesRespondentDetailsFormComponent } from '../../components/cases-respondent-details-form/cases-respondent-details-form.component';
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
@@ -130,8 +130,8 @@ describe('authorised amendment route lifecycle', () => {
           .flush({ refData: PERSISTED_CASEFILE_REFERENCES.countries }),
       );
       await edit;
-      const form = harness.fixture.debugElement.query(By.directive(CasesCreateCasefileRespondentDetailsFormComponent))
-        .componentInstance as CasesCreateCasefileRespondentDetailsFormComponent;
+      const form = harness.fixture.debugElement.query(By.directive(CasesRespondentDetailsFormComponent))
+        .componentInstance as CasesRespondentDetailsFormComponent;
       form.form.get('create_casefile_respondent_details_first_names')!.setValue('Corrected');
       harness.routeNativeElement
         ?.querySelector<HTMLFormElement>('form')!

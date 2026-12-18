@@ -38,6 +38,21 @@ The JSON request digest wrapper follows Fines: its callback uses the explicit re
 configured response timeout. This preserves the HTTP request's time budget instead of applying the shorter DOM
 command timeout while awaiting the response. HTTP errors still fail; no automatic retry is added.
 
+### Checker queue and review entry
+
+When opening Review cases or switching tabs, `CheckerDashboardWindowActions` waits for the selected list and
+the outstanding badge counts before checking the route. To review and Deleted need both counts. Rejected
+and Failed supply their own count through the list and need only the other count. Selecting the current tab
+does not trigger a new read. The tabs component can still be loading after the responses arrive, so
+`waitForCheckerTab` uses Cypress's configured `pageLoadTimeout` for the exact queue pathname. Keep the fragment,
+empty query string, active tab, rows or empty message, and keyboard focus assertions.
+
+After saved-data reads finish, Angular can still be loading the lazy review component. Use
+`waitForCheckerReviewEntry` for the exact owned review URL and visible review heading. Its route assertion uses
+Cypress's configured `pageLoadTimeout`, matching the page-transition budget. Retain the preceding saved-record and
+reference-response assertions. The routed dashboard regression holds the real view loader after resolution and
+also checks that invalid references cancel entry and preserve the queue error.
+
 ### Cached saved-detail evidence
 
 The maintained [draft evidence helper](../cypress/e2e/functional/opal/actions/checkAndValidateCase/draft-casefile-evidence.actions.ts)

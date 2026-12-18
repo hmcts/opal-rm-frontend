@@ -1,7 +1,4 @@
-import {
-  createCasesCreateCasefileError,
-  createCasesCreateCasefileMaxLengthError,
-} from '../../utils/cases-create-casefile-field-errors';
+import { createCasesError, createCasesMaxLengthError } from '../../../utils/cases-field-errors';
 import { createCasesCreateCasefileApplicantContactAddressFieldErrors } from '../../utils/cases-create-casefile-applicant-contact-address-field-errors';
 import { CASES_CREATE_CASEFILE_APPLICANT_FIELD_ERRORS } from '../../constants/cases-create-casefile-applicant-field-errors.constant';
 import type { ICasesCreateCasefileApplicantOrganisationFieldErrors } from '../interfaces/cases-create-casefile-applicant-organisation-field-errors.interface';
@@ -10,13 +7,13 @@ import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES as FIELD_NAMES
 export const CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_ERRORS: ICasesCreateCasefileApplicantOrganisationFieldErrors =
   {
     create_casefile_applicant_organisation_name: {
-      required: createCasesCreateCasefileError('Enter organisation name', 1),
-      ...createCasesCreateCasefileMaxLengthError('Organisation name', 80, 3),
+      required: createCasesError('Enter organisation name', 1),
+      ...createCasesMaxLengthError('Organisation name', 80, 3),
     },
     create_casefile_applicant_organisation_foreign_authority_reference: {
-      required: createCasesCreateCasefileError('Enter a foreign authority reference number', 1),
-      pattern: createCasesCreateCasefileError('Foreign authority reference must contain letters and numbers only', 2),
-      ...createCasesCreateCasefileMaxLengthError('Foreign authority reference', 40, 3),
+      required: createCasesError('Enter a foreign authority reference number', 1),
+      pattern: createCasesError('Foreign authority reference must contain letters and numbers only', 2),
+      ...createCasesMaxLengthError('Foreign authority reference', 40, 3),
     },
     ...createCasesCreateCasefileApplicantContactAddressFieldErrors(FIELD_NAMES),
     create_casefile_applicant_organisation_bank_type: CASES_CREATE_CASEFILE_APPLICANT_FIELD_ERRORS.bank.bankType,

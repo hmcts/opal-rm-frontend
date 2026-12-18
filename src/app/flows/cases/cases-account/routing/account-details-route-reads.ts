@@ -84,6 +84,24 @@ export class AccountDetailsRouteReads {
   readonly leaving = signal(false);
   readonly opening = signal(false);
 
+  connectEditor<T>(
+    loads: Observable<AccountDetailsRouteLoad<T>>,
+    page: { begin(accountId: number): void; initialise(result: T): void },
+  ): void {
+    this.connect(
+      loads.pipe(
+        distinctUntilChanged(),
+        tap((load) => page.begin(load.accountId)),
+      ),
+      {
+        atAGlance: () => false,
+        cancel: () => undefined,
+        selectTab: () => undefined,
+        initialise: (result) => page.initialise(result),
+      },
+    );
+  }
+
   connect<T>(
     loads: Observable<AccountDetailsRouteLoad<T>>,
     page: {

@@ -4,7 +4,7 @@ import {
   GENERIC_HTTP_ERROR_TITLE,
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
 import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-applicant-organisation/constants/cases-create-casefile-applicant-organisation-field-names.constant';
-import { CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-bank-types.constant';
+import { CASES_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/constants/cases-applicant-bank-types.constant';
 import { CASES_CREATE_CASEFILE_APPLICANT_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-types.constant';
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-case-types.constant';
 import { CASES_CREATE_CASEFILE_TASK_STATUSES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-task-statuses.constant';
@@ -342,9 +342,7 @@ describe('Create Casefile Applicant Organisation', () => {
     cy.get(Page.applicantOrganisation.postalOrZipCode).should('have.value', 'TE1 1ST');
     cy.get(Page.applicantOrganisation.countryAutocomplete).should('have.value', 'United Kingdom');
     cy.get(Page.applicantOrganisation.countryId).should('have.value', '826');
-    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).should(
-      'be.checked',
-    );
+    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).should('be.checked');
     cy.get(Page.applicantOrganisation.ukBankNameOnAccount).should('have.value', 'Test Organisation');
     cy.get(Page.applicantOrganisation.ukBankSortCode).should('have.value', '112233');
     cy.get(Page.applicantOrganisation.ukBankAccountNumber).should('have.value', '12345678');
@@ -375,7 +373,7 @@ describe('Create Casefile Applicant Organisation', () => {
   it('AC2. should reveal bank branches in exact order and remove stale inactive data', { tags: buildTags() }, () => {
     setupApplicantOrganisation({ savedApplicant: SAVED_APPLICANT_ORGANISATION });
 
-    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).check();
+    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).check();
     cy.get(Page.applicantOrganisation.ukBankConditional).should('be.visible');
     cy.get(Page.applicantOrganisation.nonUkBankConditional).should('not.be.visible');
     assertDocumentOrder([
@@ -385,7 +383,7 @@ describe('Create Casefile Applicant Organisation', () => {
       Page.applicantOrganisation.ukBankPaymentReference,
     ]);
 
-    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK)).check();
+    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.NON_UK)).check();
     cy.get(Page.applicantOrganisation.ukBankConditional).should('not.be.visible');
     cy.get(Page.applicantOrganisation.nonUkBankConditional).should('be.visible');
     for (const selector of [
@@ -407,7 +405,7 @@ describe('Create Casefile Applicant Organisation', () => {
     ]);
     seedApplicantOrganisationForm(STALE_NON_UK_ORGANISATION_FORM);
 
-    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).check();
+    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).check();
     cy.get(Page.applicantOrganisation.ukBankConditional).should('be.visible');
     cy.get(Page.applicantOrganisation.nonUkBankConditional).should('not.be.visible');
     for (const selector of [
@@ -456,7 +454,7 @@ describe('Create Casefile Applicant Organisation', () => {
             },
           },
           bankDetails: {
-            type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK,
+            type: CASES_APPLICANT_BANK_TYPES.UK,
             nameOnAccount: 'Test Organisation',
             sortCode: '112233',
             accountNumber: '12345678',
@@ -482,7 +480,7 @@ describe('Create Casefile Applicant Organisation', () => {
     assertRouterPath(taskListPath);
     cy.get('@casesCreateCasefileStore').then((store: CasesCreateCasefileStoreInstance) => {
       expect(store.applicantDetails()?.bankDetails).to.deep.equal({
-        type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+        type: CASES_APPLICANT_BANK_TYPES.NON_UK,
         nameOnAccount: 'Test Organisation',
         accountNumber: 'NONUK123',
         paymentReference: 'PAY-NONUK',
@@ -509,7 +507,7 @@ describe('Create Casefile Applicant Organisation', () => {
       assertRouterPath(taskListPath);
       cy.get('@casesCreateCasefileStore').then((store: CasesCreateCasefileStoreInstance) => {
         expect(store.applicantDetails()?.bankDetails).to.deep.equal({
-          type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK,
+          type: CASES_APPLICANT_BANK_TYPES.NON_UK,
           nameOnAccount: 'Test Organisation',
           accountNumber: null,
           paymentReference: 'PAY-NONUK',
@@ -544,7 +542,7 @@ describe('Create Casefile Applicant Organisation', () => {
 
   it('AC2. should save None and discard previously entered bank values', { tags: buildTags() }, () => {
     setupApplicantOrganisation({ savedApplicant: VALID_UK_APPLICANT_ORGANISATION });
-    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE)).check();
+    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.NONE)).check();
     cy.get(Page.applicantOrganisation.ukBankConditional).should('not.be.visible');
     cy.get(Page.applicantOrganisation.nonUkBankConditional).should('not.be.visible');
 
@@ -552,7 +550,7 @@ describe('Create Casefile Applicant Organisation', () => {
     assertRouterPath(taskListPath);
     cy.get('@casesCreateCasefileStore').then((store: CasesCreateCasefileStoreInstance) => {
       expect(store.applicantDetails()?.bankDetails).to.deep.equal({
-        type: CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NONE,
+        type: CASES_APPLICANT_BANK_TYPES.NONE,
       });
     });
   });
@@ -584,9 +582,9 @@ describe('Create Casefile Applicant Organisation', () => {
       cy.get(Page.applicantOrganisation.bankTypeRadios)
         .first()
         .should('be.focused')
-        .and('have.value', CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK);
+        .and('have.value', CASES_APPLICANT_BANK_TYPES.UK);
 
-      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).check();
+      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).check();
       cy.get(Page.applicantOrganisation.ukBankSortCode).type('11 22 33');
       cy.get(Page.applicantOrganisation.ukBankAccountNumber).type('12345');
       cy.get(Page.applicantOrganisation.returnToCaseDetails).click();
@@ -850,16 +848,14 @@ describe('Create Casefile Applicant Organisation', () => {
         Page.applicantOrganisation.addressLine5,
         Page.applicantOrganisation.postalOrZipCode,
         Page.applicantOrganisation.countryAutocomplete,
-        Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK),
+        Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK),
       ]) {
         assertTabMovesTo(selector);
       }
       cy.press(Cypress.Keyboard.Keys.SPACE);
       cy.get(Page.applicantOrganisation.ukBankConditional).should('be.visible');
       cy.get(Page.applicantOrganisation.ukBankNameOnAccount).should('be.visible').and('be.enabled');
-      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).should(
-        'be.focused',
-      );
+      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).should('be.focused');
       for (const selector of [
         Page.applicantOrganisation.ukBankNameOnAccount,
         Page.applicantOrganisation.ukBankSortCode,
@@ -881,13 +877,11 @@ describe('Create Casefile Applicant Organisation', () => {
     () => {
       setupApplicantOrganisation();
 
-      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).focus();
+      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).focus();
       cy.press(Cypress.Keyboard.Keys.DOWN);
       cy.get(Page.applicantOrganisation.nonUkBankConditional).should('be.visible');
       cy.get(Page.applicantOrganisation.nonUkBankNameOnAccount).should('be.visible').and('be.enabled');
-      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK)).should(
-        'be.focused',
-      );
+      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.NON_UK)).should('be.focused');
       for (const selector of [
         Page.applicantOrganisation.ukBankNameOnAccount,
         Page.applicantOrganisation.ukBankSortCode,
@@ -916,12 +910,10 @@ describe('Create Casefile Applicant Organisation', () => {
     const rejectCancelConfirm = cy.stub().as('rejectKeyboardCancelConfirm').returns(false);
     cy.on('window:confirm', rejectCancelConfirm);
 
-    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).focus();
+    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).focus();
     cy.press(Cypress.Keyboard.Keys.DOWN);
     cy.get(Page.applicantOrganisation.nonUkBankConditional).should('be.visible');
-    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK)).should(
-      'be.focused',
-    );
+    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.NON_UK)).should('be.focused');
     cy.get('@casesCreateCasefileStore').then((store: CasesCreateCasefileStoreInstance) => {
       expect(store.unsavedChanges()).to.equal(true);
     });
@@ -941,7 +933,7 @@ describe('Create Casefile Applicant Organisation', () => {
   it('AC5. should have no detectable Axe violations in the validation-error state', { tags: buildTags() }, () => {
     setupApplicantOrganisation();
     cy.get(Page.applicantOrganisation.foreignAuthorityReference).type('AB.12');
-    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.UK)).check();
+    cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.UK)).check();
     cy.get(Page.applicantOrganisation.returnToCaseDetails).click();
     cy.get(Page.applicantOrganisation.errorSummary).should('be.focused');
 
@@ -955,7 +947,7 @@ describe('Create Casefile Applicant Organisation', () => {
     () => {
       cy.viewport(320, 900);
       setupApplicantOrganisation();
-      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_CREATE_CASEFILE_APPLICANT_BANK_TYPES.NON_UK)).check();
+      cy.get(Page.applicantOrganisation.bankTypeRadio(CASES_APPLICANT_BANK_TYPES.NON_UK)).check();
 
       cy.get(Page.applicantOrganisation.heading).should('be.visible');
       cy.get(Page.applicantOrganisation.nonUkBankConditional).should('be.visible');

@@ -219,7 +219,7 @@
     "
   />
 
-  <div class="govuk-button-group">
+  <div class="govuk-button-group" [appAutocompleteActions]="!!accountContext()">
     <button class="govuk-button govuk-!-margin-right-4" id="returnToCaseDetails" type="submit">
       {{ accountContext() ? 'Save changes' : 'Return to case details' }}
     </button>

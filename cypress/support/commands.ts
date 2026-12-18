@@ -1,4 +1,5 @@
 /// <reference types="cypress" />
+import { fixtureLoginHeader } from './fixture-login';
 
 type RequestHeaders = Record<string, unknown>;
 type RequestOptions = Partial<Cypress.RequestOptions> & {
@@ -91,7 +92,13 @@ Cypress.Commands.overwrite('request', (originalFn, ...args: unknown[]) => {
   const originalRequest = originalFn as RequestOriginalFn;
   const options = normalizeRequestOptions(args);
 
+  const login = options?.url
+    ? fixtureLoginHeader(Cypress.config('baseUrl') || 'http://localhost', options.url, options.method ?? 'GET')
+    : undefined;
+  const attach = login && options && !hasHeader(options.headers, 'X-Opal-Login');
+  if (options && attach) options.headers = { ...options.headers, 'X-Opal-Login': login };
   if (!options || !shouldDigestRequest(options)) {
+    if (options && attach) return originalRequest(options);
     return originalRequest(...args);
   }
 

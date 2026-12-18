@@ -12,7 +12,6 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
-import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AppComponent } from '../../../../app.component';
 import { appConfig } from '../../../../app.config';
@@ -70,7 +69,6 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
         { provide: REDIRECT_TO_SSO, useValue: vi.fn() },
         { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(user), clearUserStateCache: vi.fn() } },
         { provide: AppInsightsService, useValue: { logException: vi.fn(), logPageView: vi.fn() } },
-        { provide: SessionService, useValue: { getTokenExpiry: () => of({ expiry: null }) } },
         {
           provide: LaunchDarklyService,
           useValue: {
@@ -238,6 +236,28 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
     expectNoReplay();
     expect(TestBed.inject(AppInsightsService).logException).toHaveBeenCalledOnce();
   });
+
+  it('keeps corrections and requires reload after a session outage blocks the amendment PUT', async () => {
+    await openAmendmentReview();
+    const before = structuredClone(getState(store));
+    (await dispatchReplacement()).flush(
+      { title: 'Service Unavailable', detail: 'Unable to verify the current session.', retriable: false },
+      { status: 503, statusText: 'Unavailable', headers: { 'X-Opal-Session': 'unavailable' } },
+    );
+    await settle();
+    expectMountedCorrections(before);
+    expect(persisted.requiresReload()).toBe(true);
+    expect(TestBed.inject(GlobalStore).bannerError()).toMatchObject({
+      error: true,
+      message: 'Unable to verify the current session.',
+    });
+
+    fixture.nativeElement.querySelector('#create_casefile_review_submit').click();
+    await settle();
+    expectMountedCorrections(before);
+    expect(TestBed.inject(GlobalStore).bannerError().message).toContain('Select Back to reload the saved case');
+  });
+
   it.each([400, 422])('allows an explicit retry after a definite retriable $status rejection', async (status) => {
     await openAmendmentReview();
     const before = structuredClone(getState(store));

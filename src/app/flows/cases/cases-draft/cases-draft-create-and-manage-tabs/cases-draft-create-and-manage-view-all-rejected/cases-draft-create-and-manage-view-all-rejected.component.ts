@@ -31,7 +31,7 @@ import type { CasesDraftSortColumn } from '../../types/cases-draft-sort-column.t
 import type { ICasesDraftAllRejectedResolvedCasefiles } from '../../interfaces/cases-draft-all-rejected-resolved-casefiles.interface';
 import { CasesDraftDashboardService } from '../../services/cases-draft-dashboard.service';
 import { CasesDraftNavigationService } from '../../services/cases-draft-navigation.service';
-import { hasActiveAccount, sameCasesDraftIdentity } from '../../utils/cases-draft-identity';
+import { sameCasesDraftIdentity } from '../../utils/cases-draft-identity';
 
 @Component({
   selector: 'app-cases-draft-create-and-manage-view-all-rejected',
@@ -139,7 +139,8 @@ export class CasesDraftCreateAndManageViewAllRejectedComponent {
   }
   private async denyAccess(): Promise<void> {
     if (
-      !hasActiveAccount(this.globalStore.authenticated(), this.globalStore.userState()) ||
+      !this.globalStore.authenticated() ||
+      this.globalStore.userState().status !== 'active' ||
       this.router.url === '/access-denied'
     )
       return;

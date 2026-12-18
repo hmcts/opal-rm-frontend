@@ -15,7 +15,6 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
-import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AppComponent } from '../../../../app.component';
 import { appConfig } from '../../../../app.config';
@@ -71,7 +70,6 @@ describe('saved inactive references in real amendment editors', () => {
         { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },
         { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(user) } },
         { provide: AppInsightsService, useValue: { logException: vi.fn(), logPageView: vi.fn() } },
-        { provide: SessionService, useValue: { getTokenExpiry: () => of({ expiry: null }) } },
         {
           provide: LaunchDarklyService,
           useValue: {

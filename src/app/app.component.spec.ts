@@ -1,10 +1,13 @@
+import { CasesDraftCasefileStore } from './flows/cases/cases-draft/stores/cases-draft-casefile.store';
+import { sessionContextInterceptor } from '@hmcts/opal-frontend-common/services/session-service';
+import { CasesCreateCasefileComponent } from './flows/cases/cases-create-casefile/cases-create-casefile.component';
+import { CasesCreateCasefileStore } from './flows/cases/cases-create-casefile/stores/cases-create-casefile.store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
 import { AppComponent } from './app.component';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NavigationEnd, Router, RouterModule, provideRouter } from '@angular/router';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
-import { DateTime } from 'luxon';
+import { HttpClient, provideHttpClient, withInterceptors, withInterceptorsFromDi } from '@angular/common/http';
 import { By } from '@angular/platform-browser';
 import { GovukFooterComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-footer';
 import {
@@ -12,25 +15,19 @@ import {
   MojHeaderNavigationItemComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-header';
 import { MojPrimaryNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-primary-navigation';
-import { Observable, of } from 'rxjs';
-import { PLATFORM_ID } from '@angular/core';
-import { DateService } from '@hmcts/opal-frontend-common/services/date-service';
+import { of } from 'rxjs';
+import { DOCUMENT, PLATFORM_ID } from '@angular/core';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GlobalStoreType } from '@hmcts/opal-frontend-common/stores/global/types';
-import { ISessionTokenExpiry } from '@hmcts/opal-frontend-common/services/session-service/interfaces';
 import { SSO_ENDPOINTS } from '@hmcts/opal-frontend-common/services/auth-service/constants';
-import { SESSION_TOKEN_EXPIRY_MOCK } from '@hmcts/opal-frontend-common/services/session-service/mocks';
 import { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { MojAlertComponent } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSpyObj } from './testing/create-spy-obj.helper';
 import { Component } from '@angular/core';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from './constants/route-data.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from './flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
-
-const mockTokenExpiry: ISessionTokenExpiry = SESSION_TOKEN_EXPIRY_MOCK;
 
 @Component({
   standalone: true,
@@ -109,17 +106,8 @@ describe('AppComponent - browser', () => {
     },
   };
   let globalStore: GlobalStoreType;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let dateService: any;
 
   beforeEach(() => {
-    const dateServiceSpy = createSpyObj(DateService, [
-      'convertMillisecondsToMinutes',
-      'calculateMinutesDifference',
-      'getFromIso',
-      'getDateNow',
-    ]);
-
     TestBed.configureTestingModule({
       imports: [
         AppComponent,
@@ -135,19 +123,25 @@ describe('AppComponent - browser', () => {
         provideRouter(testRoutes),
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
-        { provide: DateService, useValue: dateServiceSpy },
         { provide: PLATFORM_ID, useValue: 'browser' },
       ],
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    dateService = TestBed.inject(DateService) as any;
     globalStore = TestBed.inject(GlobalStore);
   });
 
   beforeEach(() => {
-    globalStore.setTokenExpiry(mockTokenExpiry);
     globalStore.setUserState(OPAL_USER_STATE_MOCK);
+  });
+
+  it.each([true, false])('does not request or display an access-token countdown with SSO enabled = %s', (enabled) => {
+    globalStore.setSsoEnabled(enabled);
+    globalStore.setAuthenticated(true);
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectNone((req) => req.url === '/session/expiry');
+    expect(fixture.nativeElement.textContent).not.toMatch(/your session (will expire|has expired)/i);
+    expect(fixture.nativeElement.querySelector('main a[href="/sso/login"]')).toBeNull();
   });
 
   it('should create the app', () => {
@@ -212,107 +206,6 @@ describe('AppComponent - browser', () => {
 
     expect(component['ngUnsubscribe'].next).toHaveBeenCalled();
     expect(component['ngUnsubscribe'].complete).toHaveBeenCalled();
-  });
-
-  it('should show expired warning when remaining minutes is zero', () => {
-    vi.useFakeTimers();
-    const fixture = TestBed.createComponent(AppComponent);
-    const component = fixture.componentInstance;
-    const expiryTime = DateTime.now().toISO();
-    globalStore.setTokenExpiry({ expiry: expiryTime, warningThresholdInMilliseconds: 300000 }); // 5 minutes
-    dateService.convertMillisecondsToMinutes.mockReturnValue(5);
-    dateService.calculateMinutesDifference.mockReturnValue(0);
-
-    component.showExpiredWarning = true;
-
-    fixture.detectChanges();
-
-    expect(component.showExpiredWarning).toBe(true);
-
-    vi.runOnlyPendingTimers();
-    vi.useRealTimers();
-  });
-
-  it('should handle no expiry case correctly', () => {
-    vi.useFakeTimers();
-    const fixture = TestBed.createComponent(AppComponent);
-    const component = fixture.componentInstance;
-
-    globalStore.setTokenExpiry({ expiry: null, warningThresholdInMilliseconds: 300000 }); // 5 minutes
-    dateService.convertMillisecondsToMinutes.mockReturnValue(5);
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const setupTimerSubSpy = vi.spyOn<any, any>(
-      component as unknown as {
-        setupTimerSub: (expiry: string) => void;
-      },
-      'setupTimerSub',
-    );
-
-    component.ngOnInit();
-    component['initializeTimeoutInterval']();
-
-    // No timer should be set
-    expect(setupTimerSubSpy).not.toHaveBeenCalled();
-
-    vi.runOnlyPendingTimers();
-    vi.useRealTimers();
-  });
-
-  it('should convert warningThresholdInMilliseconds to minutes', () => {
-    vi.useFakeTimers();
-    const fixture = TestBed.createComponent(AppComponent);
-    const component = fixture.componentInstance;
-    const expiryTime = DateTime.now().plus({ minutes: 10 }).toISO();
-    globalStore.setTokenExpiry({ expiry: expiryTime, warningThresholdInMilliseconds: null });
-    dateService.convertMillisecondsToMinutes.mockReturnValue(0);
-
-    component.ngOnInit();
-    component['initializeTimeoutInterval']();
-
-    expect(dateService.convertMillisecondsToMinutes).toHaveBeenCalledWith(0);
-    expect(component.thresholdInMinutes).toBe(0);
-
-    // Clean up pending timers
-    vi.advanceTimersByTime(component['POLL_INTERVAL'] * 1000);
-    vi.runOnlyPendingTimers();
-    vi.useRealTimers();
-  });
-
-  it('should return early when token expiry configuration is missing', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const component = fixture.componentInstance;
-
-    globalStore.setTokenExpiry(undefined as never);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const setupTimerSubSpy = vi.spyOn<any, any>(component, 'setupTimerSub');
-
-    component['initializeTimeoutInterval']();
-
-    expect(dateService.convertMillisecondsToMinutes).not.toHaveBeenCalled();
-    expect(setupTimerSubSpy).not.toHaveBeenCalled();
-  });
-
-  it('should set up token expiry and initialize timeout interval', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const component = fixture.componentInstance;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    vi.spyOn<any, any>(component['sessionService'], 'getTokenExpiry').mockReturnValue(of(SESSION_TOKEN_EXPIRY_MOCK));
-
-    component['setupTokenExpiry']();
-
-    expect(component['sessionService'].getTokenExpiry).toHaveBeenCalled();
-  });
-
-  it('should not set up token expiry if sessionService.getTokenExpiry does not emit', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const component = fixture.componentInstance;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    vi.spyOn<any, any>(component['sessionService'], 'getTokenExpiry').mockReturnValue(new Observable());
-
-    component['setupTokenExpiry']();
-
-    expect(component['sessionService'].getTokenExpiry).toHaveBeenCalled();
   });
 
   it('should track page views on navigation end', () => {
@@ -756,10 +649,6 @@ describe('AppComponent - server', () => {
     });
   });
 
-  beforeEach(() => {
-    mockTokenExpiry.expiry = '2023-07-03T12:30:00Z';
-  });
-
   it('should not initialize LaunchDarkly on server', () => {
     const launchDarklyService = TestBed.inject(LaunchDarklyService);
     const initializeLaunchDarklyClientSpy = vi
@@ -780,17 +669,6 @@ describe('AppComponent - server', () => {
     expect(initializeLaunchDarklyChangeListenerSpy).not.toHaveBeenCalled();
   });
 
-  it('should not call getTokenExpiry as on server ', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const component = fixture.componentInstance;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    vi.spyOn<any, any>(component['sessionService'], 'getTokenExpiry').mockReturnValue(new Observable());
-
-    component['setupTokenExpiry']();
-
-    expect(component['sessionService'].getTokenExpiry).not.toHaveBeenCalled();
-  });
-
   it('should not track page views on server', () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(AppComponent);
@@ -804,4 +682,46 @@ describe('AppComponent - server', () => {
     expect(component['appInsightsService'].logPageView).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
+});
+
+it('removes the dirty casefile editor before navigating to sign in', async () => {
+  const canLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  const replace = vi.fn(canLeave);
+  const browser = new Proxy(document, {
+    get(target, key) {
+      if (key === 'location') return { ...target.location, replace };
+      const value = Reflect.get(target, key);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  TestBed.configureTestingModule({
+    providers: [
+      CasesDraftCasefileStore,
+      provideRouter([{ path: 'edit', component: CasesCreateCasefileComponent }]),
+      provideHttpClient(withInterceptors([sessionContextInterceptor])),
+      provideHttpClientTesting(),
+      { provide: DOCUMENT, useValue: browser },
+    ],
+  });
+  const store = TestBed.inject(GlobalStore);
+  store.setSsoEnabled(true);
+  store.setAuthenticated(true);
+  const fixture = TestBed.createComponent(AppComponent);
+  fixture.detectChanges();
+  await TestBed.inject(Router).navigateByUrl('/edit');
+  fixture.detectChanges();
+  TestBed.inject(CasesCreateCasefileStore).setUnsavedChanges(true);
+  expect(canLeave()).toBe(false);
+  const url = '/opal-maintenance-service/save';
+  const http = TestBed.inject(HttpTestingController);
+  TestBed.inject(HttpClient).post(url, {}).subscribe({ error: vi.fn() });
+  http
+    .expectOne(url)
+    .flush(null, { status: 401, statusText: 'Unauthorized', headers: { 'X-Opal-Session': 'sign-in' } });
+  fixture.detectChanges();
+  TestBed.tick();
+  expect(replace).toHaveBeenCalledExactlyOnceWith('/sso/login');
+  expect(replace).toHaveReturnedWith(true);
+  expect(fixture.nativeElement.querySelector('router-outlet')).toBeNull();
+  http.verify();
 });

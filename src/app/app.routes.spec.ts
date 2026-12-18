@@ -9,6 +9,7 @@ import { authGuard, REDIRECT_TO_SSO } from '@hmcts/opal-frontend-common/guards/a
 import { contentDigestInterceptor } from '@hmcts/opal-frontend-common/interceptors/content-digest';
 import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
 import { httpRetryInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-retry';
+import { sessionContextInterceptor } from '@hmcts/opal-frontend-common/services/session-service';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
@@ -80,6 +81,7 @@ describe('RM browser routing', () => {
         provideHttpClient(
           withInterceptors([
             httpErrorInterceptor,
+            sessionContextInterceptor,
             contentDigestInterceptor,
             httpRetryInterceptor,
             recordSessionRequests,
@@ -352,6 +354,41 @@ describe('RM browser routing', () => {
     expect([...requestsByNavigation.values()]).toEqual([[authUrl, stateUrl], [authUrl]]);
   });
 
+  it('shows the service error when the initial permission check is blocked before dispatch', async () => {
+    const navigation = router.navigateByUrl(inputter);
+    const state = await authenticateAndWaitForState();
+    state.flush(activeAccount(), { headers: { 'X-OPAL-User-State-Cache-TTL-Ms': '0' } });
+    const permission = await vi.waitFor(() => http.expectOne(stateUrl));
+    permission.flush({}, { ...unavailable, headers: { 'X-Opal-Session': 'unavailable' } });
+
+    await vi.waitFor(() => expect(router.url).toBe('/error/internal-server'));
+    await navigation;
+    expect(protectedResolverCalls).toBe(0);
+    expect(login).not.toHaveBeenCalled();
+    http.expectNone(authUrl);
+  });
+
+  it.each([checker, '/dashboard', dashboard])(
+    'keeps the mounted tab if permissions cannot refresh on %s',
+    async (target) => {
+      await mountInputter();
+      users.clearUserStateCache();
+      const navigation = router.navigateByUrl(target);
+      const state = await authenticateAndWaitForState();
+      state.flush(activeAccount(), { headers: { 'X-OPAL-User-State-Cache-TTL-Ms': '0' } });
+      const permission = await vi.waitFor(() => http.expectOne(stateUrl));
+      permission.flush({}, { ...unavailable, headers: { 'X-Opal-Session': 'unavailable' } });
+
+      await vi.waitFor(() => expect(router.currentNavigation()).toBeNull());
+      expect(await navigation).toBe(false);
+      expect(router.url).toBe(inputter);
+      expect(store.bannerError().error).toBe(true);
+      expect(store.authenticated()).toBe(true);
+      expect(protectedResolverCalls).toBe(0);
+      http.expectNone(authUrl);
+    },
+  );
+
   it('denies a failed draft permission lookup after the account expires and rechecks access-denied', async () => {
     const navigation = router.navigateByUrl(inputter);
     const state = await authenticateAndWaitForState();
@@ -386,18 +423,13 @@ describe('RM browser routing', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
-  it.each([200, 401])('ignores a late shared state response (%s) after invalidation', async (status) => {
+  it('cancels the shared state request when the login is invalidated', async () => {
     const navigation = router.navigateByUrl(inputter);
     const state = await authenticateAndWaitForState();
     await router.navigateByUrl(publicPage);
     expect(await navigation).toBe(false);
     users.clearUserStateCache();
-    expect(state.cancelled).toBe(false);
-    if (status === 401) {
-      state.flush('Unauthorized', unauthorized);
-    } else {
-      state.flush(activeAccount());
-    }
+    expect(state.cancelled).toBe(true);
     expect(router.url).toBe(publicPage);
     expect(store.userState()).toEqual({});
     expect(protectedResolverCalls).toBe(0);

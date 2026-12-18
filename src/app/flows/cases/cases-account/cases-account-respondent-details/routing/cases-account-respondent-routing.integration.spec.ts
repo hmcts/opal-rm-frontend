@@ -115,6 +115,8 @@ describe('Respondent account routes', () => {
           provide: GlobalStore,
           useValue: {
             featureFlags: flags,
+            authenticated: () => false,
+            setAuthenticated: vi.fn(),
             ssoEnabled: () => false,
             userState: currentUser,
             bannerError: () => GLOBAL_ERROR_STATE,

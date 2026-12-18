@@ -33,7 +33,7 @@ import type { ICasesDraftResolvedList } from '../../../interfaces/cases-draft-re
 import type { ICasesDraftNavigation } from '../../../interfaces/cases-draft-navigation.interface';
 import type { ICasesDraftTabData } from '../../../interfaces/cases-draft-tab-data.interface';
 import { defaultCasesDraftNavigation, parseCasesDraftNavigation } from '../../../utils/cases-draft-navigation';
-import { hasActiveAccount, sameCasesDraftIdentity } from '../../../utils/cases-draft-identity';
+import { sameCasesDraftIdentity } from '../../../utils/cases-draft-identity';
 import { mapCasesDraftRows } from '../../../utils/cases-draft-summary';
 
 /** Shared table behavior; each routed dashboard retains its own badge and permission-error reactions. */
@@ -100,7 +100,7 @@ export abstract class CasesDraftDashboardBaseComponent extends AbstractTabData {
       startWith(this.identity()),
       distinctUntilChanged(sameCasesDraftIdentity),
       tap((identity) => {
-        if (!identity && hasActiveAccount(this.globalStore.authenticated(), this.globalStore.userState())) {
+        if (!identity && this.globalStore.authenticated() && this.globalStore.userState().status === 'active') {
           void this.navigate('/access-denied');
         }
       }),

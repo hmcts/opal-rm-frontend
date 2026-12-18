@@ -91,6 +91,7 @@ describe('checker production route boundaries', () => {
             userState,
             featureFlags,
             authenticated,
+            setAuthenticated: (value: boolean) => authenticated.set(value),
             ssoEnabled: () => false,
             bannerError,
             setBannerError: vi.fn((value: Parameters<typeof bannerError.set>[0]) => bannerError.set(value)),

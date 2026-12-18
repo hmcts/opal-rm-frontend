@@ -44,7 +44,13 @@ describe('dashboard release routing', () => {
       providers: [
         {
           provide: GlobalStore,
-          useValue: { featureFlags: flags, ssoEnabled: () => false, bannerError: () => GLOBAL_ERROR_STATE },
+          useValue: {
+            featureFlags: flags,
+            authenticated: () => false,
+            setAuthenticated: vi.fn(),
+            ssoEnabled: () => false,
+            bannerError: () => GLOBAL_ERROR_STATE,
+          },
         },
         { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },
         { provide: OpalUserService, useValue: { getLoggedInUserState: getUserState, clearUserStateCache: vi.fn() } },

@@ -14,7 +14,7 @@ import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { of, throwError } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
 import { dashboardLandingGuard } from './dashboard-landing.guard';
 
 const createUserStateWithPermissions = (permissionIds: readonly number[]): IOpalUserState => {
@@ -68,6 +68,11 @@ describe('dashboardLandingGuard', () => {
       ],
     });
   });
+  it('cancels navigation when the session supersedes the permission check', async () => {
+    getUserState.mockReturnValue(EMPTY);
+    expect(await runGuard()).toBe(false);
+  });
+
   it.each([false, undefined])('denies when the flag is %s', async (enabled) => {
     flags.set(enabled === undefined ? {} : { [key]: enabled });
     expect(serialize(await runGuard())).toBe('/access-denied');

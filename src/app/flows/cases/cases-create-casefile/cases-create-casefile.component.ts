@@ -1,9 +1,5 @@
 import { CasesDraftCasefileStore } from '../cases-draft/stores/cases-draft-casefile.store';
-import {
-  hasActiveAccount,
-  resolveCasesDraftIdentity,
-  sameCasesDraftIdentity,
-} from '../cases-draft/utils/cases-draft-identity';
+import { resolveCasesDraftIdentity, sameCasesDraftIdentity } from '../cases-draft/utils/cases-draft-identity';
 import { resolveCasesDraftReadIdentity } from '../cases-draft/utils/cases-draft-casefile-permissions';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from '../constants/release-1c-rm-create-case-files-feature-flag.constant';
@@ -37,18 +33,19 @@ export class CasesCreateCasefileComponent implements OnDestroy {
         (this.globalStore.featureFlags() as Record<string, unknown>)[RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG] ===
         true;
       const requiresInputter = this.store.submissionIntent() === 'amendment';
+      const user = this.globalStore.userState();
       const currentIdentity = requiresInputter
-        ? resolveCasesDraftIdentity(this.globalStore.userState(), released, 'inputter')
-        : resolveCasesDraftReadIdentity(this.globalStore.userState(), released);
-      const activeAccount = hasActiveAccount(this.globalStore.authenticated(), this.globalStore.userState());
-      const current = activeAccount ? currentIdentity : null;
+        ? resolveCasesDraftIdentity(user, released, 'inputter')
+        : resolveCasesDraftReadIdentity(user, released);
+      const authenticated = this.globalStore.authenticated();
+      const current = authenticated ? currentIdentity : null;
       if (!sameCasesDraftIdentity(current, identity)) {
         // Editors retain their own form values. Review pages need to stay mounted for the pending submission guard.
         this.hideAmendmentEditor.set(requiresInputter && !this.route.firstChild?.snapshot.data['casefileIntent']);
         this.store.resetStore();
         this.persistedStore.resetStore();
         this.reviewNavigation.clearContext();
-        if (activeAccount) {
+        if (authenticated && user.status === 'active') {
           void this.router.navigateByUrl('/error/permission-denied');
         }
       }

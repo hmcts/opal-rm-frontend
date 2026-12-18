@@ -1,11 +1,10 @@
+import { authenticatedRouteGuard } from '@app/guards/authenticated-route.guard';
 import { createAccountChangePermissionGuard } from '../../routing/account-change-permission.guard';
 import { APPLICANT_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
 import { isPlatformServer } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { type CanActivateFn, Router, type Routes } from '@angular/router';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
-import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
-import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { resolveFeatureFlagGuard } from '@hmcts/opal-frontend-common/guards/feature-flag';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
@@ -99,8 +98,8 @@ const applicantAccountPages: Routes = [
 export const casesAccountApplicantRoutes: Routes = [
   {
     path: 'applicant/:applicantAccountId',
-    canActivate: [authGuard, accountGuard],
-    canActivateChild: [applicantAccountGuard],
+    canActivate: [authenticatedRouteGuard()],
+    canActivateChild: [authenticatedRouteGuard(applicantAccountGuard)],
     children: applicantAccountPages,
   },
 ];

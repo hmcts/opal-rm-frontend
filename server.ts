@@ -18,6 +18,9 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { Logger } from '@hmcts/nodejs-logging';
 import config from 'config';
 import bootstrap from './src/main.server';
+import { createSsrSocketRequest } from './src/app/server/ssr-socket-request';
+import { renderSsrResponse } from './src/app/server/ssr-response';
+import { getSsrSessionCookie, SSR_SESSION_CONTEXT } from './src/app/server/ssr-session.interceptor';
 
 import {
   getRoutesConfig,
@@ -52,6 +55,8 @@ const ssoConfiguration: SsoConfiguration = {
 
 const serverLogger = Logger.getLogger('server');
 const ssrLogger = Logger.getLogger('SSR');
+
+let serverAddress: ReturnType<import('node:http').Server['address']>;
 
 function app(): Express {
   const server = express();
@@ -135,21 +140,32 @@ function app(): Express {
     try {
       const { protocol, originalUrl, baseUrl, headers } = req;
 
-      const html = await commonEngine.render({
-        bootstrap,
-        ...renderDocument,
-        url: `${protocol}://${headers.host}${originalUrl}`,
-        publicPath: distFolder,
-        providers: [
-          { provide: APP_BASE_HREF, useValue: baseUrl },
-          {
-            provide: 'serverTransferState',
-            useValue: serverTransferState,
-          },
-        ],
-      });
-
-      res.send(html);
+      await renderSsrResponse(
+        commonEngine,
+        {
+          bootstrap,
+          ...renderDocument,
+          url: `${protocol}://${headers.host}${originalUrl}`,
+          publicPath: distFolder,
+          providers: [
+            { provide: APP_BASE_HREF, useValue: baseUrl },
+            {
+              provide: SSR_SESSION_CONTEXT,
+              useValue: {
+                port: req.socket.localPort,
+                send: typeof serverAddress === 'string' ? createSsrSocketRequest(serverAddress) : undefined,
+                cookie: getSsrSessionCookie(headers.cookie, routesConfiguration.prefix),
+              },
+            },
+            {
+              provide: 'serverTransferState',
+              useValue: serverTransferState,
+            },
+          ],
+        },
+        res,
+        ssoConfiguration,
+      );
     } catch (err) {
       ssrLogger.error('SSR render failed', err);
       next(err);
@@ -175,7 +191,8 @@ function run(): void {
   // Start up the Node server
   const server = app();
 
-  server.listen(port, () => {
+  const listener = server.listen(port, () => {
+    serverAddress = listener.address();
     serverLogger.info(`Server listening on http://localhost:${port}`);
   });
 }

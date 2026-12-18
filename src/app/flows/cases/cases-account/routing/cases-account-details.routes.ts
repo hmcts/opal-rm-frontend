@@ -1,3 +1,4 @@
+import { authenticatedRouteGuard } from '@app/guards/authenticated-route.guard';
 import { casesAccountMajorCreditorRoutes } from '../cases-account-major-creditor-details/routing/cases-account-major-creditor.routes';
 import type { Routes } from '@angular/router';
 import { casesAccountApplicantRoutes } from '../cases-account-applicant-details/routing/cases-account-applicant.routes';
@@ -8,6 +9,7 @@ import { CASES_ACCOUNT_DETAILS_ROOT } from './cases-account-details-root.constan
 export const casesAccountDetailsRoutes: Routes = [
   {
     path: CASES_ACCOUNT_DETAILS_ROOT,
+    canActivateChild: [authenticatedRouteGuard()],
     data: { sectionKey: 'cases' },
     children: [
       ...casesAccountRespondentRoutes,

@@ -1,7 +1,6 @@
+import { authenticatedRouteGuard } from '@app/guards/authenticated-route.guard';
 import { creditorAccountGuard } from '../../routing/creditor-account.guard';
 import type { Routes } from '@angular/router';
-import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
-import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { majorCreditorAccountDetailsResolver } from './major-creditor-account-details.resolver';
@@ -24,8 +23,8 @@ const majorCreditorAccountPages: Routes = [
 export const casesAccountMajorCreditorRoutes: Routes = [
   {
     path: 'major-creditor/:creditorAccountId',
-    canActivate: [authGuard, accountGuard],
-    canActivateChild: [creditorAccountGuard],
+    canActivate: [authenticatedRouteGuard()],
+    canActivateChild: [authenticatedRouteGuard(creditorAccountGuard)],
     children: majorCreditorAccountPages,
   },
 ];

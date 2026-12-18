@@ -1,3 +1,4 @@
+import { authenticatedRouteGuard } from '@app/guards/authenticated-route.guard';
 import { casesCreateCasefileSubmissionPendingGuard } from '../../cases-create-casefile/routing/guards/cases-create-casefile-submission-pending.guard';
 import { CasesDraftCasefileStore } from '../stores/cases-draft-casefile.store';
 import { resolveCasesDraftReadIdentity } from '../utils/cases-draft-casefile-permissions';
@@ -9,8 +10,6 @@ import {
   businessUnitRoutePermissionsGuard,
 } from '@hmcts/opal-frontend-common/guards/business-unit-route-permissions';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
-import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { release1cRmCreateCaseFilesFeatureFlagGuard } from '../../utils/resolve-create-case-files-release.utils';
 import { resolveCasesDraftIdentity } from '../utils/cases-draft-identity';
 import { CASES_DRAFT_DASHBOARD_MODE } from '../constants/cases-draft-dashboard-mode.token';
@@ -57,8 +56,8 @@ const children: Routes = [
   {
     path: '',
     providers: [businessUnitProvider(false)],
-    canActivate: [businessUnitRoutePermissionsGuard],
-    canActivateChild: [businessUnitRoutePermissionsGuard],
+    canActivate: [authenticatedRouteGuard(businessUnitRoutePermissionsGuard)],
+    canActivateChild: [authenticatedRouteGuard(businessUnitRoutePermissionsGuard)],
     data: { routePermissionId: 22 },
     children: dashboardChildren,
   },
@@ -67,8 +66,8 @@ const children: Routes = [
     loadComponent: () =>
       import('../../cases-create-casefile/cases-create-casefile.component').then((m) => m.CasesCreateCasefileComponent),
     providers: [businessUnitProvider(true), CasesCreateCasefileOrderTermLookupsService, CasesDraftCasefileStore],
-    canActivate: [businessUnitRoutePermissionsGuard],
-    canActivateChild: [businessUnitRoutePermissionsGuard],
+    canActivate: [authenticatedRouteGuard(businessUnitRoutePermissionsGuard)],
+    canActivateChild: [authenticatedRouteGuard(businessUnitRoutePermissionsGuard)],
     data: { ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, routePermissionId: [21, 22] },
     children: [
       {
@@ -110,8 +109,8 @@ export const routing: Routes = [
       CasesDraftNavigationService,
     ],
     children,
-    canActivate: [authGuard, accountGuard, release1cRmCreateCaseFilesFeatureFlagGuard],
-    canActivateChild: [release1cRmCreateCaseFilesFeatureFlagGuard],
+    canActivate: [authenticatedRouteGuard(release1cRmCreateCaseFilesFeatureFlagGuard)],
+    canActivateChild: [authenticatedRouteGuard(release1cRmCreateCaseFilesFeatureFlagGuard)],
     data: { sectionKey: 'cases' },
   },
 ];

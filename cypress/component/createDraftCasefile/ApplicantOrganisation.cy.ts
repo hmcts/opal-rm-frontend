@@ -3,7 +3,7 @@ import {
   GENERIC_HTTP_ERROR_MESSAGE,
   GENERIC_HTTP_ERROR_TITLE,
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
-import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-applicant-organisation/constants/cases-create-casefile-applicant-organisation-field-names.constant';
+import { CASES_APPLICANT_ORGANISATION_FIELD_NAMES } from 'src/app/flows/cases/components/cases-applicant-organisation-form/constants/cases-applicant-organisation-field-names.constant';
 import { CASES_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/constants/cases-applicant-bank-types.constant';
 import { CASES_CREATE_CASEFILE_APPLICANT_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-types.constant';
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-case-types.constant';
@@ -258,7 +258,7 @@ describe('Create Casefile Applicant Organisation', () => {
 
       assertCanonicalIdentifierContract(
         'create_casefile_applicant_organisation_',
-        Object.values(CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES),
+        Object.values(CASES_APPLICANT_ORGANISATION_FIELD_NAMES),
         Page.applicantOrganisation.returnToCaseDetails,
         Page.applicantOrganisation.errorSummaryLinks,
       );

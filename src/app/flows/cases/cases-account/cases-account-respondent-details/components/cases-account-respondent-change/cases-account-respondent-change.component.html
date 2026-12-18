@@ -1,42 +1,24 @@
-<div class="govuk-grid-column-two-thirds">
-  <app-account-details-read-error
-    [failure]="state.error()"
-    label="Respondent details"
-    alertId="respondent-change-error"
-  />
-  @if (routeReads.opening()) {
-    <h1 class="govuk-heading-l">Respondent details</h1>
-    <output class="govuk-body govuk-!-display-block">Loading Respondent details</output>
-  } @else if (state.phase() === 'saved') {
-    <h1 class="govuk-heading-l">Respondent details</h1>
-    <app-account-details-freshness
-      idPrefix="respondent-saved"
-      [warning]="false"
-      [confirmed]="true"
-      [refreshDisabled]="false"
-      [confirmationMessage]="savedMessage"
+<app-account-editor-shell
+  [state]="state"
+  [opening]="routeReads.opening()"
+  heading="Respondent details"
+  alertId="respondent-change-error"
+  savedPrefix="respondent-saved"
+  [savedMessage]="savedMessage"
+  [returnPath]="returnPath"
+  [formTemplate]="formTemplate"
+  (returnToAccount)="returnToAccount($event)"
+>
+  <ng-template #formTemplate let-entry>
+    <app-cases-create-casefile-respondent-details-form
+      [initialFormData]="entry.form"
+      [context]="entry.context"
+      [pending]="state.pending()"
+      [countryAutocompleteItems]="entry.countries"
+      [countrySelectOptions]="entry.countryOptions"
+      (formSubmit)="submit($event)"
+      (unsavedChanges)="state.setDirty($event)"
+      (cancel)="returnToAccount()"
     />
-    <a id="account-editor-return" class="govuk-link" [href]="returnPath" (click)="returnToAccount($event)"
-      >Return to Respondent details</a
-    >
-  } @else {
-    @if (state.pending()) {
-      <output class="govuk-body govuk-!-display-block">Saving Respondent details</output>
-    }
-    @for (entry of entries(); track entry.key) {
-      <app-cases-create-casefile-respondent-details-form
-        [initialFormData]="entry.form"
-        [context]="entry.context"
-        [pending]="state.pending()"
-        [countryAutocompleteItems]="entry.countries"
-        [countrySelectOptions]="entry.countryOptions"
-        (formSubmit)="submit($event)"
-        (unsavedChanges)="state.setDirty($event)"
-        (cancel)="returnToAccount()"
-      />
-    } @empty {
-      <h1 class="govuk-heading-l">Respondent details</h1>
-      <a class="govuk-link" [href]="returnPath" (click)="returnToAccount($event)">Cancel</a>
-    }
-  }
-</div>
+  </ng-template>
+</app-account-editor-shell>

@@ -1,3 +1,7 @@
+import { ApplicantAccountChangeStore } from '../stores/applicant-account-change.store';
+import { ApplicantAccountChangeMapperService } from '../services/applicant-account-change-mapper.service';
+import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import { APPLICANT_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -164,6 +168,9 @@ describe('Applicant account navigation and display', () => {
       imports: [CasesAccountApplicantDetailsComponent],
       providers: [
         provideRouter([]),
+        ApplicantAccountChangeStore,
+        ApplicantAccountChangeMapperService,
+        AccountDetailsReadService,
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -331,15 +338,27 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
-  it('opens the real Applicant Change placeholder and keeps its Cancel destination on the originating tab', async () => {
+  it('opens the real Applicant editor and returns Cancel to the originating tab', async () => {
     const { harness, http, router } = await navigate(account + '/applicant/change#bank-details', {
       preload: async (http) => (await pendingHeader(http)).flush(header),
     });
     expect(router.url).toBe(account + '/applicant/change#bank-details');
-    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain('Change Applicant details');
-    const cancel = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('#applicant-account-change-return');
-    expect(cancel?.getAttribute('href')).toBe(details + '#applicant');
-    http.expectNone(root);
+    http.expectOne(root).flush(editDetails, { headers: { ETag: '"original"' } });
+    http.expectOne((request) => request.url === '/opal-maintenance-service/countries').flush(editCountries);
+    harness.detectChanges();
+    TestBed.tick();
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain('Applicant details');
+    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('#cancelApplicantDetails a')!.click();
+    (await pendingHeader(http)).flush(header);
+    await vi.waitFor(() => expect(router.url).toBe(details + '#applicant'));
+    (
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        return http.expectOne(root);
+      })
+    ).flush(editDetails);
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
     http.verify();
   });
 

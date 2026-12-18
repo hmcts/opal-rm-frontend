@@ -4,7 +4,7 @@ import type { ICasesCreateCasefileApplicantOrganisation } from '../../interfaces
 import type { CasesCreateCasefileApplicantBankDetails } from '../../types/cases-create-casefile-applicant-bank-details.type';
 import type { CasesCreateCasefileApplicantDetails } from '../../types/cases-create-casefile-applicant-details.type';
 import { mapCasesCreateCasefileAddress } from '../../utils/cases-create-casefile-address-mapper';
-import type { ICasesCreateCasefileApplicantOrganisationFormData } from '../interfaces/cases-create-casefile-applicant-organisation-form-data.interface';
+import type { ICasesApplicantOrganisationFormData } from '../../../components/cases-applicant-organisation-form/interfaces/cases-applicant-organisation-form-data.interface';
 
 const optional = (value: string | null): string | null => {
   const trimmed = value?.trim() ?? '';
@@ -23,7 +23,7 @@ const isOrganisationApplicant = (
   applicant: CasesCreateCasefileApplicantDetails,
 ): applicant is ICasesCreateCasefileApplicantOrganisation => 'organisationName' in applicant;
 
-const EMPTY_FORM_DATA: ICasesCreateCasefileApplicantOrganisationFormData = {
+const EMPTY_FORM_DATA: ICasesApplicantOrganisationFormData = {
   create_casefile_applicant_organisation_name: null,
   create_casefile_applicant_organisation_foreign_authority_reference: null,
   create_casefile_applicant_organisation_main_email_address: null,
@@ -53,9 +53,7 @@ const EMPTY_FORM_DATA: ICasesCreateCasefileApplicantOrganisationFormData = {
 
 @Injectable({ providedIn: 'root' })
 export class CasesCreateCasefileApplicantOrganisationMapperService {
-  private buildBankDetails(
-    formData: ICasesCreateCasefileApplicantOrganisationFormData,
-  ): CasesCreateCasefileApplicantBankDetails {
+  private buildBankDetails(formData: ICasesApplicantOrganisationFormData): CasesCreateCasefileApplicantBankDetails {
     switch (formData.create_casefile_applicant_organisation_bank_type) {
       case CASES_APPLICANT_BANK_TYPES.UK:
         return {
@@ -108,9 +106,7 @@ export class CasesCreateCasefileApplicantOrganisationMapperService {
     }
   }
 
-  public toFormData(
-    saved: CasesCreateCasefileApplicantDetails | null,
-  ): ICasesCreateCasefileApplicantOrganisationFormData {
+  public toFormData(saved: CasesCreateCasefileApplicantDetails | null): ICasesApplicantOrganisationFormData {
     if (saved === null || !isOrganisationApplicant(saved)) {
       return { ...EMPTY_FORM_DATA };
     }
@@ -147,9 +143,7 @@ export class CasesCreateCasefileApplicantOrganisationMapperService {
     };
   }
 
-  public toApplicantDetails(
-    formData: ICasesCreateCasefileApplicantOrganisationFormData,
-  ): ICasesCreateCasefileApplicantOrganisation {
+  public toApplicantDetails(formData: ICasesApplicantOrganisationFormData): ICasesCreateCasefileApplicantOrganisation {
     return {
       organisationName: requiredString(formData.create_casefile_applicant_organisation_name, 'organisation name'),
       foreignAuthorityReference: requiredString(

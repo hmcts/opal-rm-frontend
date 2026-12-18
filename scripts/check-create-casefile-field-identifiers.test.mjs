@@ -42,14 +42,14 @@ const supportingFieldNameConstants = [
     value: 'create_casefile_respondent_details_first_names',
   },
   {
-    path: 'cases-create-casefile-applicant-individual/constants/cases-create-casefile-applicant-individual-field-names.constant.ts',
-    exportName: 'CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES',
+    path: '../components/cases-applicant-individual-form/constants/cases-applicant-individual-field-names.constant.ts',
+    exportName: 'CASES_APPLICANT_INDIVIDUAL_FIELD_NAMES',
     key: 'firstNames',
     value: 'create_casefile_applicant_individual_first_names',
   },
   {
-    path: 'cases-create-casefile-applicant-organisation/constants/cases-create-casefile-applicant-organisation-field-names.constant.ts',
-    exportName: 'CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES',
+    path: '../components/cases-applicant-organisation-form/constants/cases-applicant-organisation-field-names.constant.ts',
+    exportName: 'CASES_APPLICANT_ORGANISATION_FIELD_NAMES',
     key: 'organisationName',
     value: 'create_casefile_applicant_organisation_name',
   },
@@ -149,6 +149,14 @@ for (const [context, templatePath] of [
   [
     'shared Respondent form',
     'src/app/flows/cases/components/cases-respondent-details-form/cases-respondent-details-form.component.html',
+  ],
+  [
+    'shared Applicant individual form',
+    'src/app/flows/cases/components/cases-applicant-individual-form/cases-applicant-individual-form.component.html',
+  ],
+  [
+    'shared Applicant organisation form',
+    'src/app/flows/cases/components/cases-applicant-organisation-form/cases-applicant-organisation-form.component.html',
   ],
   [
     'Respondent creation parent',

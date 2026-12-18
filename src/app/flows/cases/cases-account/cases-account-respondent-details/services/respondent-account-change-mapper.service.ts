@@ -1,9 +1,17 @@
+import type {
+  RespondentAccountHeaderSummary,
+  RespondentAccountParty,
+} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { AccountDetailsRead } from '../../services/account-details-read.service';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import { assertRespondentEditContext } from '../../../services/opal-maintenance-service/utils/opal-maintenance-respondent-edit-context';
+import { accountDisplayName } from '../utils/respondent-account-display';
+import type { RespondentAccountChangeEntry } from '../interfaces/respondent-account-change-entry.interface';
 import { inject, Injectable } from '@angular/core';
 import type { ICasesCreateCasefilePartyAddress } from '../../../cases-create-casefile/interfaces/cases-create-casefile-party-address.interface';
 import type { ICasesCreateCasefileRespondentDetails } from '../../../cases-create-casefile/interfaces/cases-create-casefile-respondent-details.interface';
 import type { ICasesRespondentDetailsFormData } from '../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form-data.interface';
 import { CasesCreateCasefileRespondentDetailsMapperService } from '../../../cases-create-casefile/cases-create-casefile-respondent-details/services/cases-create-casefile-respondent-details-mapper.service';
-import type { RespondentAccountParty } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import type { RespondentPartyReplaceRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-party-replace-request.interface';
 import { retainRespondentValues } from '../utils/retain-respondent-values';
 
@@ -85,6 +93,39 @@ export class RespondentAccountChangeMapperService {
         : null,
       restricted: saved.restrictedInformation.restricted,
       restrictionReason: saved.restrictedInformation.reason,
+    };
+  }
+
+  public toEntry(
+    header: RespondentAccountHeaderSummary,
+    party: AccountDetailsRead<RespondentAccountParty>,
+    countries: IOpalMaintenanceCountryReferenceDataResponse,
+  ): Omit<RespondentAccountChangeEntry, 'key'> {
+    assertRespondentEditContext(header, party);
+    const choices = countries.refData
+      .filter((country) => country.active)
+      .map((country) => ({ name: country.country_name, value: country.country_id }));
+    if (!choices.length) throw new Error('No authoritative countries');
+    const form = this.toFormData(party.body);
+    for (const key of [
+      'create_casefile_respondent_details_country_id',
+      'create_casefile_respondent_details_third_party_country_id',
+      'create_casefile_respondent_details_employer_country_id',
+    ] as const) {
+      const id = form[key];
+      if (id !== null && !choices.some((choice) => choice.value === id)) throw new Error('Unknown respondent country');
+    }
+    return {
+      header,
+      party,
+      form,
+      context: {
+        kind: 'account',
+        caption: `${header.accountNumber} – ${accountDisplayName(header.name)}`,
+        age: party.body.age ?? null,
+      },
+      countries: choices,
+      countryOptions: [{ name: 'Select', value: '' }, ...choices],
     };
   }
 

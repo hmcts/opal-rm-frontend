@@ -8,7 +8,7 @@ import { CasesCreateCasefileFormParentBaseComponent } from '../components/abstra
 import { CASES_CREATE_CASEFILE_TASK_STATUSES } from '../constants/cases-create-casefile-task-statuses.constant';
 import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
-import { CasesCreateCasefileApplicantIndividualFormComponent } from './cases-create-casefile-applicant-individual-form/cases-create-casefile-applicant-individual-form.component';
+import { CasesApplicantIndividualFormComponent } from '../../components/cases-applicant-individual-form/cases-applicant-individual-form.component';
 import { CasesCreateCasefileApplicantIndividualComponent } from './cases-create-casefile-applicant-individual.component';
 import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS } from './mocks/cases-create-casefile-applicant-individual.mock';
 
@@ -92,8 +92,8 @@ describe('CasesCreateCasefileApplicantIndividualComponent', () => {
     fixture.detectChanges();
 
     const child = fixture.debugElement.query(
-      (debugElement) => debugElement.componentInstance instanceof CasesCreateCasefileApplicantIndividualFormComponent,
-    ).componentInstance as CasesCreateCasefileApplicantIndividualFormComponent;
+      (debugElement) => debugElement.componentInstance instanceof CasesApplicantIndividualFormComponent,
+    ).componentInstance as CasesApplicantIndividualFormComponent;
     expect(fixture.nativeElement.querySelector('.govuk-grid-column-two-thirds')).not.toBeNull();
     expect(child.initialFormData).toEqual(component.initialFormData);
     expect(child.countryAutocompleteItems).toEqual(component.countryAutocompleteItems);

@@ -5,20 +5,20 @@ import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { patchState, WritableStateSource } from '@ngrx/signals';
 import { mount } from 'cypress/angular';
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-case-types.constant';
-import { CasesCreateCasefileMinorCreditorDetailsFormComponent } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-minor-creditor-details/cases-create-casefile-minor-creditor-details-form/cases-create-casefile-minor-creditor-details-form.component';
+import { CasesMinorCreditorDetailsFormComponent } from 'src/app/flows/cases/components/cases-minor-creditor-details-form/cases-minor-creditor-details-form.component';
 import { CasesCreateCasefileMinorCreditorDetailsComponent } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-minor-creditor-details/cases-create-casefile-minor-creditor-details.component';
 import type { ICasesCreateCasefileMinorCreditorDetails } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-minor-creditor-details.interface';
 import type { ICasesCreateCasefileState } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-state.interface';
 import { CasesCreateCasefileStore } from 'src/app/flows/cases/cases-create-casefile/stores/cases-create-casefile.store';
 import { toMinorCreditorFormData } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-minor-creditor-details/utils/cases-create-casefile-minor-creditor-mapper';
 import { COUNTRIES_RESPONSE } from '../../mocks/countries.mock';
-import type { ICasesCreateCasefileMinorCreditorFormData } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-minor-creditor-details/interfaces/cases-create-casefile-minor-creditor-form-data.interface';
+import type { ICasesMinorCreditorFormData } from 'src/app/flows/cases/components/cases-minor-creditor-details-form/interfaces/cases-minor-creditor-form-data.interface';
 
 export type MinorCreditorStore = InstanceType<typeof CasesCreateCasefileStore>;
 
 interface MinorCreditorSetupOptions {
   details?: ICasesCreateCasefileMinorCreditorDetails;
-  formData?: Partial<ICasesCreateCasefileMinorCreditorFormData>;
+  formData?: Partial<ICasesMinorCreditorFormData>;
   state?: Partial<ICasesCreateCasefileState>;
 }
 
@@ -69,8 +69,8 @@ export function setupMinorCreditor({ details, formData, state = {} }: MinorCredi
       fixture.detectChanges();
 
       if (details || formData) {
-        const child = fixture.debugElement.query(By.directive(CasesCreateCasefileMinorCreditorDetailsFormComponent))
-          .componentInstance as CasesCreateCasefileMinorCreditorDetailsFormComponent;
+        const child = fixture.debugElement.query(By.directive(CasesMinorCreditorDetailsFormComponent))
+          .componentInstance as CasesMinorCreditorDetailsFormComponent;
         child.acceptSavedData({ ...toMinorCreditorFormData(details ?? null), ...structuredClone(formData) });
         fixture.detectChanges();
       }

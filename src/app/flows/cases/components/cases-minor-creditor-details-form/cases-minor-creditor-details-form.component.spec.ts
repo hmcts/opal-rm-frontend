@@ -2,18 +2,18 @@ import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CasesAddressComponent } from '../../../components/cases-address/cases-address.component';
-import { CasesBankDetailsComponent } from '../../../components/cases-bank-details/cases-bank-details.component';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
-import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
-import { toMinorCreditorFormData } from '../utils/cases-create-casefile-minor-creditor-mapper';
-import { CasesCreateCasefileMinorCreditorDetailsFormComponent } from './cases-create-casefile-minor-creditor-details-form.component';
+import { CasesAddressComponent } from '../cases-address/cases-address.component';
+import { CasesBankDetailsComponent } from '../cases-bank-details/cases-bank-details.component';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from './constants/cases-minor-creditor-field-names.constant';
+import type { ICasesMinorCreditorFormData } from './interfaces/cases-minor-creditor-form-data.interface';
+import { EMPTY_MINOR_CREDITOR_FORM } from './constants/cases-minor-creditor-empty-form.constant';
+import { CasesMinorCreditorDetailsFormComponent } from './cases-minor-creditor-details-form.component';
 
-describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
+describe('CasesMinorCreditorDetailsFormComponent', () => {
   const countries = [{ name: 'United Kingdom', value: 826 }];
 
-  const render = (initialFormData = toMinorCreditorFormData(null)) => {
-    const fixture = TestBed.createComponent(CasesCreateCasefileMinorCreditorDetailsFormComponent);
+  const render = (initialFormData = { ...EMPTY_MINOR_CREDITOR_FORM }) => {
+    const fixture = TestBed.createComponent(CasesMinorCreditorDetailsFormComponent);
     fixture.componentRef.setInput('initialFormData', initialFormData);
     fixture.componentRef.setInput('countryAutocompleteItems', countries);
     fixture.componentRef.setInput('countrySelectOptions', countries);
@@ -21,8 +21,8 @@ describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
     return fixture;
   };
 
-  const validOrganisationNone = (): ICasesCreateCasefileMinorCreditorFormData => ({
-    ...toMinorCreditorFormData(null),
+  const validOrganisationNone = (): ICasesMinorCreditorFormData => ({
+    ...EMPTY_MINOR_CREDITOR_FORM,
     [F.creditorType]: 'organisation',
     [F.organisationName]: 'Example creditor',
     [F.addressLine1]: '1 Test Street',
@@ -42,7 +42,7 @@ describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     await TestBed.configureTestingModule({
-      imports: [CasesCreateCasefileMinorCreditorDetailsFormComponent],
+      imports: [CasesMinorCreditorDetailsFormComponent],
       providers: [provideRouter([])],
     }).compileComponents();
   });
@@ -314,5 +314,30 @@ describe('CasesCreateCasefileMinorCreditorDetailsFormComponent', () => {
 
     expect(emitted).toHaveBeenCalledOnce();
     expect(fixture.componentInstance.form.getRawValue()).toEqual(validOrganisationNone());
+  });
+
+  it('compares normalised valid values and retains raw invalid edits when checking for unsaved changes', () => {
+    const fixture = render({
+      ...validOrganisationNone(),
+      [F.bankType]: 'uk',
+      [F.ukNameOnAccount]: 'Test payee',
+      [F.ukAccountNumber]: '00001234',
+      [F.ukPaymentReference]: 'Test payment',
+      [F.ukSortCode]: '001122',
+    });
+    const component = fixture.componentInstance;
+    const changed = vi.spyOn(component['unsavedChanges'], 'emit');
+    const controls = component.form.controls;
+    controls[F.ukSortCode].setValue('00-11-22');
+    controls[F.countryId].setValue('826');
+    controls[F.addressLine2].setValue('  ');
+    controls[F.organisationName].setValue(' Example creditor ');
+    expect(changed).toHaveBeenLastCalledWith(false);
+    controls[F.ukSortCode].setValue('00-11-');
+    expect(changed).toHaveBeenLastCalledWith(true);
+    controls[F.ukSortCode].setValue('001122');
+    expect(changed).toHaveBeenLastCalledWith(false);
+    controls[F.bankType].setValue('none');
+    expect(changed).toHaveBeenLastCalledWith(true);
   });
 });

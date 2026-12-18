@@ -8,16 +8,16 @@ import {
 } from '@angular/forms';
 import { createCasesCountrySelectionValidator } from '../../../validators/cases-country-selection.validator';
 import { maxCodePointLengthValidator } from '../../../validators/cases-max-code-point-length.validator';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
-import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-minor-creditor-field-names.constant';
+import type { ICasesMinorCreditorFormData } from '../interfaces/cases-minor-creditor-form-data.interface';
 
-export type CasesCreateCasefileMinorCreditorFormControls = {
-  [K in keyof ICasesCreateCasefileMinorCreditorFormData]: FormControl<ICasesCreateCasefileMinorCreditorFormData[K]>;
+export type CasesMinorCreditorFormControls = {
+  [K in keyof ICasesMinorCreditorFormData]: FormControl<ICasesMinorCreditorFormData[K]>;
 };
 
-export type CasesCreateCasefileMinorCreditorFormGroup = FormGroup<CasesCreateCasefileMinorCreditorFormControls>;
+export type CasesMinorCreditorFormGroup = FormGroup<CasesMinorCreditorFormControls>;
 
-type MinorCreditorControlName = keyof ICasesCreateCasefileMinorCreditorFormData;
+type MinorCreditorControlName = keyof ICasesMinorCreditorFormData;
 type Branch = readonly { name: MinorCreditorControlName; validators: readonly ValidatorFn[] }[];
 
 const trimRequiredValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
@@ -70,8 +70,8 @@ const disabledControl = <T>(): FormControl<T | null> => new FormControl<T | null
 
 export const createMinorCreditorForm = (
   countryOptions: readonly { value: string | number }[],
-): CasesCreateCasefileMinorCreditorFormGroup =>
-  new FormGroup<CasesCreateCasefileMinorCreditorFormControls>({
+): CasesMinorCreditorFormGroup =>
+  new FormGroup<CasesMinorCreditorFormControls>({
     [F.creditorType]: new FormControl<'individual' | 'organisation' | null>(
       null,
       selectionValidator(['individual', 'organisation']),
@@ -102,7 +102,7 @@ export const createMinorCreditorForm = (
   });
 
 const applyBranch = (
-  form: CasesCreateCasefileMinorCreditorFormGroup,
+  form: CasesMinorCreditorFormGroup,
   branch: Branch,
   active: boolean,
   clearErrors: (names: readonly string[]) => void,
@@ -124,7 +124,7 @@ const applyBranch = (
 };
 
 export const applyMinorCreditorBranches = (
-  form: CasesCreateCasefileMinorCreditorFormGroup,
+  form: CasesMinorCreditorFormGroup,
   clearErrors: (names: readonly string[]) => void,
 ): void => {
   const creditorType = form.controls[F.creditorType].value;

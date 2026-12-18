@@ -13,10 +13,11 @@ const canonicalSuffix = /^[a-z0-9_]+(?:-[a-z0-9_-]+)?$/;
 const pageDefinitions = [
   {
     directory: 'cases-create-casefile-minor-creditor-details',
+    additionalDirectories: ['cases-minor-creditor-details-form'],
     prefix: 'create_casefile_minor_creditor_',
-    constantName: 'CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES',
+    constantName: 'CASES_MINOR_CREDITOR_FIELD_NAMES',
     fieldNamesFile:
-      'cases-create-casefile-minor-creditor-details/constants/cases-create-casefile-minor-creditor-field-names.constant.ts',
+      '../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant.ts',
   },
   {
     directory: 'cases-create-casefile-case-type',
@@ -112,8 +113,7 @@ const templatePaths = {
     'cases-create-casefile-minor-creditor-summary/cases-create-casefile-minor-creditor-summary.component.html',
   minorCreditorRemove:
     'cases-create-casefile-minor-creditor-remove/cases-create-casefile-minor-creditor-remove.component.html',
-  minorCreditorForm:
-    'cases-create-casefile-minor-creditor-details/cases-create-casefile-minor-creditor-details-form/cases-create-casefile-minor-creditor-details-form.component.html',
+  minorCreditorForm: '../components/cases-minor-creditor-details-form/cases-minor-creditor-details-form.component.html',
   orderDetails:
     'cases-create-casefile-order-details/cases-create-casefile-order-details-form/cases-create-casefile-order-details-form.component.html',
   orderTermsSelect:

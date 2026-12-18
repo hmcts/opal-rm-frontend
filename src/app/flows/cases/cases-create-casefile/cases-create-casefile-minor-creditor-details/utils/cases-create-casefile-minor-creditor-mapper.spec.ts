@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ICasesCreateCasefileMinorCreditorDetails } from '../../interfaces/cases-create-casefile-minor-creditor-details.interface';
 import { MINOR_CREDITOR_DETAILS_MOCK } from '../mocks/cases-create-casefile-minor-creditor.mock';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
-import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
+import type { ICasesMinorCreditorFormData } from '../../../components/cases-minor-creditor-details-form/interfaces/cases-minor-creditor-form-data.interface';
 import { toMinorCreditorDetails, toMinorCreditorFormData } from './cases-create-casefile-minor-creditor-mapper';
 
-const canonicalFormData = (): ICasesCreateCasefileMinorCreditorFormData => ({
+const canonicalFormData = (): ICasesMinorCreditorFormData => ({
   [F.creditorType]: 'individual',
   [F.title]: ' Dr ',
   [F.firstNames]: ' Example ',

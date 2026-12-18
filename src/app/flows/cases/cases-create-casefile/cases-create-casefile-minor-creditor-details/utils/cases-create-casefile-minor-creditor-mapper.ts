@@ -1,16 +1,15 @@
+import { EMPTY_MINOR_CREDITOR_FORM } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-empty-form.constant';
 import type { ICasesCreateCasefileMinorCreditorDetails } from '../../interfaces/cases-create-casefile-minor-creditor-details.interface';
 import type { ICasesCreateCasefilePartyAddress } from '../../interfaces/cases-create-casefile-party-address.interface';
 import type { CasesCreateCasefileMinorCreditorBank } from '../../types/cases-create-casefile-minor-creditor-bank.type';
 import type { CasesCreateCasefileMinorCreditorIdentity } from '../../types/cases-create-casefile-minor-creditor-identity.type';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
-import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
+import type { ICasesMinorCreditorFormData } from '../../../components/cases-minor-creditor-details-form/interfaces/cases-minor-creditor-form-data.interface';
 
 const text = (value: string | null): string => (value ?? '').trim();
 const optional = (value: string | null): string | null => text(value) || null;
 
-export const toMinorCreditorDetails = (
-  data: ICasesCreateCasefileMinorCreditorFormData,
-): ICasesCreateCasefileMinorCreditorDetails => {
+export const toMinorCreditorDetails = (data: ICasesMinorCreditorFormData): ICasesCreateCasefileMinorCreditorDetails => {
   const identity: CasesCreateCasefileMinorCreditorIdentity =
     data[F.creditorType] === 'individual'
       ? {
@@ -57,33 +56,8 @@ export const toMinorCreditorDetails = (
 
 export const toMinorCreditorFormData = (
   details: ICasesCreateCasefileMinorCreditorDetails | null,
-): ICasesCreateCasefileMinorCreditorFormData => {
-  const data: ICasesCreateCasefileMinorCreditorFormData = {
-    [F.creditorType]: null,
-    [F.title]: null,
-    [F.firstNames]: null,
-    [F.lastName]: null,
-    [F.organisationName]: null,
-    [F.addressLine1]: null,
-    [F.addressLine2]: null,
-    [F.addressLine3]: null,
-    [F.addressLine4]: null,
-    [F.addressLine5]: null,
-    [F.postalOrZipCode]: null,
-    [F.countryId]: null,
-    [F.bankType]: null,
-    [F.ukNameOnAccount]: null,
-    [F.ukSortCode]: null,
-    [F.ukAccountNumber]: null,
-    [F.ukPaymentReference]: null,
-    [F.nonUkNameOnAccount]: null,
-    [F.nonUkAccountNumber]: null,
-    [F.nonUkPaymentReference]: null,
-    [F.nonUkBicSwiftCode]: null,
-    [F.nonUkIban]: null,
-    [F.nonUkBankName]: null,
-    [F.nonUkBranchSortCode]: null,
-  };
+): ICasesMinorCreditorFormData => {
+  const data = { ...EMPTY_MINOR_CREDITOR_FORM };
   if (!details) return data;
 
   data[F.creditorType] = details.identity.type;

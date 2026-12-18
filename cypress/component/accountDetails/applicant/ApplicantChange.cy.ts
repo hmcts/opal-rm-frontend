@@ -277,52 +277,94 @@ describe('PO-11765 Change Applicant details', () => {
       .its('request.body.applicantDetails.bank')
       .should('include', { type: 'None or not applicable', nameOnAccount: null, accountNumber: null, sortCode: null });
   });
-  describe('Organisation country autocomplete', () => {
-    const country = S.field('country_id-autocomplete', 'organisation');
+  // Keep Country and the actions on screen together when the list closes.
+  const shortIndividual = { ...details, thirdParty: null, restricted: false, restrictionReason: null };
+  for (const { label, body } of [
+    { label: 'Organisation', body: organisation },
+    { label: 'Individual with banking withheld', body: { ...shortIndividual, bank: null } },
+    {
+      label: 'Individual with no bank details',
+      body: { ...shortIndividual, bank: { type: 'None or not applicable' as const } },
+    },
+  ]) {
+    describe(`${label} country autocomplete`, () => {
+      const country = S.field('country_id-autocomplete', body.kind);
+      const email = S.field('main_email_address', body.kind);
+      const updatedEmail = 'changed@example.test';
 
-    function openList(query = '') {
-      setupApplicantChange({ body: organisation });
-      cy.get(S.field('name', 'organisation')).type(' X');
-      cy.get(country).should('have.value', 'United Kingdom').click();
-      if (query) cy.get(country).clear().type(query);
-      cy.get('.autocomplete__menu--visible').should('be.visible');
-    }
+      beforeEach(() => {
+        cy.viewport(1440, 1000);
+      });
 
-    it('AC2, AC9. saves on the first click with the country list open', { tags: tags() }, () => {
-      openList();
-      clickFormAction(S.save);
-      cy.wait('@patch').its('request.body.applicantDetails.address.countryId').should('eq', 826);
-      cy.get('@patch.all').should('have.length', 1);
-    });
+      function openList(query = '') {
+        setupApplicantChange({ body });
+        cy.get(email).clear().type(updatedEmail);
+        cy.get(country).should('have.value', 'United Kingdom').click();
+        if (query) cy.get(country).clear().type(query);
+        cy.get('.autocomplete__menu--visible').should('be.visible');
+      }
 
-    it('AC2, AC9. commits the highlighted country before saving', { tags: tags() }, () => {
-      setupApplicantChange({ body: { ...organisation, address: { ...organisation.address!, countryId: 999 } } });
-      cy.get(country).type('United{downArrow}');
-      cy.focused().should('have.attr', 'role', 'option');
-      clickFormAction(S.save);
-      cy.wait('@patch').its('request.body.applicantDetails.address.countryId').should('eq', 826);
-    });
+      function highlightCountry() {
+        setupApplicantChange({ body: { ...body, address: { ...body.address!, countryId: 999 } } });
+        cy.get(country).type('United{downArrow}');
+        cy.focused().should('have.attr', 'role', 'option');
+      }
 
-    for (const query of ['Uni', 'Unmatched']) {
-      it(`AC4, AC9. shows a country error on the first click for "${query}"`, { tags: tags() }, () => {
-        openList(query);
-        clickFormAction(S.save);
-        cy.contains('.govuk-error-summary a', 'Select a country').should('be.visible');
+      function cancelOnce() {
+        cy.window().then((win) => {
+          cy.stub(win, 'confirm').as('confirm').returns(false);
+        });
+        clickFormAction(S.cancel);
+        cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
         cy.get('@patch.all').should('have.length', 0);
-      });
-    }
+      }
 
-    it('AC5. warns on the first Cancel with the country list open', { tags: tags() }, () => {
-      openList();
-      cy.window().then((win) => {
-        cy.stub(win, 'confirm').as('confirm').returns(false);
+      it('AC2, AC9. saves on the first click with the country list open', { tags: tags() }, () => {
+        openList();
+        clickFormAction(S.save);
+        cy.wait('@patch')
+          .its('request.body.applicantDetails')
+          .should((patch) => {
+            expect(patch.mainEmail).to.equal(updatedEmail);
+            expect(patch.address.countryId).to.equal(826);
+          });
+        cy.get('@patch.all').should('have.length', 1);
       });
-      clickFormAction(S.cancel);
-      cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
-      cy.get(S.field('name', 'organisation')).should('have.value', 'SYNTHETIC ORG X');
-      cy.get('@patch.all').should('have.length', 0);
+
+      it('AC2, AC9. commits the highlighted country before saving', { tags: tags() }, () => {
+        highlightCountry();
+        clickFormAction(S.save);
+        cy.wait('@patch').its('request.body.applicantDetails.address.countryId').should('eq', 826);
+      });
+
+      it('AC5. warns on the first Cancel when the highlighted country is the only edit', { tags: tags() }, () => {
+        highlightCountry();
+        cancelOnce();
+        cy.get(country).should('have.value', 'United Kingdom');
+      });
+
+      for (const query of ['Uni', 'Unmatched']) {
+        it(`AC4, AC9. shows a country error on the first click for "${query}"`, { tags: tags() }, () => {
+          openList(query);
+          clickFormAction(S.save);
+          cy.contains('.govuk-error-summary a', 'Select a country').should('be.visible');
+          cy.get('@patch.all').should('have.length', 0);
+        });
+      }
+
+      for (const query of ['', 'Uni', 'Unmatched']) {
+        it(
+          `AC5. warns on the first Cancel with ${query || 'the current country'} in the open list`,
+          { tags: tags() },
+          () => {
+            openList(query);
+            cancelOnce();
+            cy.get(email).should('have.value', updatedEmail);
+          },
+        );
+      }
     });
-  });
+  }
 
   it('AC2, AC7. opens organisation fields and never sends hidden individual groups', { tags: tags() }, () => {
     setupApplicantChange({ body: organisation });

@@ -420,9 +420,9 @@ describe('Respondent Change routed editor', () => {
     http.verify();
   });
 
-  it.each([false, true])(
-    'focuses a failed Save banner only when focus fell back to the body: %s',
-    async (outsideFocus) => {
+  it.each(['body', 'save button', 'outside'] as const)(
+    'moves focus to the failed Save banner unless the user moved outside the form: %s',
+    async (pendingFocus) => {
       await open();
       enter('first_names', 'Retained');
       const button = harness.routeNativeElement!.querySelector<HTMLButtonElement>('#returnToCaseDetails')!;
@@ -430,9 +430,12 @@ describe('Respondent Change routed editor', () => {
       submit();
       const outside = document.createElement('button');
       document.body.append(outside);
-      outside.focus();
-      if (!outsideFocus) outside.remove();
       try {
+        if (pendingFocus !== 'save button') outside.focus();
+        if (pendingFocus === 'body') outside.remove();
+        const expectedPendingFocus = { body: document.body, 'save button': button, outside }[pendingFocus];
+        expect(document.activeElement).toBe(expectedPendingFocus);
+
         http
           .expectOne(api + '/respondent-account-party')
           .flush({ retriable: true, operation_id: 'SAVE-FAILED' }, { status: 503, statusText: 'Unavailable' });
@@ -440,7 +443,7 @@ describe('Respondent Change routed editor', () => {
         TestBed.tick();
         const banner = harness.routeNativeElement!.querySelector('#respondent-change-error');
         expect(banner?.textContent).toContain('SAVE-FAILED');
-        expect(document.activeElement).toBe(outsideFocus ? outside : banner);
+        expect(document.activeElement).toBe(pendingFocus === 'outside' ? outside : banner);
       } finally {
         outside.remove();
       }

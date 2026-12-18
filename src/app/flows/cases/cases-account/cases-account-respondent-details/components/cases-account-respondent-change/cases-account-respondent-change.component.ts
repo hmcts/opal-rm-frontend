@@ -105,8 +105,12 @@ export class CasesAccountRespondentChangeComponent {
     if (!failure) return;
     afterNextRender(
       () => {
-        if (this.state.error() !== failure || this.document.activeElement !== this.document.body) return;
-        const banner = this.element.nativeElement.querySelector<HTMLElement>('#respondent-change-error')!;
+        const editor = this.element.nativeElement;
+        const active = this.document.activeElement;
+        // The browser can retain focus inside the form as the pending lock is removed.
+        const focusInForm = editor.querySelector('form')?.contains(active);
+        if (this.state.error() !== failure || (active !== this.document.body && !focusInForm)) return;
+        const banner = editor.querySelector<HTMLElement>('#respondent-change-error')!;
         banner.tabIndex = -1;
         banner.focus();
       },

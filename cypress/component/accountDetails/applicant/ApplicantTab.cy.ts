@@ -1,3 +1,6 @@
+import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import { ApplicantAccountDetailsSelectors as S } from '../../../shared/selectors/applicant-account-details.selectors';
 import type { Router } from '@angular/router';
 import { setupApplicantOverview, detailsPath } from './applicant-overview.setup';
 import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
@@ -17,6 +20,7 @@ function interceptDetails(body: ApplicantAccountDetails = details, version = '"v
 }
 
 describe('PO-11757 Applicant tab', () => {
+  beforeEach(() => cy.intercept('GET', '/opal-maintenance-service/countries*', { body: editCountries }));
   it(
     'AC1, AC2, AC5, AC6. opens the five cards with one account ID and an ordered heading hierarchy',
     { tags: buildTags() },
@@ -71,11 +75,13 @@ describe('PO-11757 Applicant tab', () => {
         cy.press(Cypress.Keyboard.Keys.TAB);
         cy.get('#applicant-tab-' + section + '-change').should('be.focused');
       }
+      cy.intercept({ method: 'GET', pathname: root }, ok(editDetails));
       cy.press(Cypress.Keyboard.Keys.ENTER);
       cy.get('@applicantRouter')
         .its('url')
         .should('eq', change + '#restrictions');
-      cy.contains('h1', 'Change Applicant details').should('be.focused');
+      cy.contains('h1', 'Applicant details').should('be.visible');
+      cy.get('#create_casefile_applicant_individual_restrictions h2').should('be.focused');
     },
   );
 
@@ -165,27 +171,28 @@ describe('PO-11757 Applicant tab', () => {
   );
 
   it('AC3, AC7. opens the allowed Change destination and returns to the Applicant tab', { tags: buildTags() }, () => {
-    interceptDetails();
+    interceptDetails(editDetails);
     setupApplicantOverview(path);
     cy.get('#primaryNavigation').should('be.visible');
     cy.get('#applicant-tab-bank-details-change').click();
     cy.get('@applicantRouter')
       .its('url')
       .should('eq', change + '#bank-details');
-    cy.contains('h1', 'Change Applicant details');
+    cy.contains('h1', 'Applicant details');
+    cy.get('#create_casefile_applicant_individual_first_names').should('be.visible');
     cy.get('#primaryNavigation').should('not.exist');
-    cy.get('#applicant-account-change-return').click();
+    cy.get('#cancelApplicantDetails a').click();
     cy.get('@applicantRouter').its('url').should('eq', path);
     cy.get(card('party-details')).should('be.visible');
     cy.get('#primaryNavigation').should('be.visible');
   });
 
   for (const destination of [
-    { url: change + '#bank-details', heading: 'Change Applicant details', maintenanceUnit: 44 },
+    { url: change + '#bank-details', heading: 'Applicant details', maintenanceUnit: 44 },
     { url: change + '/permission-denied', heading: 'You do not have permission for this', maintenanceUnit: 45 },
   ]) {
     it('AC3. hides primary navigation on direct entry to ' + destination.url, { tags: buildTags() }, () => {
-      interceptDetails();
+      interceptDetails(editDetails);
       setupApplicantOverview(destination.url, true, destination.maintenanceUnit);
       cy.contains('h1', destination.heading);
       cy.get('#primaryNavigation').should('not.exist');
@@ -222,7 +229,7 @@ describe('PO-11757 Applicant tab', () => {
     { tags: buildTags() },
     () => {
       let headers = 0;
-      interceptDetails();
+      cy.intercept({ method: 'GET', pathname: root }, ok(editDetails)).as('details');
       cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, (request) => {
         headers++;
         request.reply(
@@ -232,12 +239,15 @@ describe('PO-11757 Applicant tab', () => {
         );
       });
       setupApplicantOverview(path);
+      cy.wait('@details');
       cy.get('#applicant-tab-party-details-change').click();
       cy.contains('Error code: APPLICANT-CHANGE').should('be.visible');
       cy.get('@applicantRouter').its('url').should('eq', path);
       cy.get(card('party-details')).should('be.visible');
       cy.get('#applicant-tab-party-details-change').click();
-      cy.contains('h1', 'Change Applicant details');
+      cy.wait('@details');
+      cy.contains('h1', 'Applicant details');
+      cy.get(S.field('first_names')).should('be.visible').and('have.value', 'Synthetic');
       cy.contains('Error code: APPLICANT-CHANGE').should('not.exist');
     },
   );

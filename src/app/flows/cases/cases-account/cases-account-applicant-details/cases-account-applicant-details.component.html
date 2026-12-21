@@ -26,10 +26,18 @@
           (dismissConfirmation)="dismiss()"
         />
       }
+      <app-account-details-freshness
+        idPrefix="applicant-saved"
+        [warning]="false"
+        [confirmed]="savedConfirmation()"
+        [refreshDisabled]="false"
+        [confirmationMessage]="savedMessage"
+        (dismissConfirmation)="dismissSaved()"
+      />
       <app-applicant-account-header
         [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
         [showActions]="actions() !== 'hidden'"
-        [returnTab]="detailsTab() ? 'applicant' : undefined"
+        [returnTab]="detailsTab() ? applicantTabKey : undefined"
       />
     }
 
@@ -57,7 +65,7 @@
             <a
               class="moj-sub-navigation__link"
               [routerLink]="[]"
-              fragment="applicant"
+              [fragment]="applicantTabKey"
               [attr.aria-current]="detailsTab() ? 'page' : null"
               >Applicant</a
             >

@@ -29,6 +29,7 @@ import type { ICasesThirdPartyFieldNames } from './interfaces/cases-third-party-
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesThirdPartyComponent extends AbstractNestedFormBaseComponent {
+  public readonly countryHint = input('');
   @Input({ required: true }) public override form!: FormGroup;
   @Input({ required: true }) public override formControlErrorMessages!: IAbstractFormControlErrorMessage;
   @Input({ required: true }) public fieldNames!: ICasesThirdPartyFieldNames;

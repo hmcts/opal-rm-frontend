@@ -116,4 +116,22 @@ describe('Applicant details response boundary', () => {
       decodeApplicantAccountDetails({ ...replacement, partyId: null }, details.applicantAccountId, null),
     ).toThrow();
   });
+  it('normalises edit-only country IDs without imposing them on legacy read-only responses', () => {
+    const body = {
+      ...details,
+      address: { lines: ['1 Example Road'], countryId: '826' },
+      thirdParty: { name: 'Example', address: { lines: ['2 Example Road'], countryId: '250' } },
+    };
+    const decoded = decodeApplicantAccountDetails(body, 11749, details);
+    expect(decoded.address?.countryId).toBe(826);
+    expect(decoded.thirdParty?.address?.countryId).toBe(250);
+    for (const countryId of [0, -1, 1.5, 'invalid'])
+      expect(() =>
+        decodeApplicantAccountDetails({ ...body, address: { ...body.address, countryId } }, 11749, details),
+      ).toThrow('Invalid Applicant country identifier');
+    expect(
+      decodeApplicantAccountDetails({ ...body, address: { ...body.address, countryId: null } }, 11749, details).address
+        ?.countryId,
+    ).toBeNull();
+  });
 });

@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CASES_APPLICANT_BANK_TYPES } from '../../../constants/cases-applicant-bank-types.constant';
 import type { ICasesCreateCasefileApplicantIndividual } from '../../interfaces/cases-create-casefile-applicant-individual.interface';
 import type { ICasesCreateCasefileApplicantOrganisation } from '../../interfaces/cases-create-casefile-applicant-organisation.interface';
-import type { ICasesCreateCasefileApplicantIndividualFormData } from '../interfaces/cases-create-casefile-applicant-individual-form-data.interface';
+import type { ICasesApplicantIndividualFormData } from '../../../components/cases-applicant-individual-form/interfaces/cases-applicant-individual-form-data.interface';
 import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS } from '../mocks/cases-create-casefile-applicant-individual.mock';
 import { CasesCreateCasefileApplicantIndividualMapperService } from './cases-create-casefile-applicant-individual-mapper.service';
 
-const validUkFormData: ICasesCreateCasefileApplicantIndividualFormData = {
+const validUkFormData: ICasesApplicantIndividualFormData = {
   create_casefile_applicant_individual_title: 'Dr',
   create_casefile_applicant_individual_first_names: 'Test',
   create_casefile_applicant_individual_last_name: 'Applicant',
@@ -192,7 +192,7 @@ describe('CasesCreateCasefileApplicantIndividualMapperService', () => {
   });
 
   it('round-trips a fully populated non-UK applicant', () => {
-    const formData: ICasesCreateCasefileApplicantIndividualFormData = {
+    const formData: ICasesApplicantIndividualFormData = {
       ...validUkFormData,
       create_casefile_applicant_individual_bank_type: CASES_APPLICANT_BANK_TYPES.NON_UK,
       create_casefile_applicant_individual_uk_bank_name_on_account: 'Stale UK account name',

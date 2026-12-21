@@ -38,6 +38,13 @@ function optionalThirdParty(value: unknown): boolean {
   );
 }
 
+function normaliseApplicantAddress(value: unknown): unknown {
+  if (!isRecord(value) || !('countryId' in value)) return value;
+  const countryId = normaliseNumericId(value['countryId']);
+  if (countryId != null && !isPositiveId(countryId)) throw new Error('Invalid Applicant country identifier');
+  return { ...value, countryId };
+}
+
 /** Validates the account and shape; Refresh candidates await association matching with their new Header. */
 export function decodeApplicantAccountDetails(
   value: unknown,
@@ -47,6 +54,10 @@ export function decodeApplicantAccountDetails(
   if (!isRecord(value)) throw new Error('Invalid Applicant details response');
   const body = {
     ...value,
+    address: normaliseApplicantAddress(value['address']),
+    thirdParty: isRecord(value['thirdParty'])
+      ? { ...value['thirdParty'], address: normaliseApplicantAddress(value['thirdParty']['address']) }
+      : value['thirdParty'],
     applicantAccountId: normaliseNumericId(value['applicantAccountId']),
     respondentAccountId: normaliseNumericId(value['respondentAccountId']),
     applicantAccountPartyId: normaliseNumericId(value['applicantAccountPartyId']),

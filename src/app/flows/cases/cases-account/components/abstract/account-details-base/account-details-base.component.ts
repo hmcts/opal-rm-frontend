@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectorRef, computed, inject, Injector } from '@angular/core';
+import { afterNextRender, ChangeDetectorRef, computed, inject, signal, Injector } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { watchState } from '@ngrx/signals';
@@ -6,10 +6,19 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { map } from 'rxjs';
 import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
+import {
+  APPLICANT_ACCOUNT_ID_PARAM,
+  APPLICANT_ACCOUNT_TAB,
+} from '../../../routing/cases-account-details-root.constant';
 import type { ResolvedAccountDetails } from '../../../services/account-details-read.service';
 import type { AccountDetailsStore } from '../../../stores/with-account-details-reads';
 import { getAccountMaintenanceAccess } from '../../../utils/account-details-access';
 import { AccountDetailsFocus } from '../../../utils/account-details-focus';
+
+const ACCOUNT_ID_PARAMS = {
+  [APPLICANT_ACCOUNT_TAB]: APPLICANT_ACCOUNT_ID_PARAM,
+  creditor: 'creditorAccountId',
+} as const;
 
 export abstract class AccountDetailsBaseComponent<Header extends { businessUnitId: number }, Summary> {
   private readonly focus: AccountDetailsFocus;
@@ -21,6 +30,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
 
+  protected readonly savedConfirmation = signal(false);
   protected readonly routeReads = new AccountDetailsRouteReads();
   protected readonly loading = computed(
     () => !this.routeReads.leaving() && (this.routeReads.opening() || this.state.busy()),
@@ -44,8 +54,9 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
   protected constructor(
     protected readonly state: AccountDetailsStore<Header, Summary>,
     accountType: string,
-    private readonly tab: 'applicant' | 'creditor',
+    private readonly tab: keyof typeof ACCOUNT_ID_PARAMS,
     routeId: (value: string | null) => number | null,
+    receipt?: { takeSaved(accountId: number): boolean },
   ) {
     this.focus = new AccountDetailsFocus(
       this.state,
@@ -55,7 +66,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
     if (this.note) {
       this.focus.restoreHeading();
       this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-        const accountId = routeId(params.get(tab + 'AccountId'));
+        const accountId = routeId(params.get(ACCOUNT_ID_PARAMS[tab]));
         if (accountId !== null) this.state.openNote(accountId);
       });
     } else {
@@ -76,6 +87,7 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
           initialise: (account) => {
             this.focus.reset();
             this.state.initialise(account);
+            this.savedConfirmation.set(receipt?.takeSaved(account.accountId) ?? false);
             this.focus.restoreHeading();
           },
         },
@@ -98,6 +110,11 @@ export abstract class AccountDetailsBaseComponent<Header extends { businessUnitI
     if (this.state.busy()) return;
     this.focus.track();
     this.state.refresh(!this.detailsTab());
+  }
+
+  protected dismissSaved(): void {
+    this.savedConfirmation.set(false);
+    this.focus.restoreHeading();
   }
 
   protected dismiss(): void {

@@ -3,7 +3,7 @@ import {
   GENERIC_HTTP_ERROR_MESSAGE,
   GENERIC_HTTP_ERROR_TITLE,
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
-import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-applicant-individual/constants/cases-create-casefile-applicant-individual-field-names.constant';
+import { CASES_APPLICANT_INDIVIDUAL_FIELD_NAMES } from 'src/app/flows/cases/components/cases-applicant-individual-form/constants/cases-applicant-individual-field-names.constant';
 import { CASES_APPLICANT_BANK_TYPES } from 'src/app/flows/cases/constants/cases-applicant-bank-types.constant';
 import { CASES_CREATE_CASEFILE_APPLICANT_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-types.constant';
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-case-types.constant';
@@ -349,7 +349,7 @@ describe('Create Casefile Applicant Individual', () => {
       cy.get(Page.applicantIndividual.sendCorrespondenceToThirdParty).check();
       cy.get(Page.applicantIndividual.restrictedInformation).check();
 
-      const controlFieldNames = Object.entries(CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES)
+      const controlFieldNames = Object.entries(CASES_APPLICANT_INDIVIDUAL_FIELD_NAMES)
         .filter(([key]) => !['aliases', 'aliasFirstNames', 'aliasLastName'].includes(key))
         .map(([, value]) => value);
 

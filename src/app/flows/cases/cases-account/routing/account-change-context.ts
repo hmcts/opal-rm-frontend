@@ -20,9 +20,7 @@ export function readAccountChangeContext<Header extends { businessUnitId: number
   const user = global.userState();
   const denied = router.createUrlTree([PAGES_ROUTING_PATHS.children.permissionDenied]);
   if (!canViewAccountDetails(permissions, user)) return of(denied);
-  let accountRoute: ActivatedRouteSnapshot | null = route;
-  while (accountRoute && !accountRoute.paramMap.has(config.idParam)) accountRoute = accountRoute.parent;
-  const id = Number(accountRoute?.paramMap.get(config.idParam));
+  const id = accountChangeRouteId(route, config.idParam);
   const maintenance = inject(OpalMaintenanceService);
   return inject(AccountDetailsReadService)
     .read(() => config.header(maintenance, id))
@@ -40,4 +38,10 @@ export function readAccountChangeContext<Header extends { businessUnitId: number
           : denied;
       }),
     );
+}
+
+export function accountChangeRouteId(route: ActivatedRouteSnapshot, idParam: string): number {
+  let accountRoute: ActivatedRouteSnapshot | null = route;
+  while (accountRoute && !accountRoute.paramMap.has(idParam)) accountRoute = accountRoute.parent;
+  return Number(accountRoute?.paramMap.get(idParam));
 }

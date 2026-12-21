@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_ERRORS } from '../cases-create-casefile/cases-create-casefile-applicant-individual/constants/cases-create-casefile-applicant-individual-field-errors.constant';
-import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES } from '../cases-create-casefile/cases-create-casefile-applicant-individual/constants/cases-create-casefile-applicant-individual-field-names.constant';
-import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_ERRORS } from '../cases-create-casefile/cases-create-casefile-applicant-organisation/constants/cases-create-casefile-applicant-organisation-field-errors.constant';
-import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES } from '../cases-create-casefile/cases-create-casefile-applicant-organisation/constants/cases-create-casefile-applicant-organisation-field-names.constant';
+import { CASES_APPLICANT_INDIVIDUAL_FIELD_ERRORS } from '../components/cases-applicant-individual-form/constants/cases-applicant-individual-field-errors.constant';
+import { CASES_APPLICANT_INDIVIDUAL_FIELD_NAMES } from '../components/cases-applicant-individual-form/constants/cases-applicant-individual-field-names.constant';
+import { CASES_APPLICANT_ORGANISATION_FIELD_ERRORS } from '../components/cases-applicant-organisation-form/constants/cases-applicant-organisation-field-errors.constant';
+import { CASES_APPLICANT_ORGANISATION_FIELD_NAMES } from '../components/cases-applicant-organisation-form/constants/cases-applicant-organisation-field-names.constant';
 import { createCasesError, createCasesMaxLengthError } from './cases-field-errors';
-import { CASES_CREATE_CASEFILE_APPLICANT_CONTACT_ADDRESS_ERROR_KEYS } from '../cases-create-casefile/utils/cases-create-casefile-applicant-contact-address-field-errors';
+import { CASES_APPLICANT_CONTACT_ADDRESS_ERROR_KEYS } from './cases-applicant-contact-address-field-errors';
 
 describe('cases-create-casefile-field-errors', () => {
   const commonApplicantFields = [
-    ...CASES_CREATE_CASEFILE_APPLICANT_CONTACT_ADDRESS_ERROR_KEYS,
+    ...CASES_APPLICANT_CONTACT_ADDRESS_ERROR_KEYS,
     'bankType',
     'ukBankNameOnAccount',
     'ukBankSortCode',
@@ -455,10 +455,10 @@ describe('cases-create-casefile-field-errors', () => {
   });
 
   it.each(commonApplicantFields)('shares the identical %s applicant field errors', (fieldKey) => {
-    const individualFieldName = CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_NAMES[fieldKey];
-    const organisationFieldName = CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_NAMES[fieldKey];
-    const individualErrors = CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_ERRORS[individualFieldName];
-    const organisationErrors = CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_ERRORS[organisationFieldName];
+    const individualFieldName = CASES_APPLICANT_INDIVIDUAL_FIELD_NAMES[fieldKey];
+    const organisationFieldName = CASES_APPLICANT_ORGANISATION_FIELD_NAMES[fieldKey];
+    const individualErrors = CASES_APPLICANT_INDIVIDUAL_FIELD_ERRORS[individualFieldName];
+    const organisationErrors = CASES_APPLICANT_ORGANISATION_FIELD_ERRORS[organisationFieldName];
 
     expect(individualErrors).toBeDefined();
     expect(organisationErrors).toBeDefined();
@@ -466,13 +466,13 @@ describe('cases-create-casefile-field-errors', () => {
   });
 
   it('preserves the Individual Applicant field-error order and complete baseline shape', () => {
-    expect(Object.entries(CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_FIELD_ERRORS)).toEqual(
+    expect(Object.entries(CASES_APPLICANT_INDIVIDUAL_FIELD_ERRORS)).toEqual(
       expectedApplicantIndividualFieldErrorEntries,
     );
   });
 
   it('preserves the Organisation Applicant field-error order and complete baseline shape', () => {
-    expect(Object.entries(CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_FIELD_ERRORS)).toEqual(
+    expect(Object.entries(CASES_APPLICANT_ORGANISATION_FIELD_ERRORS)).toEqual(
       expectedApplicantOrganisationFieldErrorEntries,
     );
   });

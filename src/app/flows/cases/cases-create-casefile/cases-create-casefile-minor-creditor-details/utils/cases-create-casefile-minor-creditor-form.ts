@@ -7,7 +7,7 @@ import {
   type ValidatorFn,
 } from '@angular/forms';
 import { createCasesCountrySelectionValidator } from '../../../validators/cases-country-selection.validator';
-import { maxCodePointLengthValidator } from '../../validators/cases-create-casefile-max-code-point-length.validator';
+import { maxCodePointLengthValidator } from '../../../validators/cases-max-code-point-length.validator';
 import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from '../constants/cases-create-casefile-minor-creditor-field-names.constant';
 import type { ICasesCreateCasefileMinorCreditorFormData } from '../interfaces/cases-create-casefile-minor-creditor-form-data.interface';
 

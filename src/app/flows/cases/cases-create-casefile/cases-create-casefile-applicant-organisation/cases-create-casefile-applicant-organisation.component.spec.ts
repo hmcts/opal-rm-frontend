@@ -9,7 +9,7 @@ import { CASES_CREATE_CASEFILE_TASK_STATUSES } from '../constants/cases-create-c
 import { CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS } from '../cases-create-casefile-applicant-individual/mocks/cases-create-casefile-applicant-individual.mock';
 import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
-import { CasesCreateCasefileApplicantOrganisationFormComponent } from './cases-create-casefile-applicant-organisation-form/cases-create-casefile-applicant-organisation-form.component';
+import { CasesApplicantOrganisationFormComponent } from '../../components/cases-applicant-organisation-form/cases-applicant-organisation-form.component';
 import { CasesCreateCasefileApplicantOrganisationComponent } from './cases-create-casefile-applicant-organisation.component';
 import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_MOCKS } from './mocks/cases-create-casefile-applicant-organisation.mock';
 
@@ -95,8 +95,8 @@ describe('CasesCreateCasefileApplicantOrganisationComponent', () => {
     fixture.detectChanges();
 
     const child = fixture.debugElement.query(
-      (debugElement) => debugElement.componentInstance instanceof CasesCreateCasefileApplicantOrganisationFormComponent,
-    ).componentInstance as CasesCreateCasefileApplicantOrganisationFormComponent;
+      (debugElement) => debugElement.componentInstance instanceof CasesApplicantOrganisationFormComponent,
+    ).componentInstance as CasesApplicantOrganisationFormComponent;
     expect(fixture.nativeElement.querySelector('.govuk-grid-column-two-thirds')).not.toBeNull();
     expect(child.initialFormData).toEqual(component.initialFormData);
     expect(child.countryAutocompleteItems).toEqual(component.countryAutocompleteItems);
@@ -146,8 +146,8 @@ describe('CasesCreateCasefileApplicantOrganisationComponent', () => {
     }
 
     const child = fixture.debugElement.query(
-      (debugElement) => debugElement.componentInstance instanceof CasesCreateCasefileApplicantOrganisationFormComponent,
-    ).componentInstance as CasesCreateCasefileApplicantOrganisationFormComponent;
+      (debugElement) => debugElement.componentInstance instanceof CasesApplicantOrganisationFormComponent,
+    ).componentInstance as CasesApplicantOrganisationFormComponent;
     expect(child.form.valid).toBe(true);
     (fixture.nativeElement.querySelector('#returnToCaseDetails') as HTMLButtonElement).click();
 

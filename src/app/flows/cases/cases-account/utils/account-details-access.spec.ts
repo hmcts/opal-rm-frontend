@@ -5,6 +5,15 @@ import { describe, expect, it } from 'vitest';
 import { getAccountMaintenanceAccess, getAccountNoteAccess } from './account-details-access';
 
 describe('independent owning unit grants', () => {
+  it('hides Change and Add note when business unit roles are missing', () => {
+    const permissions = TestBed.inject(PermissionsService);
+    const user = structuredClone(OPAL_USER_STATE_MOCK);
+    Reflect.deleteProperty(user, 'business_unit_users');
+
+    expect(getAccountMaintenanceAccess(permissions, user, 93)).toBe('hidden');
+    expect(getAccountNoteAccess(permissions, user, 93)).toBe('hidden');
+  });
+
   it.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1])('hides Change and Add note for invalid owner %s', (owner) => {
     const permissions = TestBed.inject(PermissionsService);
     const user = structuredClone(OPAL_USER_STATE_MOCK);

@@ -1,0 +1,22 @@
+<opal-lib-govuk-error-summary [errors]="formErrorSummaryMessage" (errorClick)="scrollTo($event)" />
+<span class="govuk-caption-l">{{ header().accountNumber }} – {{ displayName(header().name) }}</span>
+<h1 class="govuk-heading-l">Comment</h1>
+<form (submit)="handleFormSubmit($event)" [attr.inert]="pending() ? '' : null">
+  <opal-lib-govuk-text-area
+    labelText="Add or edit comment"
+    labelClasses="govuk-label--m"
+    hintText="For example, terms that affect the case, which will appear on the respondent account’s ‘At a glance’ view"
+    inputId="comment"
+    inputName="comment"
+    [control]="form.controls.comment"
+    [errors]="formControlErrorMessages['comment']"
+    [rows]="5"
+    [characterCountEnabled]="true"
+    [maxCharacterLimit]="limit"
+  />
+  <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible" />
+  <div class="govuk-button-group">
+    <button id="save-comment" type="submit" class="govuk-button" [disabled]="pending()">Save comment</button>
+    <a id="cancel-comment" class="govuk-link" [href]="returnPath()" (click)="cancelEdit.emit($event)">Cancel</a>
+  </div>
+</form>

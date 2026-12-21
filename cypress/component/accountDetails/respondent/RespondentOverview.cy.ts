@@ -722,9 +722,12 @@ describe('Respondent account details', () => {
         cy.checkA11y();
         cy.get(S.changeComment).click();
         expectRoute(accountPath + '/comment/change');
-        cy.get('main h1').should(hasText('Add comment'));
+        waitForAccountPair();
+        cy.get('main h1').should(hasText('Comment'));
+        cy.get(S.comment).should('have.value', '');
         cy.checkA11y();
-        cy.get(S.cancel).click();
+        cy.get(S.cancelComment).click();
+        waitForAccountPair();
         expectRoute(detailsPath);
         cy.get(S.tab('at-a-glance')).should('have.attr', 'aria-current', 'page');
       },
@@ -998,12 +1001,14 @@ describe('Respondent account details', () => {
 
     it('AC4, AC7. should open Change comment from a populated summary', { tags: buildTags() }, () => {
       interceptMatchingPair();
-      setupRespondentOverview();
+      setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning' });
       waitForAccountPair();
 
       cy.get(S.changeComment).should(hasText('Change comment')).click();
       expectRoute(accountPath + '/comment/change');
-      cy.get('main h1').should(hasText('Change comment'));
+      waitForAccountPair();
+      cy.get('main h1').should(hasText('Comment'));
+      cy.get(S.comment).should('have.value', summary.comment);
     });
 
     it(
@@ -1011,10 +1016,15 @@ describe('Respondent account details', () => {
       { tags: buildTags() },
       () => {
         interceptMatchingPair();
-        setupRespondentOverview(accountPath + '/comment/change');
-        cy.get('main h1').should(hasText('Add or change comment')).and('be.focused');
+        setupRespondentOverview(accountPath + '/comment/change', true, { view: true, maintenance: 'owning' });
+        waitForAccountPair();
+        cy.get('main h1').should(hasText('Comment')).and('be.focused');
         cy.press(Cypress.Keyboard.Keys.TAB);
-        expectKeyboardFocus(S.cancel);
+        expectKeyboardFocus(S.comment);
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        expectKeyboardFocus(S.saveComment);
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        expectKeyboardFocus(S.cancelComment);
         cy.press(Cypress.Keyboard.Keys.ENTER);
 
         expectRoute(detailsPath);

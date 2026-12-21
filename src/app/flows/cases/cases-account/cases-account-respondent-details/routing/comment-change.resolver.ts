@@ -1,0 +1,36 @@
+import { of } from 'rxjs';
+import type {
+  RespondentAccountAtAGlance,
+  RespondentAccountHeaderSummary,
+} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import { createAccountEditorResolver } from '../../routing/account-editor.resolver';
+import type { AccountDetailsRead } from '../../services/account-details-read.service';
+import type { CommentChangeEntry } from '../interfaces/comment-change-entry.interface';
+import {
+  COMMENT_SEGMENT,
+  RESPONDENT_ACCOUNT_ID_PARAM,
+  RESPONDENT_ACCOUNT_ROUTE,
+} from './cases-account-respondent-navigation';
+
+export function prepareCommentChange(
+  id: number,
+  header: RespondentAccountHeaderSummary,
+  { body, etag }: AccountDetailsRead<RespondentAccountAtAGlance>,
+): Omit<CommentChangeEntry, 'key'> {
+  if (header.respondentAccountId !== id || body.respondentAccountId !== id || !etag?.trim()) {
+    throw new Error('Invalid comment change context');
+  }
+  return { header, original: body.comment?.trim() ?? '', etag };
+}
+
+export const commentChangeResolver = createAccountEditorResolver(() => ({
+  admission: {
+    idParam: RESPONDENT_ACCOUNT_ID_PARAM,
+    accountRoute: RESPONDENT_ACCOUNT_ROUTE,
+    entity: COMMENT_SEGMENT,
+    header: (service, id) => service.getRespondentAccountHeaderSummary(id),
+  },
+  readDetails: (service, header) => service.getRespondentAccountAtAGlance(header.respondentAccountId),
+  readReferenceData: () => of(null),
+  prepare: prepareCommentChange,
+}));

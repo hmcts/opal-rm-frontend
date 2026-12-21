@@ -1,5 +1,7 @@
 import type { RespondentAccountTab } from 'src/app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
 
+const overviewSaved = '#respondent-saved-freshness-confirmation';
+
 export const RespondentAccountDetailsSelectors = {
   header: '#respondent-account-header',
   heading: '#respondent-account-heading',
@@ -38,10 +40,17 @@ export const RespondentAccountDetailsSelectors = {
   caseTypeRadio: (index: number) => '#caseType-' + index,
   caseTypeError: '#caseType-error-message',
   caseTypeSaveError: '#case-type-change-error',
-  caseTypeSaved: '#respondent-saved-freshness-confirmation',
+  caseTypeSaved: overviewSaved,
   saveCaseType: '#save-case-type',
   cancelCaseType: '#cancel-case-type',
   changeCaseType: '#respondent-account-change-case-type',
+  comment: '#comment',
+  commentText: '[aria-labelledby="respondent-account-comments-heading"] p',
+  saveComment: '#save-comment',
+  cancelComment: '#cancel-comment',
+  commentError: '#comment-error-message',
+  commentSaveError: '#comment-change-error',
+  commentSaved: overviewSaved,
   changeComment: '#respondent-account-change-comment',
   cancel: '#respondent-account-placeholder-cancel',
   deniedGoBack: '#respondent-account-denied-go-back',

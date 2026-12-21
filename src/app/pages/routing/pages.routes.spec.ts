@@ -70,6 +70,7 @@ describe('page routes', () => {
       'case-type/change',
       'case-type/change/permission-denied',
       'comment/change',
+      'comment/change/permission-denied',
     ]);
   });
 

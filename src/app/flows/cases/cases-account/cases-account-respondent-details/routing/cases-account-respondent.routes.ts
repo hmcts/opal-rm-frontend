@@ -1,3 +1,6 @@
+import { CommentChangeStore } from '../stores/comment-change.store';
+import { commentChangeCanDeactivateGuard } from './comment-change-can-deactivate.guard';
+import { commentChangeResolver } from './comment-change.resolver';
 import { CaseTypeChangeStore } from '../stores/case-type-change.store';
 import { caseTypeChangeCanDeactivateGuard } from './case-type-change-can-deactivate.guard';
 import { caseTypeChangeResolver } from './case-type-change.resolver';
@@ -11,6 +14,7 @@ import { respondentAccountChangeCanDeactivateGuard } from './respondent-account-
 import {
   AUTHORITY_TAB,
   CASE_TYPE_SEGMENT,
+  COMMENT_SEGMENT,
   RESPONDENT_ACCOUNT_ID_PARAM,
   respondentAccountTab,
 } from './cases-account-respondent-navigation';
@@ -38,6 +42,7 @@ export const casesAccountRespondentRoutes: Routes = [
       RespondentAccountChangeMapperService,
       AuthorityChangeStore,
       CaseTypeChangeStore,
+      CommentChangeStore,
       AuthorityChangeMapperService,
       AccountDetailsReadService,
     ],
@@ -150,9 +155,27 @@ export const casesAccountRespondentRoutes: Routes = [
         resolve: { title: TitleResolver },
       },
       {
-        path: 'comment/change',
+        path: `${COMMENT_SEGMENT}/change`,
+        loadComponent: () =>
+          import('../components/cases-account-comment-change/cases-account-comment-change.component').then(
+            (module) => module.CasesAccountCommentChangeComponent,
+          ),
+        providers: [AccountDetailsReadService],
+        canDeactivate: [commentChangeCanDeactivateGuard],
+        runGuardsAndResolvers: (from, to) =>
+          from.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM) !==
+          to.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM),
+        data: { title: 'Add or change comment' },
+        resolve: { title: TitleResolver, commentChange: commentChangeResolver },
+      },
+      {
+        path: `${COMMENT_SEGMENT}/change/permission-denied`,
         loadComponent: loadPlaceholder,
-        data: { title: 'Add or change comment', actionHeading: 'Add or change comment', comment: true },
+        data: {
+          title: 'Permission denied',
+          actionHeading: 'You do not have permission for this',
+          cancelText: 'Go back',
+        },
         resolve: { title: TitleResolver },
       },
     ],

@@ -1,0 +1,25 @@
+<app-account-editor-shell
+  [state]="state"
+  [opening]="routeReads.opening()"
+  heading="Comment"
+  activityLabel="comment"
+  returnLabel="At a glance"
+  alertId="comment-change-error"
+  savedPrefix="comment-saved"
+  [savedMessage]="savedMessage"
+  [returnPath]="returnPath"
+  [formTemplate]="formTemplate"
+  (returnToAccount)="returnToAccount($event)"
+>
+  <ng-template #formTemplate let-entry>
+    <app-cases-account-comment-change-form
+      [header]="entry.header"
+      [original]="entry.original"
+      [returnPath]="returnPath"
+      [pending]="state.pending()"
+      (formSubmit)="saveComment($event.formData.comment, entry.original)"
+      (unsavedChanges)="state.setDirty($event)"
+      (cancelEdit)="returnToAccount($event)"
+    />
+  </ng-template>
+</app-account-editor-shell>

@@ -33,6 +33,7 @@ export function setupApplicantOverview(
   release: boolean | 'unresolved' = true,
   maintenanceUnit: number | null = 44,
   canViewAccounts = true,
+  noteUnit?: number | null,
 ) {
   const globalStore = new GlobalStore();
   const user = structuredClone(OPAL_USER_STATE_MOCK);
@@ -60,6 +61,12 @@ export function setupApplicantOverview(
       permissions: [{ permission_id: PERMISSIONS['account-maintenance'], permission_name: 'Account Maintenance' }],
     });
   }
+  if (noteUnit != null)
+    user.business_unit_users.push({
+      ...user.business_unit_users[0],
+      business_unit_id: noteUnit,
+      permissions: [{ permission_id: PERMISSIONS['rm-add-account-notes'], permission_name: 'RM Add Account Notes' }],
+    });
   globalStore.setUserState(user);
   globalStore.setAuthenticated(true);
   globalStore.setFeatureFlags({

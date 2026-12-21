@@ -1,3 +1,4 @@
+import { accountNoteConflictInterceptor } from './flows/cases/services/opal-maintenance-service/interceptors/account-note-conflict.interceptor';
 import {
   provideHttpClient,
   withFetch,
@@ -30,7 +31,12 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withFetch(),
       // Response errors unwind in reverse order, so retry handles transient failures before the error UI.
-      withInterceptors([httpErrorInterceptor, contentDigestInterceptor, httpRetryInterceptor]),
+      withInterceptors([
+        httpErrorInterceptor,
+        accountNoteConflictInterceptor,
+        contentDigestInterceptor,
+        httpRetryInterceptor,
+      ]),
       withInterceptorsFromDi(),
       withXsrfConfiguration({
         headerName: 'X-XSRF-TOKEN',

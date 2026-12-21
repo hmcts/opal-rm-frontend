@@ -33,6 +33,7 @@
 
   <app-respondent-account-header
     [header]="loadedHeader()"
+    [noteLink]="noteLink()"
     [showActions]="showActions() && changeAccess() !== 'hidden'"
     [actionsDenied]="changeAccess() === 'denied'"
     [actionInfo]="actionInfo()"

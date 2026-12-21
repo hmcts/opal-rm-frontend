@@ -189,7 +189,7 @@ describe('Minor Creditor account overview', () => {
 
   it('AC3, AC6. opens Add account note and returns to the originating creditor', { tags: tags() }, () => {
     interceptReads();
-    setupMinorCreditorOverview();
+    setupMinorCreditorOverview(detailsPath, true, 44, true, undefined, 44);
     cy.get('#minor-creditor-account-add-note').click();
     route().should('eq', '/cases/account/minor-creditor/11751/note/add');
     cy.contains('h1', 'Add account note');
@@ -200,14 +200,16 @@ describe('Minor Creditor account overview', () => {
 
   it('AC3. denies the note action for a user with permission only elsewhere', { tags: tags() }, () => {
     interceptReads();
-    setupMinorCreditorOverview(detailsPath + '#creditor', true, 45);
-    cy.get('#minor-creditor-account-add-note').click();
+    setupMinorCreditorOverview(detailsPath + '#creditor', true, 45, true, undefined, 45);
+    cy.get('#minor-creditor-account-add-note')
+      .should('have.attr', 'href', '/cases/account/minor-creditor/11751/note/add/permission-denied')
+      .click();
     cy.contains('h1', 'You do not have permission');
     cy.contains('a', 'Go back').click();
     route().should('eq', detailsPath + '#creditor');
   });
 
-  it('AC3. hides the note action when the user has no maintenance permission', { tags: tags() }, () => {
+  it('AC3. hides the note action when the user has no note permission', { tags: tags() }, () => {
     interceptReads();
     setupMinorCreditorOverview(detailsPath, true, null);
     cy.contains('h2', 'Respondent');

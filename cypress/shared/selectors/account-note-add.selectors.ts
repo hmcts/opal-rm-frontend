@@ -1,0 +1,15 @@
+export const AccountNoteAddSelectors = {
+  form: 'app-cases-account-note-add-form',
+  field: '#note',
+  save: '#save-note',
+  cancel: '#cancel-note',
+  hint: '#note-hint',
+  error: '#note-error-message',
+  summary: '.govuk-error-summary',
+  count: '.govuk-character-count__sr-status',
+  alert: '#account-note-error',
+  refresh: '#account-note-refresh',
+  warning: '#account-note-freshness-warning',
+  back: '#account-editor-return',
+  saved: (role: string) => '#' + role + '-saved-freshness-confirmation',
+} as const;

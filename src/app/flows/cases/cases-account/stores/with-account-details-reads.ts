@@ -199,12 +199,6 @@ export function withAccountDetailsReads<Header, Summary>(
           if (!data && !error && !loading) readSummary(accountId, true).subscribe();
         },
 
-        openNote(accountId: number): void {
-          cancelRequests.next();
-          patchState(store, { ...initialState, accountId });
-          readHeader(accountId, true).subscribe();
-        },
-
         registerTab(read: AccountDetailsTabRead<Header>): () => void {
           patchState(store, { _tabRead: read });
           return () => {

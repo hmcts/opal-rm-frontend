@@ -1,3 +1,6 @@
+import { AccountNoteAddStore } from '../stores/account-note-add.store';
+import { accountNoteLink } from '../utils/account-note-link';
+import { ACCOUNT_NOTE_CONFIG } from '../routing/account-note-add.resolver';
 import { CommentChangeStore } from './stores/comment-change.store';
 import { CaseTypeChangeStore } from './stores/case-type-change.store';
 import { AuthorityChangeStore } from './stores/authority-change.store';
@@ -100,6 +103,8 @@ export class CasesAccountRespondentDetailsComponent {
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
   );
 
+  private readonly noteConfig = inject(ACCOUNT_NOTE_CONFIG);
+  private readonly noteState = inject(AccountNoteAddStore);
   private readonly commentChangeState = inject(CommentChangeStore);
   private readonly caseTypeChangeState = inject(CaseTypeChangeStore);
   private readonly authorityChangeState = inject(AuthorityChangeStore);
@@ -130,6 +135,18 @@ export class CasesAccountRespondentDetailsComponent {
   protected readonly showActions = computed(() => {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
     return this.loadedHeader() !== null && flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
+  });
+  protected readonly noteLink = computed(() => {
+    const header = this.loadedHeader();
+    if (!this.showActions() || !header) return null;
+    return accountNoteLink(
+      this.noteConfig,
+      header.respondentAccountId,
+      header.businessUnitId,
+      respondentAccountReturnFragment(this.tab()),
+      this.permissions,
+      this.globalStore.userState(),
+    );
   });
   protected readonly changeAccess = computed(() => {
     if (!this.showActions()) return 'hidden';
@@ -252,6 +269,7 @@ export class CasesAccountRespondentDetailsComponent {
   private consumeSavedChanges(accountId: number, fragment: string | null): void {
     const messages = ACCOUNT_DETAILS_BANNER_MESSAGES;
     const receipts = [
+      { tab: null, saved: this.noteState.takeSaved(accountId), message: messages.noteAdded },
       { tab: null, saved: this.commentChangeState.takeSaved(accountId), message: messages.commentUpdated },
       { tab: null, saved: this.caseTypeChangeState.takeSaved(accountId), message: messages.caseTypeUpdated },
       { tab: AUTHORITY_TAB, saved: this.authorityChangeState.takeSaved(accountId), message: messages.authorityUpdated },
@@ -263,9 +281,10 @@ export class CasesAccountRespondentDetailsComponent {
   }
 
   private dismissOverviewConfirmation(): void {
-    const { caseTypeUpdated, commentUpdated } = ACCOUNT_DETAILS_BANNER_MESSAGES;
+    const { caseTypeUpdated, commentUpdated, noteAdded } = ACCOUNT_DETAILS_BANNER_MESSAGES;
     const message = this.savedMessage();
-    if (message === caseTypeUpdated || message === commentUpdated) this.savedConfirmation.set(false);
+    if (message === caseTypeUpdated || message === commentUpdated || message === noteAdded)
+      this.savedConfirmation.set(false);
   }
 
   protected refreshAccount(): void {

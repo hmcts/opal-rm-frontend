@@ -24,13 +24,13 @@
       </h1>
     </ng-container>
     <ng-container pageHeaderButtons>
-      @if (showActions() && account) {
+      @if (account && noteLink(); as note) {
         <a
           class="govuk-button govuk-button--secondary"
           id="minor-creditor-account-add-note"
-          [routerLink]="[minorCreditorRoute, account.creditorAccountId, 'note', 'add']"
-          [info]="noteNavigation()"
-          [state]="noteNavigation()"
+          [routerLink]="note.commands"
+          [info]="note.origin"
+          [state]="note.origin"
           >Add account note</a
         >
       }

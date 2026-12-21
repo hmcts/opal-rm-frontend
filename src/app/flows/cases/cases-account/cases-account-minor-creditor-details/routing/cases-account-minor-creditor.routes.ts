@@ -1,3 +1,5 @@
+import { accountNoteProviders, accountNoteRoute } from '../../routing/account-note-add.routes';
+import { minorCreditorNote } from './minor-creditor-account-note.config';
 import { accountChangeRouteId } from '../../routing/account-change-context';
 import { minorCreditorAccountChangeCanDeactivateGuard } from './minor-creditor-account-change-can-deactivate.guard';
 import { minorCreditorAccountChangeResolver } from './minor-creditor-account-change.resolver';
@@ -68,18 +70,21 @@ const minorCreditorAccountPages: Routes = [
       },
     ],
   },
-  {
-    path: 'note/add',
-    loadComponent: loadMinorCreditor,
-    data: { ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, title: 'Add account note', note: true },
-    resolve: { title: TitleResolver },
-  },
+  accountNoteRoute(minorCreditorNote, loadDenied, {
+    kind: 'creditor',
+    returnLinkId: 'minor-creditor-account-note-return',
+  }),
 ];
 
 export const casesAccountMinorCreditorRoutes: Routes = [
   {
     path: `minor-creditor/:${MINOR_CREDITOR_ACCOUNT_ID_PARAM}`,
-    providers: [MinorCreditorAccountChangeStore, MinorCreditorAccountChangeMapperService, AccountDetailsReadService],
+    providers: [
+      ...accountNoteProviders(minorCreditorNote),
+      MinorCreditorAccountChangeStore,
+      MinorCreditorAccountChangeMapperService,
+      AccountDetailsReadService,
+    ],
     canActivate: [authGuard, accountGuard],
     canActivateChild: [creditorAccountGuard],
     children: minorCreditorAccountPages,

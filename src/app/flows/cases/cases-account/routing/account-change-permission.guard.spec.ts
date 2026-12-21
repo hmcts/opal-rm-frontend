@@ -29,7 +29,10 @@ describe('shared Account Details Change guard', () => {
         provideRouter([
           {
             path: 'accounts/:customAccountId',
-            children: [{ path: 'party/change', component: EditorPage, canActivate: [guard] }],
+            children: [
+              { path: 'party/change', component: EditorPage, canActivate: [guard] },
+              { path: 'party/change/permission-denied', component: EditorPage },
+            ],
           },
           commonRouting.find((route) => route.path === 'error/permission-denied')!,
         ]),
@@ -73,6 +76,13 @@ describe('shared Account Details Change guard', () => {
     expect(TestBed.inject(Router).url).toBe('/error/permission-denied');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('You do not have permission for this');
     expect(header).not.toHaveBeenCalled();
+  });
+
+  it('keeps the maintenance-specific denial path for an out-of-unit grant', async () => {
+    setup({ status: 'success', value: { body: { businessUnitId: 93 }, etag: '"1"' } });
+    vi.spyOn(TestBed.inject(PermissionsService), 'hasBusinessUnitPermissionAccess').mockReturnValue(false);
+    await RouterTestingHarness.create('/accounts/731/party/change');
+    expect(TestBed.inject(Router).url).toBe('/accounts/731/party/change/permission-denied');
   });
 
   it('cancels failed setup and preserves the operation code for another selection', async () => {

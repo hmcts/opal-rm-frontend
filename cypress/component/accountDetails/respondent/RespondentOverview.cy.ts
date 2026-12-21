@@ -1,3 +1,4 @@
+import { AccountNoteAddSelectors as N } from '../../../shared/selectors/account-note-add.selectors';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import type { StaticResponse } from 'cypress/types/net-stubbing';
@@ -468,7 +469,7 @@ describe('Respondent account details', () => {
           },
           { body: party, headers: { ETag: initialVersion } },
         ).as('accountParty');
-        setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning' });
+        setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning', notes: 44 });
         waitForAccountPair();
         expectRoute(detailsPath);
         cy.get(S.accountNumber).should('be.visible').and(hasText(header.accountNumber));
@@ -932,7 +933,7 @@ describe('Respondent account details', () => {
           expectRoute(accessDeniedPath);
           cy.get('main h1').should(hasText('Access Denied'));
           cy.get(S.header).should('not.exist');
-          cy.get(S.cancel).should('not.exist');
+          cy.get(N.cancel).should('not.exist');
           expectReadCounts(0, 0);
         });
       }
@@ -941,11 +942,11 @@ describe('Respondent account details', () => {
 
   describe('Account actions', () => {
     it(
-      'AC4, AC5, AC7. should open Add account note and return keyboard focus to the Authority account heading',
+      'AC4, AC5, AC7. should open Add account note and return keyboard focus from Authority to At a glance',
       { tags: buildTags() },
       () => {
         interceptMatchingPair();
-        setupRespondentOverview(authorityPath, true, { view: true, maintenance: 'owning' });
+        setupRespondentOverview(authorityPath, true, { view: true, maintenance: 'owning', notes: 44 });
         cy.wait('@accountHeader');
         expectReadCounts(1, 0);
 
@@ -956,13 +957,18 @@ describe('Respondent account details', () => {
         injectAxe();
         cy.checkA11y();
         cy.press(Cypress.Keyboard.Keys.TAB);
-        expectKeyboardFocus(S.cancel);
-        cy.press(Cypress.Keyboard.Keys.ENTER);
-        expectRoute(authorityPath);
-        cy.get(S.panel('authority')).should('exist');
-        cy.focused().should('match', S.heading);
+        expectKeyboardFocus(N.field);
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        expectKeyboardFocus(N.save);
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        expectKeyboardFocus(N.cancel);
         cy.wait('@accountHeader');
-        expectReadCounts(2, 0);
+        cy.press(Cypress.Keyboard.Keys.ENTER);
+        expectRoute(detailsPath);
+        cy.get(S.panel('at-a-glance')).should('exist');
+        cy.focused().should('match', S.heading);
+        waitForAccountPair();
+        expectReadCounts(3, 1);
         cy.get(S.heading).should(hasText(accountHeading)).and('be.focused');
       },
     );
@@ -1048,7 +1054,7 @@ describe('Respondent account details', () => {
         ok({ ...header, name: { ...header.name, surname: longSurname } }, initialVersion),
       );
       interceptAccountRead('at-a-glance', ok(summary, mismatchedVersion));
-      setupRespondentOverview();
+      setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'owning', notes: 44 });
       waitForAccountPair();
 
       cy.get(S.heading).should(hasText(`Ms Alex ${longSurname.toUpperCase()}`));
@@ -1077,7 +1083,7 @@ describe('Respondent account details', () => {
       cy.get(S.addNote).click();
       expectRoute(accountPath + '/note/add');
       cy.get('main h1').should(hasText('Add account note'));
-      cy.get(S.cancel).should('be.visible');
+      cy.get(N.cancel).should('be.visible');
       expectReflow();
       cy.viewport(1280, 800);
       expectReflow();

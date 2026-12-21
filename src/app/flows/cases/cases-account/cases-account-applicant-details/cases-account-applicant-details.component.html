@@ -1,45 +1,28 @@
 @if (!state.unavailable()) {
   <div class="govuk-grid-column-full">
     @let account = header();
-    @let accountId = state.accountId();
-    @if (note) {
-      <h1 class="govuk-heading-l" id="applicant-account-heading" tabindex="-1">
-        {{ noteDenied() ? noteDenialMessage : 'Add account note' }}
-      </h1>
-      <opal-lib-custom-deferred-live-region-announcement
-        id="applicant-note-permission-status"
-        [message]="noteDenied() ? noteDenialMessage : ''"
-      />
-      @if (accountId) {
-        <a class="govuk-link" [routerLink]="[accountRoute, accountId, 'details']" [fragment]="returnTab">
-          {{ actions() === 'allowed' ? 'Cancel' : 'Go back' }}
-        </a>
-      }
-    } @else {
-      @if (!routeReads.leaving() && !routeReads.opening()) {
-        <app-account-details-freshness
-          idPrefix="applicant-account"
-          [warning]="state.warning()"
-          [confirmed]="state.confirmed()"
-          [refreshDisabled]="state.busy()"
-          (refresh)="refresh()"
-          (dismissConfirmation)="dismiss()"
-        />
-      }
+    @if (!routeReads.leaving() && !routeReads.opening()) {
       <app-account-details-freshness
-        idPrefix="applicant-saved"
-        [warning]="false"
-        [confirmed]="savedConfirmation()"
-        [refreshDisabled]="false"
-        [confirmationMessage]="savedMessage"
-        (dismissConfirmation)="dismissSaved()"
-      />
-      <app-applicant-account-header
-        [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
-        [showActions]="actions() !== 'hidden'"
-        [returnTab]="detailsTab() ? applicantTabKey : undefined"
+        idPrefix="applicant-account"
+        [warning]="state.warning()"
+        [confirmed]="state.confirmed()"
+        [refreshDisabled]="state.busy()"
+        (refresh)="refresh()"
+        (dismissConfirmation)="dismiss()"
       />
     }
+    <app-account-details-freshness
+      idPrefix="applicant-saved"
+      [warning]="false"
+      [confirmed]="savedConfirmation()"
+      [refreshDisabled]="false"
+      [confirmationMessage]="savedMessage()"
+      (dismissConfirmation)="dismissSaved()"
+    />
+    <app-applicant-account-header
+      [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
+      [noteLink]="noteLink()"
+    />
 
     @if (!routeReads.leaving() && !routeReads.opening()) {
       <app-account-details-read-error
@@ -47,31 +30,29 @@
         label="Applicant account header"
         alertId="applicant-account-read-error-header"
       />
-      @if (!note && !detailsTab()) {
+      @if (!detailsTab()) {
         <app-account-details-read-error
           [failure]="state.summary().error"
           label="At a glance"
           alertId="applicant-account-read-error-summary"
         />
       }
-      @if (!note) {
-        <opal-lib-moj-sub-navigation subNavId="applicant-account-tabs">
-          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!detailsTab()">
-            <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="detailsTab() ? null : 'page'"
-              >At a glance</a
-            >
-          </li>
-          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="detailsTab()">
-            <a
-              class="moj-sub-navigation__link"
-              [routerLink]="[]"
-              [fragment]="applicantTabKey"
-              [attr.aria-current]="detailsTab() ? 'page' : null"
-              >Applicant</a
-            >
-          </li>
-        </opal-lib-moj-sub-navigation>
-      }
+      <opal-lib-moj-sub-navigation subNavId="applicant-account-tabs">
+        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!detailsTab()">
+          <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="detailsTab() ? null : 'page'"
+            >At a glance</a
+          >
+        </li>
+        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="detailsTab()">
+          <a
+            class="moj-sub-navigation__link"
+            [routerLink]="[]"
+            [fragment]="applicantTabKey"
+            [attr.aria-current]="detailsTab() ? 'page' : null"
+            >Applicant</a
+          >
+        </li>
+      </opal-lib-moj-sub-navigation>
     }
     <opal-lib-custom-deferred-live-region-announcement
       id="applicant-account-loading"
@@ -80,13 +61,13 @@
     @if (loading()) {
       <p class="govuk-body" aria-hidden="true">Loading account details</p>
     }
-    @if (!routeReads.leaving() && !routeReads.opening() && !note && !detailsTab()) {
+    @if (!routeReads.leaving() && !routeReads.opening() && !detailsTab()) {
       @if (summary(); as overview) {
         <app-applicant-account-at-a-glance [summary]="overview" />
       }
     }
     <!-- Retain the tab during guarded navigation so cancellation preserves its data and error feedback. -->
-    @if (!note && detailsTab() && account) {
+    @if (detailsTab() && account) {
       <app-cases-account-applicant-tab
         [hidden]="routeReads.leaving() || routeReads.opening()"
         [header]="account"

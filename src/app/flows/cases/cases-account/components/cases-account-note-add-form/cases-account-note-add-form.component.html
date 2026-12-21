@@ -1,0 +1,34 @@
+@if (stale()) {
+  <app-account-details-freshness
+    idPrefix="account-note"
+    [warning]="true"
+    [confirmed]="false"
+    [refreshDisabled]="refreshing()"
+    (refresh)="refresh.emit()"
+  />
+}
+@if (refreshing()) {
+  <output class="govuk-body govuk-!-display-block">Refreshing account details</output>
+}
+<opal-lib-govuk-error-summary [errors]="formErrorSummaryMessage" (errorClick)="scrollTo($event)" />
+<span class="govuk-caption-l govuk-!-text-break-word">{{ account().accountNumber }} – {{ account().displayName }}</span>
+<h1 class="govuk-heading-l">Add account note</h1>
+@let locked = pending() || refreshing();
+<form (submit)="handleFormSubmit($event)" [attr.inert]="locked ? '' : null">
+  <opal-lib-govuk-text-area
+    labelText="Add account note"
+    labelClasses="govuk-visually-hidden"
+    hintText="You can view notes in account history"
+    inputId="note"
+    inputName="note"
+    [control]="form.controls.note"
+    [errors]="formControlErrorMessages['note']"
+    [rows]="5"
+    [characterCountEnabled]="true"
+    [maxCharacterLimit]="limit"
+  />
+  <div class="govuk-button-group">
+    <button id="save-note" type="submit" class="govuk-button" [disabled]="locked">Save note</button>
+    <a id="cancel-note" class="govuk-link" [href]="returnPath()" (click)="cancelEdit.emit($event)">Cancel</a>
+  </div>
+</form>

@@ -1,3 +1,5 @@
+import { accountNoteProviders, accountNoteRoute } from '../../routing/account-note-add.routes';
+import { respondentNote } from './respondent-account-note.config';
 import { CommentChangeStore } from '../stores/comment-change.store';
 import { commentChangeCanDeactivateGuard } from './comment-change-can-deactivate.guard';
 import { commentChangeResolver } from './comment-change.resolver';
@@ -38,6 +40,7 @@ export const casesAccountRespondentRoutes: Routes = [
   {
     path: `respondent/:${RESPONDENT_ACCOUNT_ID_PARAM}`,
     providers: [
+      ...accountNoteProviders(respondentNote),
       RespondentAccountChangeStore,
       RespondentAccountChangeMapperService,
       AuthorityChangeStore,
@@ -124,12 +127,7 @@ export const casesAccountRespondentRoutes: Routes = [
         },
         resolve: { title: TitleResolver },
       },
-      {
-        path: 'note/add',
-        loadComponent: loadPlaceholder,
-        data: { title: 'Add account note', actionHeading: 'Add account note' },
-        resolve: { title: TitleResolver },
-      },
+      accountNoteRoute(respondentNote, loadPlaceholder, { kind: 'respondent' }),
       {
         path: `${CASE_TYPE_SEGMENT}/change`,
         loadComponent: () =>

@@ -363,7 +363,7 @@ describe('Applicant account overview', () => {
     { tags: buildTags() },
     () => {
       interceptReads();
-      setupApplicantOverview();
+      setupApplicantOverview(detailsPath, true, 44, true, 44);
       cy.get('#applicant-account-add-note').click();
       route().should('eq', '/cases/account/applicant/11749/note/add');
       cy.wait('@header');
@@ -383,42 +383,39 @@ describe('Applicant account overview', () => {
       interceptReads();
       let headerReads = 0;
       let completeNoteHeader: (() => void) | undefined;
-      cy.intercept({ pathname: root + '/header-summary' }, (request) => {
+      cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, (request) => {
         if (++headerReads !== 2) {
           request.reply(ok(header));
           return;
         }
         return new Cypress.Promise<void>((resolve) => {
           completeNoteHeader = () => {
-            request.reply(ok(header));
+            request.reply(ok({ ...header, businessUnitId: 45 }));
             resolve();
           };
         });
       });
-      setupApplicantOverview(detailsPath + '#applicant', true, 45);
+      cy.intercept({ method: 'GET', pathname: root }, ok(fullDetails)).as('fullDetails');
+      setupApplicantOverview(detailsPath + '#applicant', true, 45, true, 44);
+      cy.wait('@fullDetails');
       cy.get('#applicant-account-add-note').click();
-      cy.contains('p', 'Loading account details').should('be.visible');
-      cy.get('#applicant-note-permission-status [role="status"]').should(($status) => {
-        expect($status.text().trim()).to.equal('');
-      });
-      cy.contains('a', 'Go back').focus();
       cy.wrap(null).should(() => expect(completeNoteHeader, 'pending note Header').to.be.a('function'));
+      route().should('eq', detailsPath + '#applicant');
+      cy.get('#note').should('not.exist');
       cy.then(() => completeNoteHeader!());
-      cy.contains('h1', 'You do not have permission for this');
-      cy.get('#applicant-note-permission-status [role="status"]').should(
-        'contain.text',
-        'You do not have permission for this',
-      );
-      cy.focused().should('contain.text', 'Go back');
+      route().should('eq', '/cases/account/applicant/11749/note/add/permission-denied');
+      cy.contains('h1', 'You do not have permission for this').should('be.focused');
+      cy.press(Cypress.Keyboard.Keys.TAB);
       cy.contains('a', 'Go back')
-        .should('have.attr', 'href', detailsPath + '#applicant')
-        .click();
+        .should('be.focused')
+        .and('have.attr', 'href', detailsPath + '#applicant');
+      cy.press(Cypress.Keyboard.Keys.ENTER);
       route().should('eq', detailsPath + '#applicant');
       cy.contains('a', /^Applicant$/).should('have.attr', 'aria-current', 'page');
     },
   );
 
-  it('AC3. hides Add account note when maintenance is absent in all units', { tags: buildTags() }, () => {
+  it('AC3. hides Add account note when note permission is absent in all units', { tags: buildTags() }, () => {
     interceptReads();
     setupApplicantOverview(detailsPath, true, null);
     cy.contains('h2', 'Respondent');
@@ -486,7 +483,7 @@ describe('Applicant account overview', () => {
         };
       });
     });
-    setupApplicantOverview();
+    setupApplicantOverview(detailsPath, true, 44, true, 44);
     cy.get('#applicant-account-refresh').click().should('have.attr', 'aria-disabled', 'true');
     cy.get('#applicant-account-add-note').focus();
     cy.wrap(null).should(() => expect(completeRefresh, 'pending summary response').to.be.a('function'));

@@ -89,6 +89,56 @@ describe('checker HTTP boundary through production interceptors and application 
     await fixture.whenStable();
     fixture.detectChanges();
   }
+
+  it('handles session outages and ordinary network failures without replaying a submission', async () => {
+    const client = TestBed.inject(HttpClient);
+    const url = '/opal-maintenance-service/draft-casefiles';
+    const error = vi.fn();
+    const send = async () => {
+      client.post(url, { business_unit_id: 44 }).subscribe({ error });
+      const request = await vi.waitFor(() => http.expectOne(url));
+      expect(request.request.method).toBe('POST');
+      return request;
+    };
+    (await send()).flush(
+      { title: 'Service Unavailable', detail: 'Unable to verify the current session.', retriable: false },
+      {
+        status: 503,
+        statusText: 'Unavailable',
+        headers: { 'X-Opal-Session': 'unavailable' },
+      },
+    );
+    await settle();
+    expect(TestBed.inject(GlobalStore).bannerError()).toMatchObject({
+      error: true,
+      message: 'Unable to verify the current session.',
+    });
+    expect(error).toHaveBeenCalledOnce();
+    http.expectNone(url);
+    (await send()).error(new ProgressEvent('error'));
+    await settle();
+    expect(TestBed.inject(GlobalStore).bannerError().error).toBe(true);
+    expect(TestBed.inject(GlobalStore).bannerError().message).not.toBe('Unable to verify the current session.');
+    expect(error).toHaveBeenCalledTimes(2);
+    http.expectNone(url);
+  });
+
+  it('propagates a blocked PATCH once through the shared HTTP stack', async () => {
+    const path = '/opal-maintenance-service/draft-casefiles/1';
+    const onError = vi.fn();
+    TestBed.inject(HttpClient)
+      .patch(path, {}, { headers: { 'If-Match': '"4"' } })
+      .subscribe({ error: onError });
+    await settle();
+    const req = await vi.waitFor(() => http.expectOne(path));
+    expect(req.request.headers.get('If-Match')).toBe('"4"');
+    req.flush(null, { status: 503, statusText: 'Unavailable', headers: { 'X-Opal-Session': 'unavailable' } });
+    await settle();
+    expect(onError).toHaveBeenCalledOnce();
+    expect(onError.mock.calls[0][0].headers.get('X-Opal-Session')).toBe('unavailable');
+    expect(TestBed.inject(GlobalStore).bannerError().error).toBe(true);
+    http.expectNone(path);
+  });
   it.each([
     [403, '/error/permission-denied'],
     [500, '/error/internal-server'],

@@ -395,6 +395,21 @@ describe('CasesDraftDeleteComponent', () => {
     },
   );
 
+  it('requires reload after a session outage blocks the deletion PATCH', async () => {
+    const component = create();
+    const reason = component.form.controls.create_casefile_delete_reason;
+    reason.setValue('Synthetic corrected reason');
+    const etag = store.etag();
+    const error = new HttpErrorResponse({ status: 503, headers: new HttpHeaders({ 'X-Opal-Session': 'unavailable' }) });
+    api.patchDraftCasefile.mockReturnValue(throwError(() => error));
+    await component.handleDelete();
+    expect(store.requiresReload()).toBe(true);
+    expect(store.etag()).toBe(etag);
+    expect(reason.value).toEqual('Synthetic corrected reason');
+    await component.handleDelete();
+    expect(api.patchDraftCasefile).toHaveBeenCalledOnce();
+  });
+
   it.each([400, 422])('allows explicit retry after definite HTTP %s rejection', async (status) => {
     api.patchDraftCasefile.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
     const component = create();

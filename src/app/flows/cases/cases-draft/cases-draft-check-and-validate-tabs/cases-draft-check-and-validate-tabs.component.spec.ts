@@ -272,7 +272,8 @@ describe('checker dashboard presentation', () => {
       expect(fixture.nativeElement.querySelector('tbody')).toBeNull();
       expect(fixture.nativeElement.querySelector('opal-lib-moj-notification-badge')).toBeNull();
       await fixture.whenStable();
-      expect(navigate).toHaveBeenCalledWith('/access-denied', { replaceUrl: false });
+      if (reason === 'authentication') expect(navigate).not.toHaveBeenCalled();
+      else expect(navigate).toHaveBeenCalledExactlyOnceWith('/access-denied', { replaceUrl: false });
       expect(api.getDraftCasefiles).toHaveBeenCalledOnce();
 
       authenticated.set(true);
@@ -325,7 +326,7 @@ describe('checker dashboard presentation', () => {
     expect(fixture.nativeElement.querySelector('opal-lib-moj-notification-badge')).toBeNull();
     expect(api.getDraftCasefiles).not.toHaveBeenCalled();
     expect(api.getDraftCasefileCount).not.toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith('/access-denied', { replaceUrl: false });
+    expect(navigate).not.toHaveBeenCalled();
   });
   it('omits a failed independent count while showing successful rows and the other count', async () => {
     api.getDraftCasefiles.mockReturnValue(

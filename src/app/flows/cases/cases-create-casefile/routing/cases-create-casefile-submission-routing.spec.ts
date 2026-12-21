@@ -1,3 +1,7 @@
+import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
+import { sessionContextInterceptor } from '@hmcts/opal-frontend-common/services/session-service';
+import { of } from 'rxjs';
+import { casesDraftAccessGuard } from '../../cases-draft/routing/guards/cases-draft-access.guard';
 import { CasesDraftCasefileStore } from '@app/flows/cases/cases-draft/stores/cases-draft-casefile.store';
 import { createCasesDraftSummary } from '../../cases-draft/mocks/cases-draft-summary.mock';
 import { CasesDraftCreateAndManageTabsComponent } from '../../cases-draft/cases-draft-create-and-manage-tabs/cases-draft-create-and-manage-tabs.component';
@@ -75,6 +79,51 @@ describe('Submission route lifecycle', () => {
     global.setAuthenticated(true);
     global.setFeatureFlags({ 'release-1c-rm-create-case-files': true });
   }
+
+  it('keeps a submitted receipt when a fresh permission check blocks confirmation', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([httpErrorInterceptor, sessionContextInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([
+          {
+            path: 'cases/create-casefile',
+            component: CasesCreateCasefileComponent,
+            children,
+            canActivateChild: [casesDraftAccessGuard],
+          },
+          { path: 'access-denied', component: OutsideComponent },
+        ]),
+      ],
+    });
+    authoriseDashboard();
+    const store = TestBed.inject(CasesCreateCasefileStore);
+    patchState(
+      store as unknown as WritableStateSource<ICasesCreateCasefileState>,
+      createCasesCreateCasefileReviewState(),
+    );
+    // Entry uses cached permissions. The confirmation guard must request them again.
+    vi.spyOn(TestBed.inject(OpalUserService), 'getLoggedInUserState').mockReturnValueOnce(
+      of(TestBed.inject(GlobalStore).userState()),
+    );
+    const reviewUrl = '/cases/create-casefile/check-case-details';
+    const harness = await RouterTestingHarness.create(reviewUrl);
+    const review = harness.fixture.debugElement.query(By.directive(CasesCreateCasefileCheckDetailsComponent))
+      .componentInstance as CasesCreateCasefileCheckDetailsComponent;
+    const http = TestBed.inject(HttpTestingController);
+    const submission = review.handleSubmit();
+    http
+      .expectOne(submissionUrl)
+      .flush({ draft_casefile_id: 9817, casefile_status: 'SUBMITTED' }, { status: 201, statusText: 'Created' });
+    const permission = await vi.waitFor(() => http.expectOne('/api/user-state'));
+    permission.flush(null, { status: 503, statusText: 'Unavailable', headers: { 'X-Opal-Session': 'unavailable' } });
+    await submission;
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe(reviewUrl);
+    expect(TestBed.inject(GlobalStore).bannerError().error).toBe(true);
+    expect(store.submissionSucceeded()).toBe(true);
+    http.expectNone(submissionUrl);
+  });
 
   it.each(['create_casefile_confirmation_create_new'])(
     'starts an empty case and focuses its heading through the actual %s link',

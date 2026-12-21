@@ -17,10 +17,12 @@ const mountAppShell = ({
   authenticated,
   userState,
   createCaseFilesEnabled = false,
+  ssoEnabled = false,
 }: {
   authenticated: boolean;
   userState: IOpalUserState;
   createCaseFilesEnabled?: boolean;
+  ssoEnabled?: boolean;
 }) =>
   mount(AppComponent, {
     providers: [
@@ -30,18 +32,14 @@ const mountAppShell = ({
         provide: GlobalStore,
         useFactory: () => {
           const store = new GlobalStore();
+          store.setSsoEnabled(ssoEnabled);
           store.setAuthenticated(authenticated);
           store.setUserState(userState);
           store.setFeatureFlags({ [RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG]: createCaseFilesEnabled });
           return store;
         },
       },
-      {
-        provide: SessionService,
-        useValue: {
-          getTokenExpiry: () => NEVER,
-        },
-      },
+      { provide: SessionService, useValue: { getTokenExpiry: cy.stub().as('getTokenExpiry').returns(NEVER) } },
       {
         provide: AppInsightsService,
         useValue: {
@@ -106,5 +104,22 @@ describe('App shell', () => {
       cy.get(Nav.container).should('not.exist');
       cy.get(Login.accountNavigationLink).should('contain.text', 'Sign out');
     });
+  });
+});
+
+describe('Session renewal', () => {
+  const buildTags = () => ['@JIRA-STORY:PO-11644', '@JIRA-EPIC:PO-2472'];
+
+  it('keeps the shell free of expiry warnings and manual sign-in prompts', { tags: buildTags() }, () => {
+    mountAppShell({
+      authenticated: true,
+      userState: structuredClone(STARTER_USER_STATE_CASES_ONLY),
+      ssoEnabled: true,
+    });
+    cy.get('@getTokenExpiry').should('not.have.been.called');
+    cy.get('main').should('exist').and('not.contain.text', 'Your session');
+    cy.get('main a[href="/sso/login"]').should('not.exist');
+    cy.injectAxe({ axeCorePath: 'node_modules/axe-core/axe.min.js' });
+    cy.checkA11y('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } });
   });
 });

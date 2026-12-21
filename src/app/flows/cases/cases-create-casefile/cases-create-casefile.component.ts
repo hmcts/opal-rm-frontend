@@ -4,8 +4,8 @@ import { resolveCasesDraftReadIdentity } from '../cases-draft/utils/cases-draft-
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from '../constants/release-1c-rm-create-case-files-feature-flag.constant';
 import { CasesCreateCasefileReviewNavigationService } from './services/cases-create-casefile-review-navigation.service';
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, effect, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { CanDeactivateTypes } from '@hmcts/opal-frontend-common/guards/can-deactivate/types';
 import { CasesCreateCasefileStore } from './stores/cases-create-casefile.store';
 
@@ -22,6 +22,8 @@ export class CasesCreateCasefileComponent implements OnDestroy {
   private readonly persistedStore = inject(CasesDraftCasefileStore);
   private readonly globalStore = inject(GlobalStore);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly hideAmendmentEditor = signal(false);
 
   constructor() {
     effect(() => {
@@ -31,15 +33,21 @@ export class CasesCreateCasefileComponent implements OnDestroy {
         (this.globalStore.featureFlags() as Record<string, unknown>)[RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG] ===
         true;
       const requiresInputter = this.store.submissionIntent() === 'amendment';
+      const user = this.globalStore.userState();
       const currentIdentity = requiresInputter
-        ? resolveCasesDraftIdentity(this.globalStore.userState(), released, 'inputter')
-        : resolveCasesDraftReadIdentity(this.globalStore.userState(), released);
-      const current = this.globalStore.authenticated() ? currentIdentity : null;
+        ? resolveCasesDraftIdentity(user, released, 'inputter')
+        : resolveCasesDraftReadIdentity(user, released);
+      const authenticated = this.globalStore.authenticated();
+      const current = authenticated ? currentIdentity : null;
       if (!sameCasesDraftIdentity(current, identity)) {
+        // Editors retain their own form values. Review pages need to stay mounted for the pending submission guard.
+        this.hideAmendmentEditor.set(requiresInputter && !this.route.firstChild?.snapshot.data['casefileIntent']);
         this.store.resetStore();
         this.persistedStore.resetStore();
         this.reviewNavigation.clearContext();
-        void this.router.navigateByUrl('/error/permission-denied');
+        if (authenticated && user.status === 'active') {
+          void this.router.navigateByUrl('/error/permission-denied');
+        }
       }
     });
   }

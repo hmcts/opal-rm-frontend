@@ -1,9 +1,10 @@
 import { inject } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivateFn, Router, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, GuardResult, Router } from '@angular/router';
 import { canAccessFinesPrimaryNavigationSection } from '@app/pages/dashboard/utils/dashboard-section-permissions.utils';
 import { isDashboardPageType } from '@app/pages/dashboard/constants/dashboard-config.constant';
 import { DashboardPageType } from '@app/pages/dashboard/types/dashboard.type';
 import { PAGES_ROUTING_PATHS as COMMON_PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
+import { injectSessionGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { firstValueFrom } from 'rxjs';
 import { resolveCreateCaseFilesRelease } from '@app/flows/cases/utils/resolve-create-case-files-release.utils';
@@ -27,8 +28,9 @@ const getSectionKey = (route: ActivatedRouteSnapshot): DashboardPageType | null 
 };
 
 /** Blocks direct dashboard URLs unless the section is released and the user has access. */
-export const dashboardSectionPermissionsGuard: CanActivateFn = async (route, state): Promise<boolean | UrlTree> => {
+export const dashboardSectionPermissionsGuard: CanActivateFn = async (route, state): Promise<GuardResult> => {
   const router = inject(Router);
+  const { sessionGuardFailure } = injectSessionGuard();
   const opalUserService = inject(OpalUserService);
   const sectionKey = getSectionKey(route);
   const denied = router.createUrlTree([`/${COMMON_PAGES_ROUTING_PATHS.children.accessDenied}`]);
@@ -49,7 +51,7 @@ export const dashboardSectionPermissionsGuard: CanActivateFn = async (route, sta
     })
       ? true
       : denied;
-  } catch {
-    return denied;
+  } catch (error) {
+    return sessionGuardFailure(error) ?? denied;
   }
 };

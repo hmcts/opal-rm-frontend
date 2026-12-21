@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { getState } from '@ngrx/signals';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { REDIRECT_TO_SSO } from '@hmcts/opal-frontend-common/guards/auth';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
@@ -15,6 +16,7 @@ import { SessionService } from '@hmcts/opal-frontend-common/services/session-ser
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AppComponent } from '../../../../app.component';
 import { appConfig } from '../../../../app.config';
+import { protectedPages } from '@app/app.routes';
 import { routing as pageRoutes } from '../../../../pages/routing/pages.routes';
 import { CasesCreateCasefileComponent } from '../cases-create-casefile.component';
 import { CasesRespondentDetailsFormComponent } from '../../components/cases-respondent-details-form/cases-respondent-details-form.component';
@@ -61,11 +63,12 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
       providers: [
         // This is the actual production HTTP provider, without startup or SSR hydration.
         appConfig.providers[2],
-        provideRouter([...pageRoutes, { path: 'error/:kind', component: ErrorPageForTest }]),
+        provideRouter([protectedPages(pageRoutes), { path: 'error/:kind', component: ErrorPageForTest }]),
         provideHttpClientTesting(),
         { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },
-        { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(user) } },
+        { provide: REDIRECT_TO_SSO, useValue: vi.fn() },
+        { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(user), clearUserStateCache: vi.fn() } },
         { provide: AppInsightsService, useValue: { logException: vi.fn(), logPageView: vi.fn() } },
         { provide: SessionService, useValue: { getTokenExpiry: () => of({ expiry: null }) } },
         {
@@ -235,6 +238,28 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
     expectNoReplay();
     expect(TestBed.inject(AppInsightsService).logException).toHaveBeenCalledOnce();
   });
+
+  it('keeps corrections and requires reload after a session outage blocks the amendment PUT', async () => {
+    await openAmendmentReview();
+    const before = structuredClone(getState(store));
+    (await dispatchReplacement()).flush(
+      { title: 'Service Unavailable', detail: 'Unable to verify the current session.', retriable: false },
+      { status: 503, statusText: 'Unavailable', headers: { 'X-Opal-Session': 'unavailable' } },
+    );
+    await settle();
+    expectMountedCorrections(before);
+    expect(persisted.requiresReload()).toBe(true);
+    expect(TestBed.inject(GlobalStore).bannerError()).toMatchObject({
+      error: true,
+      message: 'Unable to verify the current session.',
+    });
+
+    fixture.nativeElement.querySelector('#create_casefile_review_submit').click();
+    await settle();
+    expectMountedCorrections(before);
+    expect(TestBed.inject(GlobalStore).bannerError().message).toContain('Select Back to reload the saved case');
+  });
+
   it.each([400, 422])('allows an explicit retry after a definite retriable $status rejection', async (status) => {
     await openAmendmentReview();
     const before = structuredClone(getState(store));
@@ -476,11 +501,50 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
       http.expectNone((request) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method));
     },
   );
-  it('clears corrections and working envelope when the live identity is lost', async () => {
+  it('protects an in-flight amendment on release loss without retaining the draft', async () => {
     await openAmendmentReview();
-    TestBed.inject(GlobalStore).setAuthenticated(false);
+    const request = await dispatchReplacement();
+    TestBed.inject(GlobalStore).setFeatureFlags({ 'release-1c-rm-create-case-files': false });
+    await settle();
+    expect(request.cancelled).toBe(false);
+    expect(router.url).toBe(reviewUrl);
+    expect(persisted.draft()).toBeNull();
+    expect(store.respondentDetails()).toBeNull();
+    request.flush({ retriable: true }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(await router.navigateByUrl('/error/permission-denied')).toBe(true);
+    expectNoReplay();
+  });
+
+  it('leaves a mounted amendment review for permission denial when the release is disabled', async () => {
+    await openAmendmentReview();
+    TestBed.inject(GlobalStore).setFeatureFlags({ 'release-1c-rm-create-case-files': false });
     await settle();
     expect(router.url).toBe('/error/permission-denied');
+    expect(getState(store)).toEqual(CASES_CREATE_CASEFILE_STATE);
+    expect(persisted.draft()).toBeNull();
+    expectNoReplay();
+  });
+
+  it('clears corrections and hides the amendment form while the guard redirects to SSO', async () => {
+    await openAmendmentReview();
+    fixture.nativeElement.querySelector('#review-respondent-change').click();
+    await settle();
+    const formUrl = router.url;
+    const field = '#create_casefile_respondent_details_first_names';
+    expect(fixture.nativeElement.querySelector(field).value).toBe('Corrected');
+    const global = TestBed.inject(GlobalStore);
+    global.setSsoEnabled(true);
+    vi.spyOn(TestBed.inject(AuthService), 'checkAuthenticated').mockImplementation(() => {
+      global.setAuthenticated(false);
+      return of(false);
+    });
+
+    expect(await router.navigateByUrl(reviewUrl)).toBe(false);
+    await settle();
+    expect(TestBed.inject(REDIRECT_TO_SSO)).toHaveBeenCalledOnce();
+    expect(router.url).toBe(formUrl);
+    expect(fixture.nativeElement.querySelector(field)).toBeNull();
     expect(getState(store)).toEqual(CASES_CREATE_CASEFILE_STATE);
     expect(persisted.draft()).toBeNull();
     expectNoReplay();

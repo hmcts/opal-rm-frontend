@@ -396,21 +396,19 @@ describe('resolver-backed dashboard', () => {
     await fixture.whenStable();
     expect(api.getDraftCasefiles).toHaveBeenLastCalledWith(expect.objectContaining({ submitted_by: 'BUU-NEW' }));
   });
-  it.each(['authentication', 'flag', 'permission'] as const)(
-    'hides personal rows and redirects on live %s loss',
-    async (reason) => {
-      const fixture = await render('in-review', response('in-review'));
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-      if (reason === 'authentication') authenticated.set(false);
-      if (reason === 'flag') featureFlags.set({ 'release-1c-rm-create-case-files': false });
-      if (reason === 'permission') userState.set({ ...permittedUser(), business_unit_users: [] });
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('tbody')).toBeNull();
-      await fixture.whenStable();
-      expect(navigate).toHaveBeenCalledExactlyOnceWith('/access-denied', { replaceUrl: false });
-      expect(api.getDraftCasefiles).not.toHaveBeenCalled();
-    },
-  );
+  it.each(['authentication', 'flag', 'permission'] as const)('hides personal rows on live %s loss', async (reason) => {
+    const fixture = await render('in-review', response('in-review'));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    if (reason === 'authentication') authenticated.set(false);
+    if (reason === 'flag') featureFlags.set({ 'release-1c-rm-create-case-files': false });
+    if (reason === 'permission') userState.set({ ...permittedUser(), business_unit_users: [] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('tbody')).toBeNull();
+    await fixture.whenStable();
+    if (reason === 'authentication') expect(navigate).not.toHaveBeenCalled();
+    else expect(navigate).toHaveBeenCalledExactlyOnceWith('/access-denied', { replaceUrl: false });
+    expect(api.getDraftCasefiles).not.toHaveBeenCalled();
+  });
   it('does not retain or replay personal rows after component destruction', async () => {
     const fixture = await render('in-review', response('in-review'));
     fixture.destroy();

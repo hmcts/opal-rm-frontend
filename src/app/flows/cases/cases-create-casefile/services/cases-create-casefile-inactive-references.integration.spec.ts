@@ -19,6 +19,7 @@ import { SessionService } from '@hmcts/opal-frontend-common/services/session-ser
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AppComponent } from '../../../../app.component';
 import { appConfig } from '../../../../app.config';
+import { protectedPages } from '@app/app.routes';
 import { routing as pageRoutes } from '../../../../pages/routing/pages.routes';
 import { CasesCreateCasefileComponent } from '../cases-create-casefile.component';
 import type { ICasesCreateCasefileState } from '../interfaces/cases-create-casefile-state.interface';
@@ -64,7 +65,7 @@ describe('saved inactive references in real amendment editors', () => {
       providers: [
         // This is the actual production HTTP provider, without startup or SSR hydration.
         appConfig.providers[2],
-        provideRouter([...pageRoutes, { path: 'error/:kind', component: ErrorPageForTest }]),
+        provideRouter([protectedPages(pageRoutes), { path: 'error/:kind', component: ErrorPageForTest }]),
         provideHttpClientTesting(),
         { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },

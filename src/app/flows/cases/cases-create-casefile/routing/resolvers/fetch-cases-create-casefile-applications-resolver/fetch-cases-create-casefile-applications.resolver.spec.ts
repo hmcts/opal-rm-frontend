@@ -32,7 +32,7 @@ describe('fetchCasesCreateCasefileApplicationsResolver', () => {
         provideRouter([]),
         provideHttpClient(withInterceptors([httpErrorInterceptor, contentDigestInterceptor, httpRetryInterceptor])),
         provideHttpClientTesting(),
-        { provide: GlobalStore, useValue: { setBannerError, resetBannerError } },
+        { provide: GlobalStore, useValue: { bannerError: vi.fn(), setBannerError, resetBannerError } },
         { provide: AppInsightsService, useValue: { logException: vi.fn() } },
       ],
     });

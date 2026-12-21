@@ -246,6 +246,36 @@ describe('Rejected casefile replacement', () => {
     cy.get<ReviewStore>('@reviewStore').should((store) => expect(store.submissionIntent()).to.equal('amendment'));
   });
 
+  it(
+    'retains corrections and requires reload after a session outage blocks replacement',
+    { tags: ['@JIRA-STORY:PO-11644', '@JIRA-EPIC:PO-10817', '@JIRA-LABEL:create-draft-casefile'] },
+    () => {
+      cy.intercept('PUT', '/opal-maintenance-service/draft-casefiles/17', {
+        statusCode: 503,
+        headers: { 'X-Opal-Session': 'unavailable' },
+        body: {},
+      }).as('blocked');
+      setupReview({ amendment: createRejectedAmendment() });
+      let original: unknown;
+      cy.get<ReviewStore>('@reviewStore').then((store) => {
+        original = structuredClone(getState(store));
+      });
+      cy.get(S.submit).click();
+      cy.wait('@blocked');
+      cy.get<ReviewStore>('@reviewStore').should((store) => expect(getState(store)).to.deep.equal(original));
+      cy.get<InstanceType<typeof CasesDraftCasefileStore>>('@persistedCasefileStore').should((store) => {
+        expect(store.etag()).to.equal('"4"');
+        expect(store.requiresReload()).to.equal(true);
+      });
+      cy.get(S.submit).should('be.enabled').click();
+      cy.get<InstanceType<typeof GlobalStore>>('@globalStore').should((store) => {
+        expect(store.bannerError().message).to.contain('Select Back to reload the saved case');
+      });
+      cy.get('@blocked.all').should('have.length', 1);
+      cy.get('@prohibitedPost').should('not.have.been.called');
+    },
+  );
+
   it('AC4. should retain corrections and lock after one application-level network error', { tags: buildTags() }, () => {
     setupReview({ amendment: createRejectedAmendment() });
     let original: unknown;

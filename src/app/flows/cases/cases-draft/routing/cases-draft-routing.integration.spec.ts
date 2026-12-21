@@ -16,7 +16,9 @@ import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
+import { protectedPages } from '@app/app.routes';
 import { routing } from '@app/pages/routing/pages.routes';
 import { CasesCreateCasefileStore } from '../../cases-create-casefile/stores/cases-create-casefile.store';
 import { CASES_CREATE_CASEFILE_STATE } from '../../cases-create-casefile/constants/cases-create-casefile-state.constant';
@@ -60,7 +62,7 @@ describe('draft production route boundaries', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          ...routing,
+          protectedPages(routing),
           { path: 'access-denied', component: DeniedComponent },
           { path: 'error/permission-denied', component: DeniedComponent },
           { path: 'account-created', component: DeniedComponent },
@@ -69,7 +71,16 @@ describe('draft production route boundaries', () => {
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { checkAuthenticated: () => of(authenticated()) } },
         { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(userState()) } },
-        { provide: GlobalStore, useValue: { userState, featureFlags, authenticated, setBannerError: vi.fn() } },
+        {
+          provide: GlobalStore,
+          useValue: {
+            userState,
+            featureFlags,
+            authenticated,
+            bannerError: () => GLOBAL_ERROR_STATE,
+            setBannerError: vi.fn(),
+          },
+        },
         {
           provide: LaunchDarklyService,
           useValue: { initializeLaunchDarklyFlags: initializeFlags, initializeLaunchDarklyClient: vi.fn() },
@@ -204,13 +215,22 @@ describe('draft production route boundaries', () => {
       featureFlags.set({});
       TestBed.configureTestingModule({
         providers: [
-          provideRouter(routing),
+          provideRouter([protectedPages(routing)]),
           provideHttpClient(),
           provideHttpClientTesting(),
           { provide: PLATFORM_ID, useValue: 'server' },
           { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },
           { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(userState()) } },
-          { provide: GlobalStore, useValue: { userState, featureFlags, authenticated, setBannerError: vi.fn() } },
+          {
+            provide: GlobalStore,
+            useValue: {
+              userState,
+              featureFlags,
+              authenticated,
+              bannerError: () => GLOBAL_ERROR_STATE,
+              setBannerError: vi.fn(),
+            },
+          },
           {
             provide: LaunchDarklyService,
             useValue: { initializeLaunchDarklyFlags: initializeFlags, initializeLaunchDarklyClient: vi.fn() },
@@ -415,7 +435,7 @@ describe('draft production route boundaries', () => {
       await harness.fixture.whenStable();
       harness.detectChanges();
       expect(pending.cancelled).toBe(true);
-      expect(TestBed.inject(Router).url).toBe('/access-denied');
+      expect(TestBed.inject(Router).url).toBe(loss === 'authentication' ? rejections : '/access-denied');
     },
   );
   it('returns from protected row Back through one fresh list and clamps remembered selection', async () => {

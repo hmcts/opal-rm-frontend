@@ -19,6 +19,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AbstractTabData } from '@hmcts/opal-frontend-common/components/abstract/abstract-tab-data';
 import type { SortDirectionType } from '@hmcts/opal-frontend-common/components/abstract/abstract-sortable-table/types';
 import { getCasesDraftTabMetadata } from '../../../utils/cases-draft-tab-metadata';
@@ -39,6 +40,7 @@ import { mapCasesDraftRows } from '../../../utils/cases-draft-summary';
 export abstract class CasesDraftDashboardBaseComponent extends AbstractTabData {
   private readonly destroy$ = new Subject<void>();
   private readonly injector = inject(Injector);
+  private readonly globalStore = inject(GlobalStore);
   protected readonly dashboardRouter = inject(Router);
   protected abstract readonly heading: Signal<ElementRef<HTMLElement> | undefined>;
   protected abstract readonly mode: CasesDraftDashboardMode;
@@ -98,7 +100,9 @@ export abstract class CasesDraftDashboardBaseComponent extends AbstractTabData {
       startWith(this.identity()),
       distinctUntilChanged(sameCasesDraftIdentity),
       tap((identity) => {
-        if (!identity) void this.navigate('/access-denied');
+        if (!identity && this.globalStore.authenticated() && this.globalStore.userState().status === 'active') {
+          void this.navigate('/access-denied');
+        }
       }),
       shareReplay({ bufferSize: 1, refCount: true }),
     );

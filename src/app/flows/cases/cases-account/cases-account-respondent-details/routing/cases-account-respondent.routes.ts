@@ -4,8 +4,6 @@ import { respondentAccountChangeCanDeactivateGuard } from './respondent-account-
 import { respondentAccountTab } from './cases-account-respondent-navigation';
 import { Routes } from '@angular/router';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
-import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
-import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import {
   authorityChangePermissionGuard,
@@ -27,7 +25,7 @@ export const casesAccountRespondentRoutes: Routes = [
     path: 'respondent/:respondentAccountId',
     providers: [RespondentAccountChangeStore, RespondentAccountChangeMapperService, AccountDetailsReadService],
     data: PRIMARY_NAV_HIDDEN_ROUTE_DATA,
-    canActivate: [authGuard, accountGuard, respondentAccountDetailsGuard],
+    canActivate: [respondentAccountDetailsGuard],
     canActivateChild: [respondentAccountDetailsGuard],
     children: [
       {

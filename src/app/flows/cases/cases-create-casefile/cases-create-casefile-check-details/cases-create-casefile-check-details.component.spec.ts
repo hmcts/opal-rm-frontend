@@ -913,6 +913,22 @@ describe('CasesCreateCasefileCheckDetailsComponent', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/cases/create-casefile/submission-confirmation');
   });
 
+  it('retains a new case after a blocked POST until a deliberate successful retry', async () => {
+    seedCompleteDraft();
+    const before = structuredClone(getState(store));
+    const error = new HttpErrorResponse({ status: 503, headers: new HttpHeaders({ 'X-Opal-Session': 'unavailable' }) });
+    maintenance.createDraftCasefile.mockReturnValueOnce(throwError(() => error));
+    await fixture.componentInstance.handleSubmit();
+    expect(maintenance.createDraftCasefile).toHaveBeenCalledOnce();
+    expect(getState(store)).toEqual(before);
+    expect(fixture.componentInstance.blocked()).toBe(false);
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    await fixture.componentInstance.handleSubmit();
+    expect(maintenance.createDraftCasefile).toHaveBeenCalledTimes(2);
+    expect(maintenance.createDraftCasefile.mock.calls[1]).toEqual(maintenance.createDraftCasefile.mock.calls[0]);
+    expect(store.submissionSucceeded()).toBe(true);
+  });
+
   it('blocks duplicate submission and changes while waiting for the POST', async () => {
     seedCompleteDraft();
     const pending = new Subject<HttpResponse<unknown>>();
@@ -1767,6 +1783,20 @@ describe('CasesCreateCasefileCheckDetailsComponent', () => {
     response.next(decisionResponse());
     response.complete();
     await first;
+    await fixture.componentInstance.handleDecision(approvalDecision);
+    expect(maintenance.patchDraftCasefile).toHaveBeenCalledOnce();
+  });
+
+  it('requires reload after a session outage blocks the checker decision PATCH', async () => {
+    loadReview();
+    const saved = TestBed.inject(CasesDraftCasefileStore);
+    const etag = saved.etag();
+    const error = new HttpErrorResponse({ status: 503, headers: new HttpHeaders({ 'X-Opal-Session': 'unavailable' }) });
+    maintenance.patchDraftCasefile.mockReturnValue(throwError(() => error));
+    await fixture.componentInstance.handleDecision(approvalDecision);
+    expect(saved.requiresReload()).toBe(true);
+    expect(saved.etag()).toBe(etag);
+    expect(draftNavigation.recordCheckerDecision).not.toHaveBeenCalled();
     await fixture.componentInstance.handleDecision(approvalDecision);
     expect(maintenance.patchDraftCasefile).toHaveBeenCalledOnce();
   });

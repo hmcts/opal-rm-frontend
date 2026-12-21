@@ -1,7 +1,8 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { CanActivateFn, GuardResult, Router, UrlTree } from '@angular/router';
 import { NAVIGATION_BAR_CONFIGURATION } from '@app/constants/navigation-bar-configuration.constant';
 import { DASHBOARD_ROUTING_PATHS } from '../../../dashboard/constants/dashboard-routing-paths.constant';
+import { injectSessionGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { firstValueFrom } from 'rxjs';
 import { resolveCreateCaseFilesRelease } from '@app/flows/cases/utils/resolve-create-case-files-release.utils';
@@ -15,9 +16,10 @@ const buildDashboardUrlTree = (router: Router, dashboardType: string): UrlTree =
 /**
  * Resolves the first accessible dashboard tab shown when entering `/dashboard`.
  */
-export const dashboardLandingGuard: CanActivateFn = async (route, state): Promise<boolean | UrlTree> => {
+export const dashboardLandingGuard: CanActivateFn = async (route, state): Promise<GuardResult> => {
   const opalUserService = inject(OpalUserService);
   const router = inject(Router);
+  const { sessionGuardFailure } = injectSessionGuard();
   const denied = router.createUrlTree([`/${COMMON_PAGES_ROUTING_PATHS.children.accessDenied}`]);
   const enabled = await resolveCreateCaseFilesRelease(route, state);
   if (enabled === null) {
@@ -32,7 +34,7 @@ export const dashboardLandingGuard: CanActivateFn = async (route, state): Promis
       [RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG]: enabled,
     });
     return destination ? buildDashboardUrlTree(router, destination) : denied;
-  } catch {
-    return denied;
+  } catch (error) {
+    return sessionGuardFailure(error) ?? denied;
   }
 };

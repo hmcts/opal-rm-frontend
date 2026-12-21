@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { sessionFailure } from '@hmcts/opal-frontend-common/interceptors/helpers';
 import {
   GENERIC_HTTP_ERROR_MESSAGE,
   GENERIC_HTTP_ERROR_TITLE,
@@ -71,7 +72,7 @@ export class AccountDetailsReadService {
         const problem = error.error as { retriable?: unknown } | null;
         if (error.status === 403 && problem?.retriable === false) onForbidden?.();
         return of<AccountDetailsReadResult<T>>(
-          problem?.retriable === false
+          problem?.retriable === false && sessionFailure(error) !== 'unavailable'
             ? { status: 'unavailable' }
             : { status: 'failed', error: this.takeSharedError() },
         );

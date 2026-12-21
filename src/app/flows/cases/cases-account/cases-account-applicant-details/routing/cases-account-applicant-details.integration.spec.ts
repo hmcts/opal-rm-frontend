@@ -273,6 +273,52 @@ describe('Applicant account navigation and display', () => {
     },
   );
 
+  const sessionProblem = { retriable: false, detail: 'Unable to verify the current session.' };
+  const sessionOutage = {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: { 'X-Opal-Session': 'unavailable' },
+  };
+
+  it('stops loading and shows the summary error when the session is unavailable on entry', async () => {
+    const { harness, http } = await navigate(details, {
+      preload: async (http) => (await pendingHeader(http)).flush(header),
+    });
+    http.expectOne(root + '/at-a-glance').flush(sessionProblem, sessionOutage);
+    harness.detectChanges();
+
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).not.toContain('Loading account details');
+    expect(page.querySelector('#applicant-account-read-error-summary')?.textContent).toContain(sessionProblem.detail);
+    http.verify();
+  });
+
+  it('keeps the account tabs when the session is unavailable during Refresh', async () => {
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLButtonElement>('#applicant-account-refresh')!.click();
+    http.expectOne(root + '/at-a-glance').flush(summary);
+    http.expectOne(root + '/header-summary').flush(sessionProblem, sessionOutage);
+    harness.detectChanges();
+
+    expect(page.querySelector('#applicant-account-tabs')).not.toBeNull();
+    expect(page.querySelector('#applicant-account-read-error-header')?.textContent).toContain(sessionProblem.detail);
+    http.verify();
+  });
+
+  it('keeps the account visible when the session is unavailable opening the Applicant tab', async () => {
+    const { harness, http, router } = await navigate(details, { preload: (http) => enterOverview(http) });
+    await router.navigateByUrl(details + '#applicant');
+    harness.detectChanges();
+    http.expectOne(root).flush(sessionProblem, sessionOutage);
+    harness.detectChanges();
+
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).toContain(header.accountNumber);
+    expect(page.querySelector('#applicant-details-read-error')?.textContent).toContain(sessionProblem.detail);
+    http.verify();
+  });
+
   it('keeps the shared banner when the Header transport retry is exhausted', async () => {
     const { http, router } = await navigate('/error/internal-server');
     const problem = { retriable: true, operation_id: 'synthetic-header-failure' };

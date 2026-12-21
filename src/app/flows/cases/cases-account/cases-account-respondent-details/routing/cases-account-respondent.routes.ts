@@ -1,17 +1,21 @@
+import { AuthorityChangeStore } from '../stores/authority-change.store';
+import { AuthorityChangeMapperService } from '../services/authority-change-mapper.service';
+import { authorityChangeCanDeactivateGuard } from './authority-change-can-deactivate.guard';
+import { authorityChangeResolver } from './authority-change.resolver';
 import { RespondentAccountChangeStore } from '../stores/respondent-account-change.store';
 import { RespondentAccountChangeMapperService } from '../services/respondent-account-change-mapper.service';
 import { respondentAccountChangeCanDeactivateGuard } from './respondent-account-change-can-deactivate.guard';
-import { respondentAccountTab } from './cases-account-respondent-navigation';
+import {
+  AUTHORITY_TAB,
+  RESPONDENT_ACCOUNT_ID_PARAM,
+  respondentAccountTab,
+} from './cases-account-respondent-navigation';
 import { Routes } from '@angular/router';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
 import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
-import {
-  authorityChangePermissionGuard,
-  respondentAccountDetailsGuard,
-  respondentTabPermissionGuard,
-} from './respondent-account-details.guard';
+import { respondentAccountDetailsGuard, respondentTabPermissionGuard } from './respondent-account-details.guard';
 
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { respondentAccountDetailsResolver } from './respondent-account-details.resolver';
@@ -24,8 +28,14 @@ const loadPlaceholder = () =>
 
 export const casesAccountRespondentRoutes: Routes = [
   {
-    path: 'respondent/:respondentAccountId',
-    providers: [RespondentAccountChangeStore, RespondentAccountChangeMapperService, AccountDetailsReadService],
+    path: `respondent/:${RESPONDENT_ACCOUNT_ID_PARAM}`,
+    providers: [
+      RespondentAccountChangeStore,
+      RespondentAccountChangeMapperService,
+      AuthorityChangeStore,
+      AuthorityChangeMapperService,
+      AccountDetailsReadService,
+    ],
     data: PRIMARY_NAV_HIDDEN_ROUTE_DATA,
     canActivate: [authGuard, accountGuard, respondentAccountDetailsGuard],
     canActivateChild: [respondentAccountDetailsGuard],
@@ -45,7 +55,8 @@ export const casesAccountRespondentRoutes: Routes = [
             canActivate: [respondentTabPermissionGuard],
             runGuardsAndResolvers: (from, to) =>
               respondentAccountTab(from.fragment) !== respondentAccountTab(to.fragment) ||
-              from.parent?.paramMap.get('respondentAccountId') !== to.parent?.paramMap.get('respondentAccountId'),
+              from.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM) !==
+                to.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM),
           },
         ],
       },
@@ -57,7 +68,8 @@ export const casesAccountRespondentRoutes: Routes = [
           ),
         canDeactivate: [respondentAccountChangeCanDeactivateGuard],
         runGuardsAndResolvers: (from, to) =>
-          from.parent?.paramMap.get('respondentAccountId') !== to.parent?.paramMap.get('respondentAccountId'),
+          from.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM) !==
+          to.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM),
         providers: [AccountDetailsReadService],
         data: {
           title: 'Change Respondent details',
@@ -79,15 +91,17 @@ export const casesAccountRespondentRoutes: Routes = [
       },
       {
         path: 'authority/change',
-        loadComponent: loadPlaceholder,
+        loadComponent: () =>
+          import('../components/cases-account-authority-change/cases-account-authority-change.component').then(
+            (module) => module.CasesAccountAuthorityChangeComponent,
+          ),
         providers: [AccountDetailsReadService],
-        canActivate: [authorityChangePermissionGuard],
-        data: {
-          title: 'Change Central authority details',
-          actionHeading: 'Change Central authority details',
-          returnTab: 'authority',
-        },
-        resolve: { title: TitleResolver },
+        canDeactivate: [authorityChangeCanDeactivateGuard],
+        runGuardsAndResolvers: (from, to) =>
+          from.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM) !==
+          to.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM),
+        data: { title: 'Change Central authority details', returnTab: AUTHORITY_TAB },
+        resolve: { title: TitleResolver, authorityChange: authorityChangeResolver },
       },
       {
         path: 'authority/change/permission-denied',
@@ -95,7 +109,7 @@ export const casesAccountRespondentRoutes: Routes = [
         data: {
           title: 'Permission denied',
           actionHeading: 'You do not have permission for this',
-          returnTab: 'authority',
+          returnTab: AUTHORITY_TAB,
           cancelText: 'Go back',
         },
         resolve: { title: TitleResolver },

@@ -1,7 +1,7 @@
 import { CasesApplicantIndividualFormComponent } from '../../components/cases-applicant-individual-form/cases-applicant-individual-form.component';
 import { CasesCreateCasefileMinorCreditorDetailsFormComponent } from '../cases-create-casefile-minor-creditor-details/cases-create-casefile-minor-creditor-details-form/cases-create-casefile-minor-creditor-details-form.component';
 import { MINOR_CREDITOR_DETAILS_MOCK } from '../cases-create-casefile-minor-creditor-details/mocks/cases-create-casefile-minor-creditor.mock';
-import { CasesCreateCasefileCentralAuthorityFormComponent } from '../cases-create-casefile-central-authority/cases-create-casefile-central-authority-form/cases-create-casefile-central-authority-form.component';
+import { CasesCentralAuthorityFormComponent } from '../../components/cases-central-authority-form/cases-central-authority-form.component';
 import { Component, PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -335,8 +335,8 @@ describe('saved inactive references in real amendment editors', () => {
         )?.value,
       ).toContain('Saved inactive creditor'),
     );
-    const child = fixture.debugElement.query(By.directive(CasesCreateCasefileCentralAuthorityFormComponent))
-      .componentInstance as CasesCreateCasefileCentralAuthorityFormComponent;
+    const child = fixture.debugElement.query(By.directive(CasesCentralAuthorityFormComponent))
+      .componentInstance as CasesCentralAuthorityFormComponent;
     const control = child.form.controls.create_casefile_central_authority_major_creditor_id;
     expect(control.invalid).toBe(true);
     control.setValue(48);

@@ -1,0 +1,24 @@
+<app-account-editor-shell
+  [state]="state"
+  [opening]="routeReads.opening()"
+  heading="Central authority details"
+  alertId="authority-change-error"
+  savedPrefix="authority-saved"
+  [savedMessage]="savedMessage"
+  [returnPath]="returnPath"
+  [formTemplate]="formTemplate"
+  (returnToAccount)="returnToAccount($event)"
+>
+  <ng-template #formTemplate let-entry>
+    <app-cases-create-casefile-central-authority-form
+      [accountMode]="true"
+      [returnPath]="returnPath"
+      [initialFormData]="entry.form"
+      [centralAuthorityAutocompleteItems]="entry.items"
+      [pending]="state.pending()"
+      (accountSubmit)="submit($event)"
+      (unsavedChanges)="state.setDirty($event)"
+      (cancel)="returnToAccount()"
+    />
+  </ng-template>
+</app-account-editor-shell>

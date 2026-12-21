@@ -1,3 +1,4 @@
+import { CURRENT_AUTHORITIES_MOCK as majorCreditors } from './mocks/opal-maintenance-current-authorities.mock';
 import { APPLICANT_ACCOUNT_HEADER_MOCK as applicantHeader } from './mocks/opal-maintenance-applicant-account.mock';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from './mocks/opal-maintenance-respondent-authority.mock';
 import { APPLICANT_ACCOUNT_DETAILS_MOCK as applicantDetails } from './mocks/opal-maintenance-applicant-details.mock';
@@ -19,7 +20,6 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { EMPTY, firstValueFrom, take } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IOpalMaintenanceCountryReferenceDataResponse } from './interfaces/opal-maintenance-country-reference-data-response.interface';
-import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from './interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_ETAG,
@@ -41,29 +41,25 @@ describe('OpalMaintenanceService', () => {
       { country_id: 826, cjs_code: 1, country_name: 'United Kingdom', date_used_from: '2020-01-01', active: true },
     ],
   };
-  const majorCreditors: IOpalMaintenanceMajorCreditorReferenceDataResponse = {
-    count: 1,
-    refData: [
-      {
-        major_creditor_id: 901,
-        business_unit_id: 44,
-        major_creditor_code: '0123',
-        name: 'Central Authority One',
-        address_line_1: '1 Test Street',
-        address_line_2: null,
-        address_line_3: null,
-        address_line_4: null,
-        address_line_5: null,
-        postcode: null,
-        country_id: null,
-        country_name: null,
-        contact_name: null,
-        contact_email: null,
-        active: true,
-        central_authority: true,
-      },
-    ],
-  };
+  it('reads the current list on every editor entry without disturbing the creation cache', async () => {
+    const params = { business_unit_id: 44, active: true, central_authority: true };
+    const lookup = '/opal-maintenance-service/major-creditors';
+    const creation = firstValueFrom(service.getMajorCreditors(params));
+    http.expectOne((req) => req.url === lookup).flush(majorCreditors);
+    expect(await creation).toEqual(majorCreditors);
+    for (const unit of [44, 44, 9]) {
+      const fresh = firstValueFrom(service.getCurrentCentralAuthorities(unit));
+      const read = http.expectOne((req) => req.url === lookup);
+      expect(read.request.method).toBe('GET');
+      expect(read.request.params.toString()).toBe('business_unit_id=' + unit + '&central_authority=true&active=true');
+      expect(read.request.cache).toBe('no-store');
+      expect(read.request.transferCache).toBe(false);
+      read.flush({ count: 0, refData: [] });
+      expect((await fresh).refData).toEqual([]);
+    }
+    expect(await firstValueFrom(service.getMajorCreditors(params))).toEqual(majorCreditors);
+    http.expectNone((req) => req.url === lookup);
+  });
   const clearMajorCreditorCache = () =>
     (
       service as unknown as {

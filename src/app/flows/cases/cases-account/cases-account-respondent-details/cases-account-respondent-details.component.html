@@ -4,7 +4,7 @@
     [warning]="false"
     [confirmed]="savedConfirmation()"
     [refreshDisabled]="false"
-    [confirmationMessage]="savedMessage"
+    [confirmationMessage]="savedMessage()"
     (dismissConfirmation)="savedConfirmation.set(false)"
   />
   <ng-template #readError let-error let-read="read" let-label="label">
@@ -76,7 +76,7 @@
           [actionInfo]="actionInfo()"
         />
       }
-    } @else if (tab() === 'authority' && canViewRespondentTab()) {
+    } @else if (tab() === authorityTabKey && canViewRespondentTab()) {
       @if (loadedAuthority(); as authority) {
         <app-cases-account-authority-tab [authority]="authority" [changeAccess]="changeAccess()" />
       }

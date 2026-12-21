@@ -80,6 +80,9 @@ The Applicant Individual/Organisation forms and bank controls are also shared un
 The canonical identifier check scans both creation and shared Cases templates. Moving a form into shared code
 preserves its existing control keys and DOM identifiers, including the `create_casefile_respondent_details_` prefix.
 
+The Central Authority form lives in `src/app/flows/cases/components/cases-central-authority-form/`. Both creation
+and account editing use the same `create_casefile_central_authority_` controls and accessible error targets.
+
 ### Canonical field example
 
 Before:

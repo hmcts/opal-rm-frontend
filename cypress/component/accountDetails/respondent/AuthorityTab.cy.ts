@@ -35,6 +35,7 @@ function tabToAuthority(remaining = 16): Cypress.Chainable<JQuery<HTMLElement>> 
 
 describe('PO-11760 Authority tab', () => {
   beforeEach(() => {
+    cy.intercept('GET', '**/major-creditors*', { body: { count: 0, refData: [] } }).as('authorityLookup');
     interceptAccountRead('header-summary', { body: header, headers: { ETag: '"v1"' } });
     interceptAccountRead('at-a-glance', { body: summary, headers: { ETag: '"v1"' } });
     interceptAccountRead('authority', { body: mocks.populated, headers: { ETag: '"v1"' } });
@@ -153,11 +154,12 @@ describe('PO-11760 Authority tab', () => {
         const denied = maintenance === 'elsewhere';
         cy.get('main h1').should(
           'contain.text',
-          denied ? 'You do not have permission for this' : 'Change Central authority details',
+          denied ? 'You do not have permission for this' : 'Central authority details',
         );
         cy.get('@respondentRouter')
           .its('url')
           .should('eq', editorUrl + (denied ? '/permission-denied' : ''));
+        if (!denied) cy.get(S.saveAuthority).should('be.visible');
         cy.get('main a')
           .contains(denied ? 'Go back' : 'Cancel')
           .should('have.attr', 'href', tabUrl)
@@ -173,10 +175,9 @@ describe('PO-11760 Authority tab', () => {
       setupRespondentOverview(accountPath + '/' + action, true, { view: true, maintenance: 'owning' });
       cy.get('main h1').should(
         'contain.text',
-        action.endsWith('permission-denied')
-          ? 'You do not have permission for this'
-          : 'Change Central authority details',
+        action.endsWith('permission-denied') ? 'You do not have permission for this' : 'Central authority details',
       );
+      if (action === 'authority/change') cy.get(S.saveAuthority).should('be.visible');
       cy.get('main a')
         .contains(/Cancel|Go back/)
         .should('have.attr', 'href', tabUrl)
@@ -215,7 +216,8 @@ describe('PO-11760 Authority tab', () => {
       cy.get('@respondentRouter').its('url').should('eq', tabUrl);
       cy.contains('Error code: ' + headerRefreshProblemResponse.body.operation_id);
       cy.get(S.authorityChange).click();
-      cy.get('main h1').should('contain.text', 'Change Central authority details');
+      cy.wait('@authorityLookup');
+      cy.get(S.authorityRemo).should('have.value', mocks.populated.authority.remoReference);
     },
   );
 
@@ -339,7 +341,8 @@ describe('PO-11760 Authority tab', () => {
       cy.press(Cypress.Keyboard.Keys.TAB);
       cy.get(S.authorityChange).should('be.focused');
       cy.press(Cypress.Keyboard.Keys.ENTER);
-      cy.get('main h1').should('contain.text', 'Change Central authority details');
+      cy.wait('@authorityLookup');
+      cy.get(S.authorityRemo).should('have.value', mocks.populated.authority.remoReference);
     },
   );
   it(
@@ -379,7 +382,8 @@ describe('PO-11760 Authority tab', () => {
       cy.get(S.error('authority')).should('contain.text', headerRefreshProblemResponse.body.operation_id);
       cy.get('@interruptedAuthorityStarted').should('have.been.calledOnce');
       cy.get(S.authorityChange).click();
-      cy.get('main h1').should('contain.text', 'Change Central authority details');
+      cy.wait('@authorityLookup');
+      cy.get(S.authorityRemo).should('have.value', mocks.populated.authority.remoReference);
     },
   );
 });

@@ -315,17 +315,15 @@ describe('PO-11768 Change Minor creditor details', () => {
     { tags: buildTags() },
     () => {
       setupCreditorChange();
+      const detail =
+        'We could not save your changes. Select Individual to keep the original minor creditor type and save again.';
       cy.intercept('PATCH', api, { statusCode: 200, body: {} }).as('corrected');
       cy.intercept(
         { method: 'PATCH', url: api, times: 1 },
         {
           statusCode: 400,
           headers: { 'content-type': 'application/problem+json' },
-          body: {
-            retriable: false,
-            operation_id: 'REJECTED',
-            detail: 'An error occurred while processing your request',
-          },
+          body: { retriable: true, operation_id: 'REJECTED', detail },
         },
       ).as('rejected');
       cy.get(first).clear().type('Retained');
@@ -340,7 +338,7 @@ describe('PO-11768 Change Minor creditor details', () => {
         expect(request.body.minor_creditor_details.party_details.organisation).to.eq(true);
       });
       route().should('eq', changePath);
-      cy.get(S.editError).should('be.focused').and('contain.text', 'Select Individual').and('contain.text', 'REJECTED');
+      cy.get(S.editError).should('be.focused').and('contain.text', detail).and('contain.text', 'REJECTED');
       cy.get(S.field('organisation_name')).should('have.value', 'Proposed');
       cy.get(line1).should('have.value', 'Updated address');
       cy.get(payment).should('have.value', 'Updated payment');
@@ -368,6 +366,7 @@ describe('PO-11768 Change Minor creditor details', () => {
   );
 
   for (const [status, destination] of [
+    [400, 'internal-server'],
     [403, 'permission-denied'],
     [409, 'concurrency-failure'],
     [500, 'internal-server'],
@@ -377,7 +376,8 @@ describe('PO-11768 Change Minor creditor details', () => {
       cy.intercept('PATCH', api, { statusCode: status, body: { retriable: false, operation_id: 'TERMINAL-SAVE' } }).as(
         'terminal',
       );
-      cy.get(first).clear().type('Changed');
+      cy.get(S.field('type-organisation')).check();
+      cy.get(S.field('organisation_name')).type('Proposed');
       cy.get(S.editSave).click();
       cy.wait('@terminal');
       route().should('include', '/error/' + destination);

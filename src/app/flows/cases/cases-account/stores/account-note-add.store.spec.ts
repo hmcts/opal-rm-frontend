@@ -9,7 +9,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
 import type { AccountNoteConfig, AccountNoteHeader } from '../interfaces/account-note-config.interface';
 import { ACCOUNT_NOTE_CONFIG } from '../routing/account-note-add.resolver';
-import { AccountDetailsReadService, type AccountDetailsRead } from '../services/account-details-read.service';
+import {
+  AccountDetailsReadService,
+  type AccountDetailsRead,
+  type AccountDetailsReadError,
+} from '../services/account-details-read.service';
 import { AccountNoteAddStore } from './account-note-add.store';
 
 const header: AccountNoteHeader = {
@@ -80,7 +84,8 @@ function setup() {
   editor.setDirty(true);
   const result = vi.fn();
   const submit = () => editor.save(save).subscribe(result);
-  const fail = () => global.setBannerError({ ...GLOBAL_ERROR_STATE, ...problem, error: true });
+  const fail = (banner: AccountDetailsReadError = problem) =>
+    global.setBannerError({ ...GLOBAL_ERROR_STATE, ...banner, error: true });
   return { store, editor, submit, result, post, read, writes, headers, grant, fail };
 }
 
@@ -90,10 +95,7 @@ describe('Account note write', () => {
     submit();
     submit();
     expect(writes).toHaveLength(1);
-    expect(post).toHaveBeenCalledWith(expect.objectContaining(entry), save.text, {
-      conflict: false,
-      operationId: null,
-    });
+    expect(post).toHaveBeenCalledWith(expect.objectContaining(entry), save.text);
     expect(editor.pending()).toBe(true);
     expect(editor.dirty()).toBe(true);
     expect(result).not.toHaveBeenCalled();
@@ -121,18 +123,19 @@ describe('Account note write', () => {
   });
 });
 describe('Shared failure behaviour', () => {
-  it.each(['empty', 'timeout', 'rejection'])(
+  it.each(['empty', 'previous banner', 'timeout', 'rejection'])(
     'retains the exact version after %s until a deliberate retry',
     (failure) => {
       const { editor, submit, result, writes, read, post, fail } = setup();
+      if (failure === 'previous banner') fail();
       submit();
-      if (failure !== 'timeout') fail();
-      if (failure === 'empty') writes[0].complete();
+      if (failure === 'rejection') fail();
+      if (failure === 'empty' || failure === 'previous banner') writes[0].complete();
       else
         writes[0].error(new HttpErrorResponse({ status: failure === 'timeout' ? 0 : 503, error: { retriable: true } }));
       expect(result.mock.calls).toEqual([[false]]);
       expect(editor.error()).toEqual(
-        failure === 'timeout'
+        failure === 'timeout' || failure === 'empty'
           ? {
               ...problem,
               message: 'You can try again. If the problem persists, contact the service desk.',
@@ -149,11 +152,10 @@ describe('Shared failure behaviour', () => {
         [entry.etag, save.text],
         [entry.etag, save.text],
       ]);
-      expect(post.mock.calls[1][2]).not.toBe(post.mock.calls[0][2]);
       expect(read).not.toHaveBeenCalled();
     },
   );
-  it.each([400, 403, 413, 500])('yields to terminal redirect %i without further writes', (status) => {
+  it.each([400, 403, 409, 413, 500])('yields to terminal redirect %i without further writes', (status) => {
     const { editor, submit, writes, read } = setup();
     submit();
     writes[0].error(new HttpErrorResponse({ status, error: { retriable: false } }));
@@ -169,14 +171,13 @@ describe('Shared failure behaviour', () => {
 describe('one fresh admission after a conflict', () => {
   const refresh = { kind: 'refresh' } as const;
   const conflict = {
-    title: 'There was a problem',
-    message:
-      'Something else was changed while you were doing this. Your note was not added this time. Check the account number and name, then select Save note again.',
+    title: 'Account updated',
+    message: 'Check the new account details before saving.',
     operationId: 'WRITE-9',
   };
   const newer = { body: { ...header, accountNumber: 'UPDATED', displayName: 'REVISED' }, etag: '"8"' };
   function reject(s: ReturnType<typeof setup>, index = 0, operationId: string | null = conflict.operationId) {
-    Object.assign(s.post.mock.calls[index][2], { conflict: true, operationId });
+    s.fail({ ...conflict, operationId });
     s.writes[index].complete();
   }
   it('locks separately, keeps the keyed entry, takes one snapshot per recovery and writes only on request', () => {

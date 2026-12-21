@@ -1,3 +1,4 @@
+import { NOTE_COPY } from '../constants/account-note-add.constant';
 import {
   APPLICANT_ACCOUNT_HEADER_MOCK,
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK,
@@ -49,3 +50,8 @@ export const savedNote = {
 };
 export const readFailure = { statusCode: 503, body: { retriable: true, operation_id: 'NOTE-READ' } };
 export const writeFailure = { retriable: true, operation_id: 'NOTE-WRITE' };
+export const writeConflict = {
+  statusCode: 409,
+  headers: { 'content-type': 'application/problem+json' },
+  body: { ...writeFailure, status: 409, title: 'There was a problem', detail: NOTE_COPY.conflict },
+};

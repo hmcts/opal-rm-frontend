@@ -55,6 +55,13 @@ const notes = '/opal-maintenance-service/notes';
 const tag = { headers: { ETag: '"7"' } };
 const updated = { headers: { ETag: '"8"' } };
 const conflict = { status: 409, statusText: 'Conflict' };
+const conflictProblem = {
+  status: 409,
+  retriable: true,
+  title: 'Account changed',
+  detail: 'Review the updated account and save your note again.',
+  operation_id: 'WRITE-1',
+};
 const failed = { status: 503, statusText: 'Unavailable' };
 const body = { operation_id: 'READ-2', retriable: true, title: 'Read failed', detail: 'Try again' };
 const text = '   Test-only\n <&>  ';
@@ -228,7 +235,7 @@ describe('Account notes through production routing and HTTP', () => {
   });
   it('prevents a late read from reopening a draft after confirmed departure during recovery', async () => {
     const s = await open();
-    (await s.post()).flush({}, conflict);
+    (await s.post()).flush(conflictProblem, conflict);
     const read = await s.header();
     s.confirm.mockReturnValue(true);
     await s.router.navigateByUrl(s.denied);
@@ -262,58 +269,64 @@ describe('Account notes through production routing and HTTP', () => {
     expect(s.page().querySelector('h1')).not.toBeNull();
     expect(s.logException).toHaveBeenCalledOnce();
   });
-  it('keeps the shared banner and empty completion on an unmarked POST', async () => {
+  it('lets Common UI display the problem detail and complete a recoverable 409 without a response', async () => {
     const s = await setup();
     const complete = vi.fn(),
       next = vi.fn();
     TestBed.inject(HttpClient).post(notes, null).subscribe({ next, complete });
-    s.http.expectOne(notes).flush(body, conflict);
+    s.http.expectOne(notes).flush(conflictProblem, conflict);
     expect(complete).toHaveBeenCalledOnce();
     expect(next).not.toHaveBeenCalled();
-    expect(s.global.bannerError()).toMatchObject({ error: true, operationId: 'READ-2' });
+    expect(s.global.bannerError()).toMatchObject({
+      error: true,
+      title: conflictProblem.title,
+      message: conflictProblem.detail,
+      operationId: 'WRITE-1',
+    });
     expect(s.starts).toEqual([]);
   });
-  it.each([{ retriable: true }, { retriable: false }, {}])(
-    'recovers only this marked 409 %j without leaving or logging',
-    async (flags) => {
-      const s = await open();
-      const write = await s.post();
-      expect(write.request.headers.has('Content-Digest')).toBe(true);
-      s.grant(93);
-      write.flush({ ...flags, operation_id: 'WRITE-1' }, conflict);
-      s.draw();
-      const recovery = await s.header();
-      expect(s.store.pending()).toBe(false);
-      expect(s.page().querySelector('output')?.textContent).toContain('Refreshing account details');
-      expect(s.page().querySelector('form')?.hasAttribute('inert')).toBe(true);
-      expect(s.store.dirty()).toBe(true);
-      expect(s.store.phase()).toBe('editing');
-      expect(s.global.bannerError().error).toBeFalsy();
-      expect(s.logException).not.toHaveBeenCalled();
-      expect(s.starts).toEqual([s.edit]);
-      expect(s.confirm).not.toHaveBeenCalled();
-      recovery.flush({ ...respondent, accountNumber: 'UPDATED', businessUnitId: 93 }, updated);
-      s.draw();
-      expect(s.page().querySelector('textarea')).toBe(s.field);
-      expect(s.field.value).toBe(text);
-      expect(s.page().textContent).toContain('UPDATED');
-      const alert = s.page().querySelector('#account-note-error')!;
-      expect(alert.textContent).toContain('Your note was not added this time.');
-      expect(alert.textContent).toContain('WRITE-1');
-      expect(document.activeElement).toBe(alert);
-      expect(s.page().textContent).not.toContain(message);
-      s.http.expectNone(notes);
-      const second = await s.post();
-      expect(second.request.headers.get('If-Match')).toBe('"8"');
-      expect(second.request.headers.get('Business-Unit-Id')).toBe('93');
-      second.flush({}, conflict);
-      (await s.header()).flush({ ...respondent, businessUnitId: 93 }, updated);
-      s.draw();
-      expect(s.page().textContent).not.toContain('WRITE-1');
-      expect(s.starts).toEqual([s.edit]);
-      expect(s.logException).not.toHaveBeenCalled();
-    },
-  );
+  it('keeps the shared conflict details and draft while refreshing the account before a deliberate second save', async () => {
+    const s = await open();
+    const write = await s.post();
+    expect(write.request.headers.has('Content-Digest')).toBe(true);
+    s.grant(93);
+    write.flush(conflictProblem, conflict);
+    s.draw();
+    const recovery = await s.header();
+    expect(s.store.pending()).toBe(false);
+    expect(s.page().querySelector('output')?.textContent).toContain('Refreshing account details');
+    expect(s.page().querySelector('form')?.hasAttribute('inert')).toBe(true);
+    expect(s.store.dirty()).toBe(true);
+    expect(s.store.phase()).toBe('editing');
+    expect(s.global.bannerError().error).toBeFalsy();
+    expect(s.logException).not.toHaveBeenCalled();
+    expect(s.starts).toEqual([s.edit]);
+    expect(s.confirm).not.toHaveBeenCalled();
+    recovery.flush({ ...respondent, accountNumber: 'UPDATED', businessUnitId: 93 }, updated);
+    s.draw();
+    expect(s.page().querySelector('textarea')).toBe(s.field);
+    expect(s.field.value).toBe(text);
+    expect(s.page().textContent).toContain('UPDATED');
+    const alert = s.page().querySelector('#account-note-error')!;
+    expect(alert.textContent).toContain(conflictProblem.title);
+    expect(alert.textContent).toContain(conflictProblem.detail);
+    expect(alert.textContent).toContain('WRITE-1');
+    expect(document.activeElement).toBe(alert);
+    expect(s.page().textContent).not.toContain(message);
+    s.http.expectNone(notes);
+    const second = await s.post();
+    expect(second.request.headers.get('If-Match')).toBe('"8"');
+    expect(second.request.headers.get('Business-Unit-Id')).toBe('93');
+    const nextProblem = { ...conflictProblem, detail: 'Review the account again.', operation_id: null };
+    second.flush(nextProblem, conflict);
+    (await s.header()).flush({ ...respondent, businessUnitId: 93 }, updated);
+    s.draw();
+    expect(s.page().textContent).toContain(nextProblem.detail);
+    expect(s.page().textContent).not.toContain(conflictProblem.detail);
+    expect(s.page().textContent).not.toContain('WRITE-1');
+    expect(s.starts).toEqual([s.edit]);
+    expect(s.logException).not.toHaveBeenCalled();
+  });
   it('uses the old ETag after a lost response and only Refresh can recover a failed read', async () => {
     const s = await open();
     const first = await s.post();
@@ -326,7 +339,7 @@ describe('Account notes through production routing and HTTP', () => {
     s.http.verify();
     const second = await s.post();
     expect(second.request.headers.get('If-Match')).toBe('"7"');
-    second.flush({ operation_id: 'WRITE-1', retriable: false }, conflict);
+    second.flush(conflictProblem, conflict);
     (await s.header()).flush(body, conflict);
     s.draw();
     expect(s.page().textContent).toContain('READ-2');
@@ -341,9 +354,19 @@ describe('Account notes through production routing and HTTP', () => {
     s.draw();
     expect(s.field.value).toBe(text);
     expect(s.page().textContent).toContain('WRITE-1');
+    expect(s.page().textContent).toContain(conflictProblem.detail);
     expect(s.page().querySelector('#account-note-refresh')).toBeNull();
     expect(s.store.dirty()).toBe(true);
     expect(s.starts).toEqual([s.edit]);
+  });
+  it('leaves a terminal note conflict to the shared concurrency page', async () => {
+    const s = await open();
+    (await s.post()).flush({ ...conflictProblem, retriable: false }, conflict);
+    await s.settled('/error/concurrency-failure');
+    expect(s.starts).toEqual([s.edit, '/error/concurrency-failure']);
+    expect(s.page().querySelector('textarea')).toBeNull();
+    expect(s.confirm).not.toHaveBeenCalled();
+    s.http.verify();
   });
   it.each([400, 403, 413, 500])('lets the shared terminal %i redirect finish once', async (status) => {
     const s = await open();
@@ -357,7 +380,7 @@ describe('Account notes through production routing and HTTP', () => {
   });
   it.each(['denial', 'terminal'])('closes without a prompt on recovery %s', async (reason) => {
     const s = await open();
-    (await s.post()).flush({}, conflict);
+    (await s.post()).flush(conflictProblem, conflict);
     const read = await s.header();
     if (reason === 'terminal') read.flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
     else read.flush({ ...respondent, businessUnitId: 93 }, updated);

@@ -95,7 +95,13 @@ describe('Account note editor with leave guard', () => {
       draw();
     };
     function conflict() {
-      Object.assign(write.mock.calls[0][2], { conflict: true, operationId: 'WRITE-1' });
+      global.setBannerError({
+        ...GLOBAL_ERROR_STATE,
+        error: true,
+        title: 'Conflict',
+        message: 'Check the refreshed account.',
+        operationId: 'WRITE-1',
+      });
       post.complete();
       draw();
     }
@@ -235,7 +241,7 @@ describe('Account note editor with leave guard', () => {
       outside.focus();
       s.recover();
       expect(document.activeElement).toBe(outside);
-      expect(s.page.textContent).toContain('Your note was not added this time.');
+      expect(s.page.textContent).toContain('Check the refreshed account.');
     } finally {
       outside.remove();
     }

@@ -1,24 +1,22 @@
-import type { AccountNoteAttempt } from '../../services/opal-maintenance-service/interfaces/account-note-attempt.interface';
 import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import type { AccountEditorFacade } from '../interfaces/account-editor-facade.interface';
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
 import { createAccountAdmission } from '../routing/account-change-context';
 import { ACCOUNT_NOTE_CONFIG, prepareAccountNote } from '../routing/account-note-add.resolver';
-import { AccountDetailsReadService } from '../services/account-details-read.service';
+import { AccountDetailsReadService, type AccountDetailsReadError } from '../services/account-details-read.service';
 import type { AccountNoteAction } from '../types/account-note-action.type';
 import { withAccountEditor } from './with-account-editor';
 import { computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { GENERIC_HTTP_ERROR_TITLE } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { patchState, signalStore, withProps, withState } from '@ngrx/signals';
-import { catchError, defer, EMPTY, map, of, Subject, switchMap, take, takeUntil } from 'rxjs';
+import { catchError, defer, EMPTY, map, of, Subject, switchMap, take, takeUntil, tap } from 'rxjs';
 
 interface NoteWrite {
   context: AccountNoteAddEntry;
   text: string;
-  attempt: AccountNoteAttempt;
+  conflict: boolean;
 }
 interface NoteRecovery {
   refreshing: boolean;
@@ -31,7 +29,21 @@ const initialRecovery: NoteRecovery = { refreshing: false, stale: false, _update
 export const AccountNoteAddStore = signalStore(
   withAccountEditor<AccountNoteAddEntry, NoteWrite>(() => {
     const maintenance = inject(OpalMaintenanceService);
-    return { write: (_entry, { context, text, attempt }) => maintenance.addAccountNote(context, text, attempt) };
+    const global = inject(GlobalStore);
+    return {
+      write: (_entry, note) => {
+        const previous = global.bannerError();
+        return maintenance.addAccountNote(note.context, note.text).pipe(
+          tap({
+            // Common UI completes a recoverable 409 without a response, after setting the banner.
+            complete: () => {
+              const banner = global.bannerError();
+              note.conflict = banner.error === true && banner !== previous;
+            },
+          }),
+        );
+      },
+    };
   }),
   withState(initialRecovery),
   withProps((store) => {
@@ -41,13 +53,13 @@ export const AccountNoteAddStore = signalStore(
     const admit = createAccountAdmission(config);
     const destroy = inject(DestroyRef);
     const stop = new Subject<void>();
-    let operationId: string | null = null;
+    let conflict: AccountDetailsReadError | null = null;
     // Keep the keyed form mounted even if the current caption or write version changes.
     const context = computed(() => store.entry() && (store._updated() ?? store.entry()));
 
     function clearRecovery() {
       stop.next();
-      operationId = null;
+      conflict = null;
       patchState(store, initialRecovery);
     }
     function close(returning = false) {
@@ -76,11 +88,7 @@ export const AccountNoteAddStore = signalStore(
             _updated: { ...refreshed, key: current.key },
             stale: false,
             refreshing: false,
-            error: {
-              title: GENERIC_HTTP_ERROR_TITLE,
-              message: ACCOUNT_DETAILS_BANNER_MESSAGES.noteConflict,
-              operationId,
-            },
+            error: conflict,
           });
           return false;
         }),
@@ -114,11 +122,12 @@ export const AccountNoteAddStore = signalStore(
           if (!current || store.pending() || store.refreshing() || store.phase() !== 'editing') return EMPTY;
           if (action.kind === 'refresh') return store.stale() ? recover(current) : EMPTY;
           if (store.stale()) return EMPTY;
-          const attempt: AccountNoteAttempt = { conflict: false, operationId: null };
-          return store.save({ context: current, text: action.text, attempt }).pipe(
+          const write = { context: current, text: action.text, conflict: false };
+          return store.save(write).pipe(
             switchMap((saved) => {
-              if (saved || !attempt.conflict) return of(saved);
-              operationId = attempt.operationId;
+              if (!write.conflict) return of(saved);
+              // Keep the original problem across the Header read, including a failed read and manual Refresh.
+              conflict = store.error();
               return recover(current);
             }),
           );

@@ -1,5 +1,4 @@
-import { ACCOUNT_NOTES_URL } from 'src/app/flows/cases/services/opal-maintenance-service/interceptors/account-note-conflict.interceptor';
-import { noteAccounts, readFailure, savedNote, writeFailure } from '../mocks/account-note-add.mock';
+import { writeConflict, noteAccounts, readFailure, savedNote, writeFailure } from '../mocks/account-note-add.mock';
 
 interface Scenario {
   failure?: 409 | 503 | 408;
@@ -54,14 +53,17 @@ export function interceptNotes(role: keyof typeof noteAccounts, options: Scenari
     if (state.accepted) await options.holdSummary;
     req.reply({ body: { ...summary, version: String(state.version) }, headers: headers() });
   }).as('noteSummary');
-  cy.intercept({ method: 'POST', pathname: ACCOUNT_NOTES_URL }, async (req) => {
+  cy.intercept({ method: 'POST', pathname: '/opal-maintenance-service/notes' }, async (req) => {
     writes++;
     await options.holdWrite;
     if (writes === 1 && options.failure) {
-      if (options.failure === 409) state.version++;
-      return req.reply({ statusCode: options.failure, body: { ...writeFailure, retriable: options.failure !== 409 } });
+      if (options.failure === 409) {
+        state.version++;
+        return req.reply(writeConflict);
+      }
+      return req.reply({ statusCode: options.failure, body: writeFailure });
     }
-    if (req.headers['if-match'] !== headers().ETag) return req.reply({ statusCode: 409, body: writeFailure });
+    if (req.headers['if-match'] !== headers().ETag) return req.reply(writeConflict);
     state.accepted++;
     state.version++;
     req.reply({ statusCode: 201, body: { ...req.body.note, ...savedNote } });

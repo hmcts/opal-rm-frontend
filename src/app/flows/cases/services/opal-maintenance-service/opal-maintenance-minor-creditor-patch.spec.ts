@@ -1,9 +1,11 @@
 import { withoutHttpRetry } from '@hmcts/opal-frontend-common/interceptors/http-retry';
-import { provideHttpClient } from '@angular/common/http';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { formRejectionInterceptor } from '@app/interceptors/form-rejection.interceptor';
 import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK } from './mocks/opal-maintenance-minor-creditor-account.mock';
 import { OpalMaintenanceService } from './opal-maintenance.service';
 
@@ -31,7 +33,9 @@ describe('Minor creditor amendment transport', () => {
   let api: OpalMaintenanceService;
   let http: HttpTestingController;
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([formRejectionInterceptor])), provideHttpClientTesting()],
+    });
     api = TestBed.inject(OpalMaintenanceService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -56,4 +60,45 @@ describe('Minor creditor amendment transport', () => {
     expect(() => write({ businessUnitId: -1 })).toThrow();
     expect(() => write({}, ' ')).toThrow();
   });
+
+  const organisation = { ...header, kind: 'organisation', name: { organisationName: 'Test' } } as const;
+
+  it('offers the original organisation type after a rejected conversion without an operation ID', async () => {
+    const conversion = {
+      minor_creditor_details: {
+        ...request.minor_creditor_details,
+        party_details: {
+          organisation: false,
+          individual_details: { title: null, forenames: 'First', surname: 'Last' },
+          organisation_details: null,
+        },
+      },
+    };
+    const result = firstValueFrom(api.patchMinorCreditorAccount(organisation, conversion, '"7"'), {
+      defaultValue: null,
+    });
+    http.expectOne({ method: 'PATCH' }).flush({ retriable: false }, { status: 400, statusText: 'Bad Request' });
+
+    expect(await result).toBeNull();
+    expect(TestBed.inject(GlobalStore).bannerError()).toMatchObject({
+      error: true,
+      message: expect.stringContaining('Select Organisation'),
+      operationId: null,
+    });
+  });
+
+  it.each([
+    { original: organisation, status: 400, retriable: false },
+    { original: header, status: 400, retriable: true },
+    { original: header, status: 403, retriable: false },
+    { original: header, status: 409, retriable: false },
+    { original: header, status: 500, retriable: false },
+  ])(
+    'preserves normal handling for $original.kind to organisation, $status, retriable $retriable',
+    async ({ original, status, retriable }) => {
+      const result = firstValueFrom(api.patchMinorCreditorAccount(original, request, '"7"'));
+      http.expectOne({ method: 'PATCH' }).flush({ retriable }, { status, statusText: 'Rejected' });
+      await expect(result).rejects.toMatchObject({ status, error: { retriable } });
+    },
+  );
 });

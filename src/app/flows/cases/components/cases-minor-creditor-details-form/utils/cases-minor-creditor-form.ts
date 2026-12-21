@@ -131,6 +131,7 @@ const applyBranch = (
   branch: Branch,
   active: boolean,
   clearErrors: (names: readonly string[]) => void,
+  retainDraft = false,
 ): void => {
   for (const { name, validators } of branch) {
     const control = form.controls[name];
@@ -138,7 +139,7 @@ const applyBranch = (
       control.setValidators([...validators]);
       control.enable({ emitEvent: false });
     } else {
-      control.reset(null, { emitEvent: false });
+      if (!retainDraft) control.reset(null, { emitEvent: false });
       control.clearValidators();
       control.setErrors(null);
       control.disable({ emitEvent: false });
@@ -156,15 +157,17 @@ export const applyMinorCreditorBranches = (
 ): void => {
   const creditorType = form.controls[F.creditorType].value;
   const bankType = form.controls[F.bankType].enabled ? form.controls[F.bankType].value : null;
-  const original = context && initial?.[F.creditorType] === creditorType ? initial : undefined;
+  const originalType = context && initial?.[F.creditorType];
+  const original = originalType === creditorType ? initial : undefined;
   const individual: Branch = [
     { name: F.title, validators: optionalText(20) },
     { name: F.firstNames, validators: requiredName(original?.[F.firstNames]) },
     { name: F.lastName, validators: requiredName(original?.[F.lastName]) },
   ];
   const organisation: Branch = [{ name: F.organisationName, validators: requiredName(original?.[F.organisationName]) }];
-  applyBranch(form, individual, creditorType === 'individual', clearErrors);
-  applyBranch(form, organisation, creditorType === 'organisation', clearErrors);
+  // Keep the original identity for correction after a rejected conversion. The PATCH only maps the active identity.
+  applyBranch(form, individual, creditorType === 'individual', clearErrors, originalType === 'individual');
+  applyBranch(form, organisation, creditorType === 'organisation', clearErrors, originalType === 'organisation');
   applyBranch(form, UK_BRANCH, bankType === 'uk', clearErrors);
   applyBranch(form, nonUkBranch(context), bankType === 'non-uk', clearErrors);
   form.updateValueAndValidity({ emitEvent: false });

@@ -1,4 +1,6 @@
 import type { MinorCreditorAccountPatchRequest } from './interfaces/opal-maintenance-minor-creditor-patch.interface';
+import { FORM_REJECTION_MESSAGE } from '@app/interceptors/form-rejection.interceptor';
+import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../../cases-account/constants/account-details-banner-messages.constant';
 import { isPositiveId, isNonBlankString } from './utils/opal-maintenance-response-guards';
 import type { AuthorityPatchRequest } from './interfaces/opal-maintenance-authority-patch-request.interface';
 import type { ApplicantAccountPatchRequest } from './interfaces/opal-maintenance-applicant-patch-request.interface';
@@ -331,10 +333,18 @@ export class OpalMaintenanceService {
     if (!isPositiveId(creditorAccountId) || !isPositiveId(businessUnitId) || !isNonBlankString(etag)) {
       throw new Error('Invalid Minor creditor patch context');
     }
+    const options = this.accountWriteOptions(businessUnitId, etag);
+    const wasOrganisation = header.kind === 'organisation';
+    if (request.minor_creditor_details.party_details.organisation !== wasOrganisation) {
+      options.context.set(
+        FORM_REJECTION_MESSAGE,
+        ACCOUNT_DETAILS_BANNER_MESSAGES.minorCreditorTypeRejected(wasOrganisation ? 'Organisation' : 'Individual'),
+      );
+    }
     return this.http.patch<unknown>(
       `/opal-maintenance-service/minor-creditor-accounts/${creditorAccountId}`,
       request,
-      this.accountWriteOptions(businessUnitId, etag),
+      options,
     );
   }
 

@@ -5,6 +5,7 @@ import { MINOR_CREDITOR_ACCOUNT_BANK_STATES_MOCK as banks } from 'src/app/flows/
 import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
 import { detailsPath } from './minor-creditor-overview.setup';
 import {
+  changePath,
   creditorApi as api,
   creditorEditorDetails as details,
   owner,
@@ -310,23 +311,59 @@ describe('PO-11768 Change Minor creditor details', () => {
   });
 
   it(
-    'AC4 gap. characterises a terminal 400 on an Applicant-linked conversion with loss of the draft',
+    'AC2, AC4. should retain a rejected type change and save corrected edits only on manual resubmission',
     { tags: buildTags() },
     () => {
       setupCreditorChange();
-      cy.intercept('PATCH', api, {
-        statusCode: 400,
-        headers: { 'content-type': 'application/problem+json' },
-        body: { retriable: false, detail: 'An error occurred while processing your request' },
-      }).as('rejected');
+      cy.intercept('PATCH', api, { statusCode: 200, body: {} }).as('corrected');
+      cy.intercept(
+        { method: 'PATCH', url: api, times: 1 },
+        {
+          statusCode: 400,
+          headers: { 'content-type': 'application/problem+json' },
+          body: {
+            retriable: false,
+            operation_id: 'REJECTED',
+            detail: 'An error occurred while processing your request',
+          },
+        },
+      ).as('rejected');
+      cy.get(first).clear().type('Retained');
+      cy.get(line1).clear().type('Updated address');
+      const payment = S.field('uk_bank_payment_reference');
+      cy.get(payment).clear().type('Updated payment');
       cy.get(S.field('type-organisation')).check();
       cy.get(S.field('organisation_name')).type('Proposed');
       cy.get(S.editSave).click();
-      cy.wait('@rejected').its('request.body.minor_creditor_details.party_details.organisation').should('eq', true);
-      route().should('include', '/error/internal-server');
-      cy.get('form').should('not.exist');
+      cy.wait('@rejected').then(({ request }) => {
+        expect(request.headers['if-match']).to.eq('"7"');
+        expect(request.body.minor_creditor_details.party_details.organisation).to.eq(true);
+      });
+      route().should('eq', changePath);
+      cy.get(S.editError).should('be.focused').and('contain.text', 'Select Individual').and('contain.text', 'REJECTED');
+      cy.get(S.field('organisation_name')).should('have.value', 'Proposed');
+      cy.get(line1).should('have.value', 'Updated address');
+      cy.get(payment).should('have.value', 'Updated payment');
       cy.contains(saved).should('not.exist');
-      cy.get('@rejected.all').should('have.length', 1);
+      const confirm = cy.stub().returns(false);
+      cy.on('window:confirm', confirm);
+      cy.get(S.editCancel).click();
+      cy.wrap(confirm).should('have.been.calledOnceWith', UNSAVED_CHANGES_WARNING);
+      cy.get(S.field('type-individual')).check();
+      cy.get(first).should('have.value', 'Retained');
+      cy.get('@corrected.all').should('have.length', 0);
+      cy.get(S.editSave).click();
+      cy.wait('@corrected').then(({ request }) => {
+        const group = request.body.minor_creditor_details;
+        expect(request.headers['if-match']).to.eq('"7"');
+        expect(group.party_details.organisation_details).to.eq(null);
+        expect(group.party_details.individual_details.forenames).to.eq('Retained');
+        expect(group.address_details.address_line_1).to.eq('Updated address');
+        expect(group.bank_account_details.uk_bank_details.payment_reference).to.eq('Updated payment');
+      });
+      cy.contains(saved).should('be.visible');
+      route().should('eq', returnPath);
+      cy.get('@corrected.all').should('have.length', 1);
     },
   );
 

@@ -397,6 +397,21 @@ describe('CasesMinorCreditorDetailsFormComponent', () => {
       expect(render(data).componentInstance.form.controls[field].hasError('maxlength')).toBe(true);
     });
 
+    it('keeps edits to the original identity for correction without validating it while inactive', () => {
+      const { form } = account().componentInstance;
+      const name = form.controls[F.organisationName];
+      name.setValue('Amended organisation');
+      form.controls[F.creditorType].setValue('individual');
+      expect(name.disabled).toBe(true);
+      expect(form.value[F.organisationName]).toBeUndefined();
+      form.controls[F.firstNames].setValue('Proposed');
+      form.controls[F.creditorType].setValue('organisation');
+      expect(name.enabled).toBe(true);
+      expect(name.value).toBe('Amended organisation');
+      expect(form.controls[F.firstNames].value).toBeNull();
+      expect(form.valid).toBe(true);
+    });
+
     it('applies the name limit to a new identity after switching type', () => {
       const { form } = account({ ...validOrganisationNone(), [F.organisationName]: 'Z'.repeat(60) }).componentInstance;
       form.controls[F.creditorType].setValue('individual');

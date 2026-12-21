@@ -13,6 +13,8 @@ export class AccountEditorShellComponent<Entry extends { key: number }> {
   readonly state = input.required<Pick<AccountEditorFacade<Entry, never>, 'entry' | 'pending' | 'phase' | 'error'>>();
   readonly opening = input.required<boolean>();
   readonly heading = input.required<string>();
+  readonly activityLabel = input<string>();
+  readonly returnLabel = input<string>();
   readonly alertId = input.required<string>();
   readonly savedPrefix = input.required<string>();
   readonly savedMessage = input.required<string>();

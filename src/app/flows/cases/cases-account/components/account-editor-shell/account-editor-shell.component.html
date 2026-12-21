@@ -2,7 +2,7 @@
   <app-account-details-read-error [failure]="state().error()" [label]="heading()" [alertId]="alertId()" />
   @if (opening()) {
     <h1 class="govuk-heading-l">{{ heading() }}</h1>
-    <output class="govuk-body govuk-!-display-block">Loading {{ heading() }}</output>
+    <output class="govuk-body govuk-!-display-block">Loading {{ activityLabel() ?? heading() }}</output>
   } @else if (state().phase() === 'saved') {
     <h1 class="govuk-heading-l">{{ heading() }}</h1>
     <app-account-details-freshness
@@ -13,11 +13,11 @@
       [confirmationMessage]="savedMessage()"
     />
     <a id="account-editor-return" class="govuk-link" [href]="returnPath()" (click)="returnToAccount.emit($event)"
-      >Return to {{ heading() }}</a
+      >Return to {{ returnLabel() ?? heading() }}</a
     >
   } @else {
     @if (state().pending()) {
-      <output class="govuk-body govuk-!-display-block">Saving {{ heading() }}</output>
+      <output class="govuk-body govuk-!-display-block">Saving {{ activityLabel() ?? heading() }}</output>
     }
     @for (row of entries(); track row.key) {
       <ng-container [ngTemplateOutlet]="formTemplate()" [ngTemplateOutletContext]="row.context" />

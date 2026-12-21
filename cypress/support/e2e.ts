@@ -1,4 +1,3 @@
-import { setFixtureLogin } from './fixture-login';
 import { installDraftCasefileCleanup } from './draftCasefiles';
 import { restoreAuthenticatedSession } from '../e2e/actions/login.actions';
 import './commands';
@@ -20,5 +19,3 @@ Cypress.on('uncaught:exception', (err) => {
 
   return true;
 });
-
-beforeEach(() => setFixtureLogin(undefined));

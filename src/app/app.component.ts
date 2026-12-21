@@ -1,4 +1,3 @@
-import { injectSessionRedirect } from '@hmcts/opal-frontend-common/services/session-service';
 import {
   APPLICANT_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
@@ -6,7 +5,7 @@ import {
 } from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from './flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { Component, NgZone, OnDestroy, OnInit, PLATFORM_ID, inject, DOCUMENT, computed } from '@angular/core';
-import { Subject, filter, from, map, startWith, takeUntil, tap } from 'rxjs';
+import { Observable, Subject, filter, from, map, of, startWith, takeUntil, takeWhile, tap, timer } from 'rxjs';
 import { CommonModule, isPlatformBrowser, Location } from '@angular/common';
 import {
   ActivatedRouteSnapshot,
@@ -35,6 +34,8 @@ import {
 import { GovukFooterComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-footer';
 import { HEADER_LINKS, FOOTER_LINKS } from '@hmcts/opal-frontend-common/constants';
 import { SSO_ENDPOINTS } from '@hmcts/opal-frontend-common/services/auth-service/constants';
+import { DateService } from '@hmcts/opal-frontend-common/services/date-service';
+import { injectSessionRedirect, SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
@@ -88,6 +89,7 @@ export class AppComponent implements OnInit, OnDestroy {
         event instanceof NavigationError,
     ),
   );
+  private readonly POLL_INTERVAL = 60;
   private readonly dashboardRouteByType: Record<DashboardPageType, string[]> = {
     search: ['/', DASHBOARD_ROUTING_PATHS.root, DASHBOARD_ROUTING_PATHS.children.search],
     cases: ['/', DASHBOARD_ROUTING_PATHS.root, DASHBOARD_ROUTING_PATHS.children.cases],
@@ -97,8 +99,13 @@ export class AppComponent implements OnInit, OnDestroy {
 
   protected readonly headerLinks = HEADER_LINKS;
   protected readonly footerLinks = FOOTER_LINKS;
-  protected readonly sessionRedirect = injectSessionRedirect();
 
+  protected readonly sessionRedirect = injectSessionRedirect();
+  public dateService = inject(DateService);
+  public minutesRemaining$!: Observable<number>;
+  public thresholdInMinutes!: number;
+  public showExpiredWarning = false;
+  public readonly sessionService = inject(SessionService);
   public readonly globalStore = inject(GlobalStore);
   public readonly bannerErrorAnnouncement = computed(() => {
     const { title, message, operationId } = this.globalStore.bannerError();
@@ -142,6 +149,69 @@ export class AppComponent implements OnInit, OnDestroy {
         this.launchDarklyService.initializeLaunchDarklyClient();
       });
     }
+  }
+
+  /**
+   * Initializes the timeout interval for token expiry.
+   * If the platform is not browser or the token expiry is not available, the method returns early.
+   * Otherwise, it sets up the timer subscription based on the expiry time.
+   */
+  private initializeTimeoutInterval(): void {
+    if (!this.globalStore.tokenExpiry()) {
+      return;
+    }
+
+    const { expiry, warningThresholdInMilliseconds } = this.globalStore.tokenExpiry();
+    this.thresholdInMinutes = this.dateService.convertMillisecondsToMinutes(warningThresholdInMilliseconds ?? 0);
+
+    if (!expiry) {
+      return;
+    }
+
+    this.setupTimerSub(expiry);
+  }
+
+  /**
+   * Sets up a timer subscription to calculate the remaining minutes until the specified expiry time.
+   * @param expiry - The expiry time in ISO format.
+   */
+  private setupTimerSub(expiry: string) {
+    const expiryTime = this.dateService.getFromIso(expiry);
+    timer(0, this.POLL_INTERVAL * 1000)
+      .pipe(
+        map(() => this.dateService.calculateMinutesDifference(this.dateService.getDateNow(), expiryTime)),
+        tap((remainingMinutes) => {
+          this.ngZone.run(() => {
+            this.minutesRemaining$ = of(remainingMinutes);
+            this.showExpiredWarning = remainingMinutes === 0;
+          });
+        }),
+        takeWhile((remainingMinutes) => remainingMinutes > 0, true),
+        takeUntil(this.ngUnsubscribe),
+      )
+      .subscribe();
+  }
+
+  /**
+   * Sets up the token expiry mechanism by subscribing to the token expiry observable.
+   * When the token expiry event is triggered, it runs the timeout initialization logic outside of Angular's zone.
+   * This helps in avoiding unnecessary change detection cycles.
+   *
+   * @private
+   * @returns {void}
+   */
+  private setupTokenExpiry(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    this.sessionService
+      .getTokenExpiry()
+      .pipe(takeUntil(this.ngUnsubscribe))
+      .subscribe(() => {
+        this.ngZone.runOutsideAngular(() => {
+          this.initializeTimeoutInterval();
+        });
+      });
   }
 
   /**
@@ -297,6 +367,7 @@ export class AppComponent implements OnInit, OnDestroy {
         )
         .subscribe();
     }
+    this.setupTokenExpiry();
     this.trackPageViews();
   }
 

@@ -45,10 +45,7 @@ export const dashboardSectionPermissionsGuard: CanActivateFn = async (route, sta
     return denied;
   }
   try {
-    const userState = await firstValueFrom(opalUserService.getLoggedInUserState({ requireResponse: true }), {
-      defaultValue: false as const,
-    });
-    if (userState === false) return false;
+    const userState = await firstValueFrom(opalUserService.getLoggedInUserState());
     return canAccessFinesPrimaryNavigationSection(sectionKey, userState, {
       [RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG]: enabled,
     })

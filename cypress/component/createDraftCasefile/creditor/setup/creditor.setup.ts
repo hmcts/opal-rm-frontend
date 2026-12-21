@@ -9,10 +9,11 @@ import { TestBed } from '@angular/core/testing';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
+import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { patchState, type WritableStateSource } from '@ngrx/signals';
 import { ChildrenOutletContexts, provideRouter, Router, RouterOutlet } from '@angular/router';
 import { mount } from 'cypress/angular';
-import { defer, finalize, Observable, of } from 'rxjs';
+import { defer, EMPTY, finalize, Observable, of } from 'rxjs';
 import { AppComponent } from 'src/app/app.component';
 import { HIDE_PRIMARY_NAV_ROUTE_DATA_KEY } from 'src/app/constants/route-data.constant';
 import { CasesCreateCasefileComponent } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile.component';
@@ -138,6 +139,7 @@ export function setupCreditor({
         ]),
         useHttpCountries ? provideHttpClient(withInterceptors([httpErrorInterceptor])) : provideHttpClient(),
         { provide: AppInsightsService, useValue: { logException: cy.stub(), logPageView: cy.stub() } },
+        { provide: SessionService, useValue: { getTokenExpiry: () => EMPTY } },
         {
           provide: LaunchDarklyService,
           useValue: {

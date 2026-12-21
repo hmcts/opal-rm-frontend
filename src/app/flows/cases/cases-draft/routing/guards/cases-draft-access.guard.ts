@@ -17,10 +17,7 @@ export const casesDraftAccessGuard: CanActivateFn = async (route, state) => {
   if (released === null) return false;
   if (!released) return denied;
   try {
-    const user = await firstValueFrom(users.getLoggedInUserState({ requireResponse: true }), {
-      defaultValue: false as const,
-    });
-    if (user === false) return false;
+    const user = await firstValueFrom(users.getLoggedInUserState());
     return resolveCasesDraftIdentity(user, released) ? true : denied;
   } catch (error) {
     return sessionGuardFailure(error) ?? denied;

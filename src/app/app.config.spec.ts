@@ -87,18 +87,6 @@ describe('appConfig', () => {
     expect(initializeApp).not.toHaveBeenCalled();
   });
 
-  it('pins the login context before the first protected request', () => {
-    const http = TestBed.inject(HttpClient);
-    const backend = TestBed.inject(HttpTestingController);
-    const value = crypto.randomUUID();
-    http.get('/sso/authenticated').subscribe();
-    backend.expectOne('/sso/authenticated').flush(true, { headers: { 'X-Opal-Login': value } });
-    http.get('/opal-user-service/users').subscribe();
-    const next = backend.expectOne('/opal-user-service/users');
-    expect(next.request.headers.get('X-Opal-Login')).toBe(value);
-    next.flush({});
-    backend.verify();
-  });
   it('resets the scroll position to the top for new navigations', () => {
     const routerScrollerProvider = findProvider(appConfig.providers, (provider) => {
       const providerLabel = provider.provide?.toString?.() ?? '';

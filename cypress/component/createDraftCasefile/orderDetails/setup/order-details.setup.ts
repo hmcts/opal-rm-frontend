@@ -1,7 +1,9 @@
 import { CasesDraftCasefileStore } from 'src/app/flows/cases/cases-draft/stores/cases-draft-casefile.store';
+import { EMPTY } from 'rxjs';
 import { AppComponent } from 'src/app/app.component';
 import { HIDE_PRIMARY_NAV_ROUTE_DATA_KEY } from 'src/app/constants/route-data.constant';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { SAVED_RESPONDENT } from '../../mocks/respondent-details.mock';
 import { SAVED_APPLICANT_INDIVIDUAL } from '../../mocks/applicant-individual.mock';
@@ -75,6 +77,7 @@ export const setupOrderDetails = (
         provideHttpClient(withInterceptors([httpErrorInterceptor, httpRetryInterceptor])),
         { provide: CasesCreateCasefileStore, useValue: store },
         { provide: AppInsightsService, useValue: { logException: cy.stub(), logPageView: cy.stub() } },
+        { provide: SessionService, useValue: { getTokenExpiry: () => EMPTY } },
         {
           provide: LaunchDarklyService,
           useValue: {

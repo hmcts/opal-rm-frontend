@@ -4,6 +4,7 @@ import { AppComponent } from 'src/app/app.component';
 import { HIDE_PRIMARY_NAV_ROUTE_DATA_KEY } from 'src/app/constants/route-data.constant';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { patchState, type WritableStateSource } from '@ngrx/signals';
+import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
@@ -17,7 +18,7 @@ import { TestBed } from '@angular/core/testing';
 import { ChildrenOutletContexts, provideRouter, Router, RouterOutlet } from '@angular/router';
 import { canDeactivateGuard } from '@hmcts/opal-frontend-common/guards/can-deactivate';
 import { mount } from 'cypress/angular';
-import { defer, finalize, Observable, of } from 'rxjs';
+import { defer, EMPTY, finalize, Observable, of } from 'rxjs';
 import { CasesCreateCasefileComponent } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile.component';
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-case-types.constant';
 import { CASES_CREATE_CASEFILE_TASK_STATUSES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-task-statuses.constant';
@@ -147,6 +148,7 @@ export function setupOrderTerms({
         ]),
         provideHttpClient(withInterceptors([httpErrorInterceptor, httpRetryInterceptor])),
         { provide: AppInsightsService, useValue: { logException: cy.stub(), logPageView: cy.stub() } },
+        { provide: SessionService, useValue: { getTokenExpiry: () => EMPTY } },
         {
           provide: LaunchDarklyService,
           useValue: {

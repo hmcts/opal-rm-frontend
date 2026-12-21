@@ -4,10 +4,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NavigationStart, provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appConfig } from '../../../../app.config';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
+import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { AppComponent } from '../../../../app.component';
@@ -53,6 +55,7 @@ describe('checker HTTP boundary through production interceptors and application 
             initializeLaunchDarklyChangeListener: vi.fn(),
           },
         },
+        { provide: SessionService, useValue: { getTokenExpiry: () => of({ expiry: null }) } },
       ],
     });
     const store = TestBed.inject(GlobalStore);
@@ -87,17 +90,13 @@ describe('checker HTTP boundary through production interceptors and application 
     fixture.detectChanges();
   }
 
-  it('preserves the pinned login and uses ordinary errors after a blocked or uncertain submission', async () => {
+  it('handles session outages and ordinary network failures without replaying a submission', async () => {
     const client = TestBed.inject(HttpClient);
-    const login = crypto.randomUUID();
-    client.get('/sso/authenticated').subscribe();
-    http.expectOne('/sso/authenticated').flush(true, { headers: { 'X-Opal-Login': login } });
     const url = '/opal-maintenance-service/draft-casefiles';
     const error = vi.fn();
     const send = async () => {
       client.post(url, { business_unit_id: 44 }).subscribe({ error });
       const request = await vi.waitFor(() => http.expectOne(url));
-      expect(request.request.headers.get('X-Opal-Login')).toBe(login);
       expect(request.request.method).toBe('POST');
       return request;
     };
@@ -346,6 +345,7 @@ describe('inputter all-rejected HTTP through production interceptors and applica
             initializeLaunchDarklyChangeListener: vi.fn(),
           },
         },
+        { provide: SessionService, useValue: { getTokenExpiry: () => of({ expiry: null }) } },
       ],
     });
     const store = TestBed.inject(GlobalStore);

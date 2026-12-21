@@ -29,10 +29,7 @@ export const dashboardLandingGuard: CanActivateFn = async (route, state): Promis
     return denied;
   }
   try {
-    const userState = await firstValueFrom(opalUserService.getLoggedInUserState({ requireResponse: true }), {
-      defaultValue: false as const,
-    });
-    if (userState === false) return false;
+    const userState = await firstValueFrom(opalUserService.getLoggedInUserState());
     const destination = getDashboardLandingType(NAVIGATION_BAR_CONFIGURATION, userState, {
       [RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG]: enabled,
     });

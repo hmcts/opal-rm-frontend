@@ -7,9 +7,11 @@ import type { Routes } from '@angular/router';
 import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
+import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { mount } from 'cypress/angular';
 import type { StaticResponse } from 'cypress/types/net-stubbing';
+import { NEVER } from 'rxjs';
 import { AppComponent } from 'src/app/app.component';
 import { CasesCreateCasefileComponent } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile.component';
 import { CASES_CREATE_CASEFILE_APPLICANT_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-applicant-types.constant';
@@ -90,6 +92,7 @@ export const setupRespondentDetails = ({
           provide: AppInsightsService,
           useValue: { logException: appInsightsLogException, logPageView: () => null },
         },
+        { provide: SessionService, useValue: { getTokenExpiry: () => NEVER } },
         {
           provide: LaunchDarklyService,
           useValue: {

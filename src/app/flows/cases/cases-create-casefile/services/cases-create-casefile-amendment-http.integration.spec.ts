@@ -12,6 +12,7 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
 import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch-darkly-service';
+import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { AppComponent } from '../../../../app.component';
 import { appConfig } from '../../../../app.config';
@@ -69,6 +70,7 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
         { provide: REDIRECT_TO_SSO, useValue: vi.fn() },
         { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(user), clearUserStateCache: vi.fn() } },
         { provide: AppInsightsService, useValue: { logException: vi.fn(), logPageView: vi.fn() } },
+        { provide: SessionService, useValue: { getTokenExpiry: () => of({ expiry: null }) } },
         {
           provide: LaunchDarklyService,
           useValue: {

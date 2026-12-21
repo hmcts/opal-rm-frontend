@@ -423,13 +423,18 @@ describe('RM browser routing', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
-  it('cancels the shared state request when the login is invalidated', async () => {
+  it.each([200, 401])('ignores a late shared state response (%s) after invalidation', async (status) => {
     const navigation = router.navigateByUrl(inputter);
     const state = await authenticateAndWaitForState();
     await router.navigateByUrl(publicPage);
     expect(await navigation).toBe(false);
     users.clearUserStateCache();
-    expect(state.cancelled).toBe(true);
+    expect(state.cancelled).toBe(false);
+    if (status === 401) {
+      state.flush('Unauthorized', unauthorized);
+    } else {
+      state.flush(activeAccount());
+    }
     expect(router.url).toBe(publicPage);
     expect(store.userState()).toEqual({});
     expect(protectedResolverCalls).toBe(0);

@@ -9,6 +9,7 @@ import { AccountDetailsFreshnessComponent } from '../../../components/account-de
 import { MojButtonMenuComponent } from '@hmcts/opal-frontend-common/components/moj/moj-button-menu';
 import type { RespondentAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
+  CASE_TYPE_SEGMENT,
   RESPONDENT_ACCOUNT_ROUTE,
   type RespondentAccountActionInfo,
 } from '../../routing/cases-account-respondent-navigation';
@@ -51,12 +52,12 @@ export class RespondentAccountHeaderComponent {
   protected readonly actionLinks = computed(() => {
     const id = this.header()?.respondentAccountId;
     if (this.actionsDenied()) {
-      const denied = [RESPONDENT_ACCOUNT_ROUTE, id, 'respondent', 'change', 'permission-denied'];
-      return { note: denied, caseType: denied };
+      const denied = (entity: string) => [RESPONDENT_ACCOUNT_ROUTE, id, entity, 'change', 'permission-denied'];
+      return { note: denied('respondent'), caseType: denied(CASE_TYPE_SEGMENT) };
     }
     return {
       note: [RESPONDENT_ACCOUNT_ROUTE, id, 'note', 'add'],
-      caseType: [RESPONDENT_ACCOUNT_ROUTE, id, 'case-type', 'change'],
+      caseType: [RESPONDENT_ACCOUNT_ROUTE, id, CASE_TYPE_SEGMENT, 'change'],
     };
   });
 

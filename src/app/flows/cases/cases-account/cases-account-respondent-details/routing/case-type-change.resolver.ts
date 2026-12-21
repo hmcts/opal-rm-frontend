@@ -1,0 +1,32 @@
+import type { RespondentAccountHeaderSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import { createAccountEditorResolver } from '../../routing/account-editor.resolver';
+import type { AccountDetailsRead } from '../../services/account-details-read.service';
+import type { CaseTypeChangeEntry } from '../interfaces/case-type-change-entry.interface';
+import {
+  CASE_TYPE_SEGMENT,
+  RESPONDENT_ACCOUNT_ID_PARAM,
+  RESPONDENT_ACCOUNT_ROUTE,
+} from './cases-account-respondent-navigation';
+
+export function prepareCaseTypeChange(
+  id: number,
+  { body, etag }: AccountDetailsRead<RespondentAccountHeaderSummary>,
+): Omit<CaseTypeChangeEntry, 'key'> {
+  if (body.respondentAccountId !== id || !etag?.trim()) throw new Error('Invalid case type change context');
+  return { header: body, etag };
+}
+
+export const caseTypeChangeResolver = createAccountEditorResolver<
+  RespondentAccountHeaderSummary,
+  never,
+  CaseTypeChangeEntry,
+  never
+>(() => ({
+  admission: {
+    idParam: RESPONDENT_ACCOUNT_ID_PARAM,
+    accountRoute: RESPONDENT_ACCOUNT_ROUTE,
+    entity: CASE_TYPE_SEGMENT,
+    header: (service, id) => service.getRespondentAccountHeaderSummary(id),
+  },
+  prepareHeader: prepareCaseTypeChange,
+}));

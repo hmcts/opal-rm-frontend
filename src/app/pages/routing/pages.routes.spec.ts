@@ -68,6 +68,7 @@ describe('page routes', () => {
       'authority/change/permission-denied',
       'note/add',
       'case-type/change',
+      'case-type/change/permission-denied',
       'comment/change',
     ]);
   });

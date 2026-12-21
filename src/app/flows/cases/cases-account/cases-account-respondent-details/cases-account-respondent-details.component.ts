@@ -1,3 +1,4 @@
+import { CaseTypeChangeStore } from './stores/case-type-change.store';
 import { AuthorityChangeStore } from './stores/authority-change.store';
 import { RespondentAccountChangeStore } from './stores/respondent-account-change.store';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
@@ -98,6 +99,7 @@ export class CasesAccountRespondentDetailsComponent {
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
   );
 
+  private readonly caseTypeChangeState = inject(CaseTypeChangeStore);
   private readonly authorityChangeState = inject(AuthorityChangeStore);
   private readonly changeState = inject(RespondentAccountChangeStore);
   private readonly route = inject(ActivatedRoute);
@@ -215,16 +217,9 @@ export class CasesAccountRespondentDetailsComponent {
         if (!details) return;
         if (this.state.open(details)) {
           this.refreshing.set(false);
-          const authoritySaved = this.authorityChangeState.takeSaved(details.accountId);
-          const respondentSaved = this.changeState.takeSaved(details.accountId);
-          this.savedMessage.set(
-            authoritySaved
-              ? ACCOUNT_DETAILS_BANNER_MESSAGES.authorityUpdated
-              : ACCOUNT_DETAILS_BANNER_MESSAGES.respondentUpdated,
-          );
-          this.savedConfirmation.set(
-            (fragment === AUTHORITY_TAB && authoritySaved) || (fragment === 'respondent' && respondentSaved),
-          );
+          this.consumeSavedChanges(details.accountId, fragment);
+        } else if (fragment) {
+          this.dismissCaseTypeConfirmation();
         }
         this.state.selectTab(respondentAccountTab(fragment));
       });
@@ -252,8 +247,27 @@ export class CasesAccountRespondentDetailsComponent {
     );
   }
 
+  private consumeSavedChanges(accountId: number, fragment: string | null): void {
+    const messages = ACCOUNT_DETAILS_BANNER_MESSAGES;
+    const receipts = [
+      { tab: null, saved: this.caseTypeChangeState.takeSaved(accountId), message: messages.caseTypeUpdated },
+      { tab: AUTHORITY_TAB, saved: this.authorityChangeState.takeSaved(accountId), message: messages.authorityUpdated },
+      { tab: 'respondent', saved: this.changeState.takeSaved(accountId), message: messages.respondentUpdated },
+    ];
+    const receipt = receipts.find((item) => item.saved && item.tab === fragment);
+    this.savedConfirmation.set(!!receipt);
+    if (receipt) this.savedMessage.set(receipt.message);
+  }
+
+  private dismissCaseTypeConfirmation(): void {
+    if (this.savedMessage() === ACCOUNT_DETAILS_BANNER_MESSAGES.caseTypeUpdated) this.savedConfirmation.set(false);
+  }
+
   protected refreshAccount(): void {
-    if (this.state.refresh()) this.refreshing.set(true);
+    if (this.state.refresh()) {
+      this.dismissCaseTypeConfirmation();
+      this.refreshing.set(true);
+    }
   }
 
   protected dismissFreshness(): void {

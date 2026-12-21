@@ -38,7 +38,7 @@ properties([
   ])
 ])
 
-@Library('Infrastructure@2.19.0')
+@Library('Infrastructure@2.19.1')
 
 String type = 'angular'
 @Field String opalName = 'opal'

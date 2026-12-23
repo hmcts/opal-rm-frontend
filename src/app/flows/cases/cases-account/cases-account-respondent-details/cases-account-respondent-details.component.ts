@@ -1,3 +1,4 @@
+import { CommentChangeStore } from './stores/comment-change.store';
 import { CaseTypeChangeStore } from './stores/case-type-change.store';
 import { AuthorityChangeStore } from './stores/authority-change.store';
 import { RespondentAccountChangeStore } from './stores/respondent-account-change.store';
@@ -99,6 +100,7 @@ export class CasesAccountRespondentDetailsComponent {
     inject(Router).currentNavigation()?.extras.info === RESPONDENT_ACTION_CANCEL_INFO,
   );
 
+  private readonly commentChangeState = inject(CommentChangeStore);
   private readonly caseTypeChangeState = inject(CaseTypeChangeStore);
   private readonly authorityChangeState = inject(AuthorityChangeStore);
   private readonly changeState = inject(RespondentAccountChangeStore);
@@ -219,7 +221,7 @@ export class CasesAccountRespondentDetailsComponent {
           this.refreshing.set(false);
           this.consumeSavedChanges(details.accountId, fragment);
         } else if (fragment) {
-          this.dismissCaseTypeConfirmation();
+          this.dismissOverviewConfirmation();
         }
         this.state.selectTab(respondentAccountTab(fragment));
       });
@@ -250,6 +252,7 @@ export class CasesAccountRespondentDetailsComponent {
   private consumeSavedChanges(accountId: number, fragment: string | null): void {
     const messages = ACCOUNT_DETAILS_BANNER_MESSAGES;
     const receipts = [
+      { tab: null, saved: this.commentChangeState.takeSaved(accountId), message: messages.commentUpdated },
       { tab: null, saved: this.caseTypeChangeState.takeSaved(accountId), message: messages.caseTypeUpdated },
       { tab: AUTHORITY_TAB, saved: this.authorityChangeState.takeSaved(accountId), message: messages.authorityUpdated },
       { tab: 'respondent', saved: this.changeState.takeSaved(accountId), message: messages.respondentUpdated },
@@ -259,13 +262,15 @@ export class CasesAccountRespondentDetailsComponent {
     if (receipt) this.savedMessage.set(receipt.message);
   }
 
-  private dismissCaseTypeConfirmation(): void {
-    if (this.savedMessage() === ACCOUNT_DETAILS_BANNER_MESSAGES.caseTypeUpdated) this.savedConfirmation.set(false);
+  private dismissOverviewConfirmation(): void {
+    const { caseTypeUpdated, commentUpdated } = ACCOUNT_DETAILS_BANNER_MESSAGES;
+    const message = this.savedMessage();
+    if (message === caseTypeUpdated || message === commentUpdated) this.savedConfirmation.set(false);
   }
 
   protected refreshAccount(): void {
     if (this.state.refresh()) {
-      this.dismissCaseTypeConfirmation();
+      this.dismissOverviewConfirmation();
       this.refreshing.set(true);
     }
   }

@@ -5,10 +5,7 @@ import { RouterLink } from '@angular/router';
 import { MojBadgeComponent } from '@hmcts/opal-frontend-common/components/moj/moj-badge';
 import type { RespondentAccountAtAGlance } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { RESPONDENT_ACCOUNT_SUMMARY_TAB_CONTENT_STYLES } from '../../constants/respondent-account-summary-tab-content-styles.constant';
-import {
-  RESPONDENT_ACCOUNT_ROUTE,
-  type RespondentAccountActionInfo,
-} from '../../routing/cases-account-respondent-navigation';
+import { RESPONDENT_ACCOUNT_ROUTE, COMMENT_SEGMENT } from '../../routing/cases-account-respondent-navigation';
 import { type AccountDisplayRow, applicantRows, respondentRows } from '../../utils/respondent-account-display';
 
 function rowContext(rows: AccountDisplayRow[]) {
@@ -38,19 +35,15 @@ export class RespondentAccountAtAGlanceComponent {
     const applicant = this.summary().applicant;
     return applicant?.kind === 'individual' && applicant.restricted === true;
   });
-  protected readonly commentInfo = computed<RespondentAccountActionInfo>(() => ({
-    ...this.actionInfo(),
-    comment: this.comment() === null ? 'add' : 'change',
-  }));
   protected readonly commentLink = computed(() => [
     RESPONDENT_ACCOUNT_ROUTE,
     this.summary().respondentAccountId,
-    'comment',
+    COMMENT_SEGMENT,
     'change',
+    ...(this.changeAccess() === 'denied' ? ['permission-denied'] : []),
   ]);
 
   public readonly summary = input.required<RespondentAccountAtAGlance>();
   public readonly canOpenApplicant = input(false);
-  public readonly showActions = input.required<boolean>();
-  public readonly actionInfo = input.required<RespondentAccountActionInfo>();
+  public readonly changeAccess = input.required<'hidden' | 'allowed' | 'denied'>();
 }

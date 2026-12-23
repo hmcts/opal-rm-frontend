@@ -2,6 +2,7 @@ import { CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS } from './constants/cases-accoun
 
 export const RESPONDENT_ACCOUNT_ID_PARAM = 'respondentAccountId';
 export const CASE_TYPE_SEGMENT = 'case-type';
+export const COMMENT_SEGMENT = 'comment';
 export const AUTHORITY_TAB = 'authority';
 export const RESPONDENT_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS.root}`;
 export const RESPONDENT_ACCOUNT_DETAILS_FLAG = 'release-1c-rm-account-details';
@@ -19,7 +20,6 @@ export type RespondentAccountTab = 'at-a-glance' | 'respondent' | typeof AUTHORI
 
 export interface RespondentAccountActionInfo {
   returnTab: RespondentAccountTab;
-  comment?: 'add' | 'change';
 }
 
 export function respondentAccountTab(value: unknown): RespondentAccountTab {

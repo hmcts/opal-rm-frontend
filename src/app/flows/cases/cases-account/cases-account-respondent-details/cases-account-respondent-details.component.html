@@ -72,8 +72,7 @@
         <app-respondent-account-at-a-glance
           [summary]="summary"
           [canOpenApplicant]="canOpenApplicant()"
-          [showActions]="showActions()"
-          [actionInfo]="actionInfo()"
+          [changeAccess]="changeAccess()"
         />
       }
     } @else if (tab() === authorityTabKey && canViewRespondentTab()) {

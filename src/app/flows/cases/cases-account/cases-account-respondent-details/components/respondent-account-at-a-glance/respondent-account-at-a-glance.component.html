@@ -58,14 +58,8 @@
         <span aria-hidden="true">—</span><span class="govuk-visually-hidden">No data</span>
       }
     </p>
-    @if (showActions()) {
-      <a
-        [class]="style.changeLink"
-        id="respondent-account-change-comment"
-        [routerLink]="commentLink()"
-        [info]="commentInfo()"
-        [state]="commentInfo()"
-      >
+    @if (changeAccess() !== 'hidden') {
+      <a [class]="style.changeLink" id="respondent-account-change-comment" [routerLink]="commentLink()">
         @if (comment()) {
           Change<span class="govuk-visually-hidden"> comment</span>
         } @else {

@@ -10,6 +10,7 @@ import { Title } from '@angular/platform-browser';
 import {
   type ActivatedRouteSnapshot,
   convertToParamMap,
+  GuardsCheckStart,
   provideRouter,
   ResolveStart,
   Router,
@@ -52,6 +53,7 @@ describe('Respondent account routes', () => {
     'case-type/change',
     'case-type/change/permission-denied',
     'comment/change',
+    'comment/change/permission-denied',
     'details#authority',
     'authority/change',
     'authority/change/permission-denied',
@@ -147,6 +149,7 @@ describe('Respondent account routes', () => {
           { path: 'access-denied', component: AccessDeniedPage },
           commonRouting.find((route) => route.path === 'error/permission-denied')!,
           { path: 'account-created', component: AccountCreatedPage },
+          { path: 'blocked', component: AccessDeniedPage, canActivate: [() => false] },
           { path: 'sign-in', component: SignInPage },
           error,
         ]),
@@ -506,17 +509,12 @@ describe('Respondent account routes', () => {
     );
   });
 
-  it.each([undefined, ' \n '])('offers Add comment for an absent or blank comment (%j)', async (comment) => {
-    getSummary.mockReturnValueOnce(
-      of({
-        body: {
-          ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
-          applicant: null,
-          comment,
-        },
-        etag: RESPONDENT_ACCOUNT_ETAG,
-      }),
-    );
+  it.each([undefined, null, ' \n '])('offers Add comment for an absent or blank comment (%j)', async (comment) => {
+    const sparse = of({
+      body: { ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, applicant: null, comment },
+      etag: RESPONDENT_ACCOUNT_ETAG,
+    });
+    getSummary.mockReturnValueOnce(sparse).mockReturnValueOnce(sparse);
     flags.set({ [key]: true });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(root + '/details');
@@ -534,7 +532,8 @@ describe('Respondent account routes', () => {
     TestBed.tick();
 
     expect(TestBed.inject(Router).url).toBe(root + '/comment/change');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Add comment');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Comment');
+    expect(harness.routeNativeElement?.querySelector('textarea')?.value).toBe('');
   });
 
   it('opens an action and builds Cancel from the account and validated origin', async () => {
@@ -552,7 +551,7 @@ describe('Respondent account routes', () => {
     harness.detectChanges();
     expect(cancel()?.getAttribute('href')).toBe(root + '/details');
 
-    await harness.navigateByUrl(root + '/comment/change');
+    await harness.navigateByUrl(root + '/comment/change/permission-denied');
     expect(cancel()?.getAttribute('href')).toBe(root + '/details');
     expectNoAccountReads();
   });
@@ -565,7 +564,7 @@ describe('Respondent account routes', () => {
       '#respondent-account-change-case-type',
       'You do not have permission for this',
     ],
-    ['comment/change', '', '#respondent-account-change-comment', 'Change comment'],
+    ['comment/change', '', '#respondent-account-change-comment', 'Comment'],
   ])('restores the action context on browser Back and Forward for %s', async (child, origin, link, heading) => {
     flags.set({ [key]: true });
     if (child === 'case-type/change/permission-denied') {
@@ -588,7 +587,9 @@ describe('Respondent account routes', () => {
     await vi.waitFor(() => expect(router.url).toBe(actionUrl));
     harness.detectChanges();
     const cancel = () =>
-      harness.routeNativeElement?.querySelector<HTMLAnchorElement>('#respondent-account-placeholder-cancel');
+      harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
+        child === 'comment/change' ? '#cancel-comment' : '#respondent-account-placeholder-cancel',
+      );
     expect(cancel()?.getAttribute('href')).toBe(detailsUrl);
 
     location.back();
@@ -740,8 +741,8 @@ describe('Respondent account routes', () => {
 
   it('uses the bare details URL on initial navigation with an existing browser history state', async () => {
     flags.set({ [key]: true });
-    const actionUrl = root + '/comment/change';
-    TestBed.inject(Location).replaceState(actionUrl, '', { returnTab: 'authority', comment: 'add' });
+    const actionUrl = root + '/note/add';
+    TestBed.inject(Location).replaceState(actionUrl, '', { returnTab: 'authority' });
     const harness = await RouterTestingHarness.create();
     const router = TestBed.inject(Router);
     router.initialNavigation();
@@ -750,7 +751,7 @@ describe('Respondent account routes', () => {
 
     const cancel = harness.routeNativeElement?.querySelector('#respondent-account-placeholder-cancel');
     expect(cancel?.getAttribute('href')).toBe(root + '/details');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Add or change comment');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Add account note');
     expectNoAccountReads();
   });
 
@@ -764,19 +765,136 @@ describe('Respondent account routes', () => {
     expectNoAccountReads();
   });
 
-  it.each([
-    ['add', 'Add comment'],
-    ['change', 'Change comment'],
-  ])('uses the %s action as the comment heading and browser title', async (comment, heading) => {
+  it('opens the fresh comment under a fixed title regardless of stale action history', async () => {
     flags.set({ [key]: true });
-    const harness = await RouterTestingHarness.create();
+    const harness = await RouterTestingHarness.create(root + '/details');
+    getSummary.mockReturnValueOnce(
+      of({
+        body: { ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, comment: '  Changed since entry  ' },
+        etag: '"7"',
+      }),
+    );
     await TestBed.inject(Router).navigateByUrl(root + '/comment/change', {
-      info: { returnTab: 'respondent', comment },
+      info: { returnTab: 'respondent', comment: 'add' },
     });
     harness.detectChanges();
     await harness.fixture.whenStable();
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(heading);
-    expect(TestBed.inject(Title).getTitle()).toBe('OPAL - ' + heading);
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('h1')?.textContent).toBe('Comment');
+    expect(page.querySelector('textarea')?.value).toBe('Changed since entry');
+    expect(page.querySelector('#cancel-comment')?.getAttribute('href')).toBe(root + '/details');
+    expect(TestBed.inject(Title).getTitle()).toBe('OPAL - Add or change comment');
+  });
+
+  it.each([
+    ['  Synthetic account comment. ', null],
+    ['  Next\nline  ', 'Next\nline'],
+    ['  ', ''],
+  ] as const)('only confirms a changed comment for %j', async (text, expected) => {
+    flags.set({ [key]: true });
+    getSummary.mockReturnValueOnce(of({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag: '"7"' }));
+    const harness = await RouterTestingHarness.create(root + '/comment/change');
+    const page = harness.routeNativeElement!;
+    const field = page.querySelector('textarea')!;
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(expected === null);
+    page.querySelector<HTMLButtonElement>('#save-comment')!.click();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe(root + '/details'));
+    harness.detectChanges();
+    if (expected === null) expect(patchCase).not.toHaveBeenCalled();
+    else
+      expect(patchCase).toHaveBeenCalledExactlyOnceWith(
+        RESPONDENT_ACCOUNT_HEADER_MOCK,
+        { account_comment: expected },
+        '"7"',
+      );
+    expect(harness.routeNativeElement?.textContent?.includes('Comment updated.')).toBe(expected !== null);
+    await harness.navigateByUrl(root + '/details#authority');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Comment updated.');
+  });
+
+  it.each([true, false])(
+    'cancels the pending comment read and resumes only on a rejected departure (leaves %s)',
+    async (leaves) => {
+      flags.set({ [key]: true });
+      const pending = new Subject<{ body: typeof RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK; etag: string }>();
+      getSummary.mockReturnValueOnce(pending);
+      const harness = await RouterTestingHarness.create(root + '/comment/change');
+      expect(harness.routeNativeElement?.textContent).toContain('Loading comment');
+      const router = TestBed.inject(Router);
+      expect(await router.navigateByUrl(leaves ? root + '/note/add' : '/blocked')).toBe(leaves);
+      expect(pending.observed).toBe(false);
+      harness.detectChanges();
+      if (leaves) {
+        expect(getSummary).toHaveBeenCalledTimes(1);
+        expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Add account note');
+      } else {
+        expect(getSummary).toHaveBeenCalledTimes(2);
+        expect(harness.routeNativeElement?.querySelector('textarea')?.value).toBe(
+          RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK.comment,
+        );
+      }
+      expect(patchCase).not.toHaveBeenCalled();
+    },
+  );
+
+  it('retains the draft if the user declines to leave after an in-flight save fails', async () => {
+    flags.set({ [key]: true });
+    const response = new Subject<HttpResponse<unknown>>();
+    patchCase.mockReturnValueOnce(response);
+    const harness = await RouterTestingHarness.create(root + '/comment/change');
+    const page = harness.routeNativeElement!;
+    const field = page.querySelector('textarea')!;
+    field.value = 'Unsaved terms';
+    field.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('#save-comment')!.click();
+    const confirm = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
+    try {
+      const router = TestBed.inject(Router);
+      const checking = firstValueFrom(router.events.pipe(filter((event) => event instanceof GuardsCheckStart)));
+      const departure = router.navigateByUrl(root + '/note/add');
+      await checking;
+      expect(confirm).not.toHaveBeenCalled();
+      response.complete();
+      expect(await departure).toBe(false);
+      harness.detectChanges();
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(router.url).toBe(root + '/comment/change');
+      expect(page.querySelector('textarea')?.value).toBe('Unsaved terms');
+      expect(page.querySelector('#comment-change-error')).not.toBeNull();
+      expect(patchCase).toHaveBeenCalledOnce();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('drops the prior comment and updates the return links on account reuse', async () => {
+    flags.set({ [key]: true });
+    const harness = await RouterTestingHarness.create(root + '/comment/change');
+    const next = '/cases/account/respondent/11749';
+    const response = {
+      body: { ...RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, respondentAccountId: 11749, comment: 'Next account' },
+      etag: '"9"',
+    };
+    const delayed = new Subject<typeof response>();
+    getHeader.mockReturnValueOnce(
+      of({ body: { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountId: 11749 }, etag: '"9"' }),
+    );
+    getSummary.mockReturnValueOnce(delayed);
+    await harness.navigateByUrl(next + '/comment/change');
+    expect(harness.routeNativeElement?.querySelector('textarea')).toBeNull();
+    expect(harness.routeNativeElement?.textContent).toContain('Loading comment');
+    delayed.next(response);
+    delayed.complete();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('textarea')?.value).toBe('Next account');
+    expect(harness.routeNativeElement?.querySelector('#cancel-comment')?.getAttribute('href')).toBe(next + '/details');
+    await harness.navigateByUrl(root + '/comment/change/permission-denied');
+    await harness.navigateByUrl(next + '/comment/change/permission-denied');
+    expect(
+      harness.routeNativeElement?.querySelector('#respondent-account-placeholder-cancel')?.getAttribute('href'),
+    ).toBe(next + '/details');
   });
 
   it.each(['invalid', '9007199254740992'])('uses the application Error route for an invalid ID %s', async (id) => {

@@ -13,6 +13,7 @@ import {
   detailsPath,
   interceptAccountRead,
   setupRespondentOverview,
+  tabToFirstAccountControl,
 } from './setup/respondent-overview.setup';
 
 const buildTags = () => ['@JIRA-STORY:PO-11770', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
@@ -387,6 +388,23 @@ describe('PO-11770 Change case type', () => {
     expectReturn('REMO Out (CMS)');
     cy.wait('@accountSummary');
     cy.get(S.error('summary')).should('contain.text', 'SYN-READ');
+    cy.get('@patchType.all').should('have.length', 1);
+  });
+
+  it('AC5. should reach Refresh before Save Dismiss on a stale return', { tags: buildTags() }, () => {
+    open({ stale: true });
+    cy.get(S.caseTypeRadio(1)).click();
+    cy.get(S.saveCaseType).click();
+    expectPatch('REMO Out');
+    expectReturn('REMO Out');
+    cy.get(S.warning).should('be.visible');
+
+    tabToFirstAccountControl();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.get(S.caseTypeSaved).find('button').should('be.focused').and('have.text', 'Dismiss');
+    pressNativeEnter();
+    cy.get(S.caseTypeSaved).should('not.exist');
+    cy.get(S.warning).should('be.visible');
     cy.get('@patchType.all').should('have.length', 1);
   });
 

@@ -1,0 +1,65 @@
+@let prefix = accountType() + '-account';
+@if (showFreshness()) {
+  <app-account-details-freshness
+    [idPrefix]="prefix"
+    [warning]="warning()"
+    [confirmed]="confirmed()"
+    [refreshDisabled]="refreshDisabled()"
+    (refresh)="refresh.emit()"
+    (dismissConfirmation)="dismissConfirmation.emit()"
+  />
+}
+@let message = savedMessage();
+@if (message !== undefined) {
+  <app-account-details-freshness
+    [idPrefix]="accountType() + '-saved'"
+    [warning]="false"
+    [confirmed]="savedConfirmation()"
+    [refreshDisabled]="false"
+    [confirmationMessage]="message"
+    (dismissConfirmation)="dismissSaved.emit()"
+  />
+}
+<header [id]="prefix + '-header'">
+  @if (tagLabel(); as label) {
+    <opal-lib-govuk-tag [tagId]="prefix + '-type'" [tagClasses]="tagClasses()">{{ label }}</opal-lib-govuk-tag>
+  }
+  <opal-lib-custom-page-header>
+    <ng-container pageHeaderHeading>
+      <app-account-summary-heading [idPrefix]="prefix" [accountNumber]="accountNumber()" [heading]="heading()" />
+    </ng-container>
+    <ng-container pageHeaderButtons>
+      @if (noteLink(); as note) {
+        <a
+          class="govuk-button govuk-button--secondary"
+          [id]="prefix + '-add-note'"
+          [routerLink]="note.commands"
+          [info]="note.origin"
+          [state]="note.origin"
+          >Add account note</a
+        >
+      }
+      <ng-content select="[accountActions]" />
+    </ng-container>
+  </opal-lib-custom-page-header>
+  @if (payoutTemplate(); as payout) {
+    <opal-lib-custom-summary-metric-bar>
+      <opal-lib-custom-summary-metric-bar-item
+        itemClasses="govuk-grid-column-one-half govuk-grid-column-one-quarter-from-desktop govuk-!-margin-bottom-2"
+        backgroundColour="govuk-lighter-blue-background-colour"
+      >
+        <p opal-lib-custom-summary-metric-bar-item-label textColour="govuk-dark-blue-text-colour">Awaiting payout</p>
+        <p
+          class="govuk-body govuk-!-margin-0 govuk-!-text-break-word govuk-dark-blue-text-colour"
+          [id]="prefix + '-payout'"
+        >
+          <ng-container [ngTemplateOutlet]="payout" />
+        </p>
+      </opal-lib-custom-summary-metric-bar-item>
+    </opal-lib-custom-summary-metric-bar>
+  }
+  <ng-content select="[accountMetrics]" />
+  @if (divider()) {
+    <hr class="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-3" aria-hidden="true" />
+  }
+</header>

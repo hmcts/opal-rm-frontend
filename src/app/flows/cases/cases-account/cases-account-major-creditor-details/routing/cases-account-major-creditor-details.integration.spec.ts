@@ -373,6 +373,28 @@ describe('Major Creditor account navigation and display', () => {
     http.verify();
   });
 
+  it('keeps Major Creditor read errors between the shared header and tabs after a failed Refresh', async () => {
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
+    const page = harness.routeNativeElement!;
+    page.querySelector<HTMLElement>('#major-creditor-account-refresh')!.click();
+    http.expectOne(root + '/header-summary').flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(root + '/at-a-glance').flush(null, { status: 204, statusText: 'No Content' });
+    TestBed.tick();
+
+    expect(page.querySelectorAll('app-account-summary-header')).toHaveLength(1);
+    const elements = page.querySelectorAll(
+      'header#major-creditor-account-header, #major-creditor-account-read-error-header, #major-creditor-account-read-error-summary, nav#major-creditor-account-tabs',
+    );
+    expect(Array.from(elements, (element) => element.id)).toEqual([
+      'major-creditor-account-header',
+      'major-creditor-account-read-error-header',
+      'major-creditor-account-read-error-summary',
+      'major-creditor-account-tabs',
+    ]);
+    expect(page.querySelector('app-account-summary-header app-account-details-read-error')).toBeNull();
+    http.verify();
+  });
+
   it('keeps a warning and restores Refresh when version tokens still differ', async () => {
     const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;

@@ -161,8 +161,8 @@ export function interceptApprovedDashboard(): void {
 export function tabToFirstAccountControl(remainingTabs = 8): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.press(Cypress.Keyboard.Keys.TAB).then(() =>
     cy.document().then((document) => {
-      const headerElement = document.querySelector(S.header);
-      if (headerElement?.contains(document.activeElement) || remainingTabs === 1) {
+      const account = document.querySelector(S.header)?.closest('.govuk-grid-column-full');
+      if (account?.contains(document.activeElement) || remainingTabs === 1) {
         return cy
           .get(S.refresh)
           .should('be.visible')

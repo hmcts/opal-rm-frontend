@@ -5,7 +5,7 @@ import { CommentChangeStore } from './stores/comment-change.store';
 import { CaseTypeChangeStore } from './stores/case-type-change.store';
 import { AuthorityChangeStore } from './stores/authority-change.store';
 import { RespondentAccountChangeStore } from './stores/respondent-account-change.store';
-import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { AccountSummaryHeaderComponent } from '../components/account-summary-header/account-summary-header.component';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { CasesAccountAuthorityTabComponent } from './components/cases-account-authority-tab/cases-account-authority-tab.component';
@@ -36,6 +36,11 @@ import {
   Router,
   RouterLink,
 } from '@angular/router';
+import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar';
+import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
+import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item/custom-summary-metric-bar-item-label';
+import { MojButtonMenuComponent } from '@hmcts/opal-frontend-common/components/moj/moj-button-menu';
+import { accountDisplayName, headerRows } from './utils/respondent-account-display';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
@@ -43,8 +48,9 @@ import { CasesAccountRespondentTabComponent } from './components/cases-account-r
 import { canViewAccountDetails, getAccountMaintenanceAccess } from '../utils/account-details-access';
 import { merge } from 'rxjs';
 import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
-import { RespondentAccountHeaderComponent } from './components/respondent-account-header/respondent-account-header.component';
 import {
+  CASE_TYPE_SEGMENT,
+  RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACCOUNT_DETAILS_FLAG,
   RESPONDENT_ACTION_CANCEL_INFO,
   type RespondentAccountActionInfo,
@@ -54,6 +60,11 @@ import {
 } from './routing/cases-account-respondent-navigation';
 import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
 import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
+
+const metricStyles = new Map([
+  ['Arrears', { background: 'govuk-blue-background-colour', text: 'govuk-white-text-colour' }],
+  ['Balance', { background: 'govuk-lighter-blue-background-colour', text: 'govuk-dark-blue-text-colour' }],
+]);
 
 const terminalReadPaths = new Set(
   [PAGES_ROUTING_PATHS.children.permissionDenied, PAGES_ROUTING_PATHS.children.internalServerError].map(
@@ -67,12 +78,15 @@ const headingId = 'respondent-account-heading';
   selector: 'app-cases-account-respondent-details',
   imports: [
     RouterLink,
-    AccountDetailsFreshnessComponent,
+    AccountSummaryHeaderComponent,
     AccountDetailsReadErrorComponent,
+    CustomSummaryMetricBarComponent,
+    CustomSummaryMetricBarItemComponent,
+    CustomSummaryMetricBarItemLabelComponent,
+    MojButtonMenuComponent,
     MojSubNavigationComponent,
     CasesAccountRespondentTabComponent,
     CasesAccountAuthorityTabComponent,
-    RespondentAccountHeaderComponent,
     RespondentAccountAtAGlanceComponent,
   ],
   providers: [RespondentAccountDetailsStore],
@@ -143,6 +157,24 @@ export class CasesAccountRespondentDetailsComponent {
       this.globalStore.userState(),
       this.loadedHeader()?.businessUnitId,
     );
+  });
+  protected readonly heading = computed(() => {
+    const account = this.loadedHeader();
+    return account ? accountDisplayName(account.name) : 'Respondent account details';
+  });
+  protected readonly metrics = computed(() => {
+    const account = this.loadedHeader();
+    if (!account) return null;
+
+    return headerRows(account).map((row) => {
+      const style = metricStyles.get(row.label);
+      return { ...row, backgroundColour: style?.background ?? '', textColour: style?.text ?? '' };
+    });
+  });
+  protected readonly caseTypeLink = computed(() => {
+    const commands = [RESPONDENT_ACCOUNT_ROUTE, this.loadedHeader()?.respondentAccountId, CASE_TYPE_SEGMENT, 'change'];
+    if (this.changeAccess() === 'denied') commands.push('permission-denied');
+    return commands;
   });
   protected readonly canOpenApplicant = computed(
     () => this.showActions() && canViewAccountDetails(this.permissions, this.globalStore.userState()),

@@ -317,8 +317,19 @@ Account editors own writes and return navigation. Create Casefile shares the par
 saves to its draft. Surviving account aliases keep their IDs and sequences. Create Casefile and amendment
 requests send only names and a sequence based on each alias's position.
 
-The four account pages share the summary heading and read-error banner. Each page controls its actions and
-tabs. Major Creditor is read-only. In the owning business unit, permission 7 controls maintenance and 32
+Like Fines, all four pages share one summary header. A Refresh warning or confirmation comes first, followed by
+any Save receipt, both before the native `<header>`. On a stale return, Tab reaches Refresh before the receipt's
+Dismiss button. The `<header>` contains the account tag, number, heading and available actions, then the payout
+or Respondent metrics and a decorative divider hidden from screen readers. Respondent shows the divider only
+with metrics.
+
+Each page owns its read errors, actions and tabs. Respondent keeps Header and active-tab errors above the
+Refresh message and keeps the page mounted during navigation. If access becomes unavailable, the column is
+inert. Applicant and both creditor pages put Header and At a glance errors between the header and tabs.
+During entry or departure they hide read feedback and tabs, retaining the fallback heading and divider.
+They remove the column if access becomes unavailable. Applicant and Creditor detail errors stay below the tabs.
+
+Major Creditor is read-only. In the owning business unit, permission 7 controls maintenance and 32
 controls adding notes independently. After a recoverable note conflict, RM reads the Header once and keeps
 the text. If the read fails, use Refresh before saving. Only an explicit Save sends the note again.
 

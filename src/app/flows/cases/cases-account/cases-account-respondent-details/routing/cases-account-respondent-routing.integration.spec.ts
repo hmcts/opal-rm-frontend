@@ -400,6 +400,7 @@ describe('Respondent account routes', () => {
 
     await harness.navigateByUrl(root + '/details');
     const page = harness.routeNativeElement!;
+    expect(page.querySelectorAll('app-account-summary-header')).toHaveLength(1);
     const header = page.querySelector('#respondent-account-header');
     const status = page.querySelector('#respondent-account-read-status');
     const summaryPanel = () => page.querySelector('#respondent-account-panel-at-a-glance');

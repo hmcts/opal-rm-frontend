@@ -1,25 +1,25 @@
+import { CustomAccessibleMonetaryComponent } from '@hmcts/opal-frontend-common/components/custom/custom-accessible-monetary';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { AccountDetailsRouteReads } from '../routing/account-details-route-reads';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
-import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { AccountSummaryHeaderComponent } from '../components/account-summary-header/account-summary-header.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { AccountDetailsFocus } from '../utils/account-details-focus';
 import { MajorCreditorAccountAtAGlanceComponent } from './components/major-creditor-account-at-a-glance/major-creditor-account-at-a-glance.component';
-import { MajorCreditorAccountHeaderComponent } from './components/major-creditor-account-header/major-creditor-account-header.component';
 import { MajorCreditorAccountDetailsStore } from './stores/major-creditor-account-details.store';
 import type { MajorCreditorAccountLoad } from './routing/major-creditor-account-details.resolver';
 
 @Component({
   selector: 'app-cases-account-major-creditor-details',
   imports: [
+    CustomAccessibleMonetaryComponent,
     CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,
     MajorCreditorAccountAtAGlanceComponent,
-    MajorCreditorAccountHeaderComponent,
-    AccountDetailsFreshnessComponent,
+    AccountSummaryHeaderComponent,
     AccountDetailsReadErrorComponent,
   ],
   providers: [MajorCreditorAccountDetailsStore],

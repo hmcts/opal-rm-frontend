@@ -607,6 +607,44 @@ describe('OpalMaintenanceService', () => {
 
   afterEach(() => http.verify());
 
+  it.each(['POST', 'PUT'])('sends only positional alias sequences and names for both parties on %s', async (method) => {
+    const snapshot = state();
+    const aliases = [
+      { firstNames: 'Second', lastName: 'EXAMPLE', aliasId: 42, sequence: 4 },
+      { firstNames: 'First', lastName: 'EXAMPLE', aliasId: 37, sequence: 3 },
+    ];
+    snapshot.respondentDetails!.aliases = aliases;
+    const applicant = snapshot.applicantDetails!;
+    if (!('aliases' in applicant)) throw new Error('Expected an individual applicant');
+    applicant.aliases = [...aliases].reverse();
+    const payload = TestBed.inject(CasesCreateCasefilePayloadService);
+    const creating = method === 'POST';
+    const response = creating
+      ? firstValueFrom(service.createDraftCasefile(payload.buildAddCasefilePayload(snapshot, references, 44)))
+      : firstValueFrom(
+          service.replaceDraftCasefile(
+            123,
+            payload.buildReplaceCasefilePayload(snapshot, references, 44, 'REMO In'),
+            '"7"',
+          ),
+        );
+    const write = http.expectOne({
+      method,
+      url: '/opal-maintenance-service/draft-casefiles' + (creating ? '' : '/123'),
+    });
+    const { casefile } = write.request.body;
+    expect(casefile.respondent_account.respondent.party_details.aliases).toStrictEqual([
+      { sequence_number: 1, forenames: 'Second', surname: 'EXAMPLE' },
+      { sequence_number: 2, forenames: 'First', surname: 'EXAMPLE' },
+    ]);
+    expect(casefile.applicant.party_details.aliases).toStrictEqual([
+      { sequence_number: 1, forenames: 'First', surname: 'EXAMPLE' },
+      { sequence_number: 2, forenames: 'Second', surname: 'EXAMPLE' },
+    ]);
+    write.flush({});
+    await response;
+  });
+
   it('posts the mapped casefile once and returns the server receipt', async () => {
     const request = TestBed.inject(CasesCreateCasefilePayloadService).buildAddCasefilePayload(
       createCasesCreateCasefileReviewState(),

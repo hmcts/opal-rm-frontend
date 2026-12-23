@@ -18,6 +18,7 @@ This is an [Angular SSR](https://angular.dev/guide/ssr) application. There are t
 - [Running End-to-End Tests](#running-end-to-end-tests)
 - [Accessibility Tests](#running-accessibility-tests)
 - [Maintenance reference data](#maintenance-reference-data)
+- [Account Details](#account-details)
 - [OpenAPI Reference Models](#openapi-reference-models)
 - [Switching Between Local and Published Common Libraries](#switching-between-local-and-published-common-libraries)
 
@@ -294,6 +295,39 @@ earlier response to fall back on.
 The cache survives navigation through the dashboard. Signing out, gaining, losing or changing the authenticated
 active user, or destroying the service clears all five lookups. Account reads, the current Central Authorities
 for an account change, drafts, counts, permissions and writes always bypass this cache.
+
+## Account Details
+
+Like Fines, RM uses a thin router outlet at `cases/account`. It handles the browser leave warning once, using
+the active editor's current dirty state. The in-app guard uses the same state and the Common UI confirmation.
+It waits for a pending Save to finish. Success clears the warning. A recoverable failure keeps the edit.
+
+| Editor | When leaving triggers a warning |
+| --- | --- |
+| Respondent, Applicant individual and Applicant organisation | Angular's `form.dirty` is true and `formSubmitted` is false. Manually restoring the original value can still trigger a warning. |
+| Authority | The form is dirty, the selected authority has changed before submission, or the user is typing or has explicitly cleared the selection. Restoring a reference can still trigger a warning. |
+| Minor Creditor | Current values differ from the snapshot taken when the form opened. |
+| Comment | The trimmed comment differs from the original. |
+| Case Type | The selection differs from the Header value. |
+| Add account note on Respondent, Applicant or Minor Creditor | The input contains any characters, including spaces. Clearing the field removes the warning. |
+
+Account editors own writes and return navigation. Create Casefile shares the party and Authority forms and
+saves to its draft. Surviving account aliases keep their IDs and sequences. Create Casefile and amendment
+requests send only names and a sequence based on each alias's position.
+
+The four account pages share the summary heading and read-error banner. Each page controls its actions and
+tabs. Major Creditor is read-only. In the owning business unit, permission 7 controls maintenance and 32
+controls adding notes independently. After a recoverable note conflict, RM reads the Header once and keeps
+the text. If the read fails, use Refresh before saving. Only an explicit Save sends the note again.
+
+Fines uses a payload version. RM confirms Refresh only when the Header and active tab both succeed with
+matching strong HTTP ETags. Switching tabs clears the previous Refresh confirmation independently of Save
+receipts. An empty fragment returns to At a glance.
+
+Common UI 0.0.130 provides the page header slots and confirmation wording. Its account base classes take
+snapshots or expect transformed data and can report success before the active read settles. Its tab helper
+filters out empty fragments and its synchronous guard cannot wait for a write. RM keeps its own handling of
+current permissions and identity, superseded reads, cancelled navigation, focus and pending saves.
 
 ## OpenAPI reference models
 

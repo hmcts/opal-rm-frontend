@@ -3,7 +3,7 @@ import { AccountDetailsFreshnessComponent } from '../../components/account-detai
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Component } from '@angular/core';
+import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { GuardsCheckStart, NavigationEnd, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routing as commonRouting } from '@hmcts/opal-frontend-common/pages';
@@ -35,6 +35,7 @@ describe('Applicant Change through real routes and HTTP errors', () => {
     destination = new Subject<boolean>();
     TestBed.configureTestingModule({
       providers: [
+        provideZonelessChangeDetection(),
         provideRouter([
           ...casesAccountDetailsRoutes,
           ...commonRouting,
@@ -286,6 +287,28 @@ describe('Applicant Change through real routes and HTTP errors', () => {
     );
     expect(harness.routeNativeElement!.querySelector('form')).not.toBeNull();
   });
+  it('drops the saved Applicant alias ID when the same name is entered in a new row', async () => {
+    await open({ ...details, aliases: [{ aliasId: 17, sequence: 4, forenames: 'First', surname: 'EXAMPLE' }] });
+    const checkbox = harness.routeNativeElement!.querySelector<HTMLInputElement>(
+      '#create_casefile_applicant_individual_add_aliases',
+    )!;
+    checkbox.click();
+    harness.detectChanges();
+    expect(
+      harness.routeNativeElement!.querySelector('#create_casefile_applicant_individual_alias_first_names_0'),
+    ).toBeNull();
+    checkbox.click();
+    harness.detectChanges();
+    enter('alias_first_names_0', 'First');
+    enter('alias_last_name_0', 'EXAMPLE');
+    save();
+    const request = patch();
+    expect(request.request.body.applicantDetails.aliases).toStrictEqual([
+      { sequence: 1, forenames: 'First', surname: 'EXAMPLE' },
+    ]);
+    request.flush({ retriable: true }, { status: 503, statusText: 'Unavailable' });
+  });
+
   it('omits withheld banking while keeping the rest of the editor editable', async () => {
     await open({ ...details, bank: null });
     expect(harness.routeNativeElement!.textContent).toContain(

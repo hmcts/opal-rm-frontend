@@ -103,6 +103,47 @@ describe('RespondentAccountDetailsStore', () => {
     expect(summaryResults[1].observed).toBe(true);
   });
 
+  it('clears only the confirmation when switching to Authority, even if the read fails', () => {
+    openParty();
+    state.refresh();
+    reply(headerResults[0], { ...RESPONDENT_ACCOUNT_HEADER_MOCK, arrears: 126.5 }, '"v3"');
+    reply(partyResults[1], { ...RESPONDENT_ACCOUNT_PARTY_MOCK, age: 44 }, '"v3"');
+    state.selectTab('respondent');
+    expect(state.freshness().confirmed).toBe(true);
+    expect(partyResults).toHaveLength(2);
+
+    state.selectTab('authority');
+    expect(state.authority().phase).toBe('loading');
+    expect(state.freshness()).toEqual({ baseline: '"v3"', warning: false, confirmed: false });
+    authorityResults[0].error(new Error('Empty Authority response'));
+    expect(state.authority().phase).toBe('error');
+    expect(state.freshness().confirmed).toBe(false);
+
+    state.selectTab('respondent');
+    reply(partyResults[2], RESPONDENT_ACCOUNT_PARTY_MOCK, '"v3"');
+    state.selectTab('authority');
+    reply(authorityResults[1], authorityMocks.populated, '"v3"');
+    expect(state.authority().phase).toBe('ready');
+    expect(state.freshness().confirmed).toBe(false);
+  });
+
+  it('does not restore an overview confirmation after resuming an unversioned Respondent read', () => {
+    openAccount();
+    reply(summaryResults[0], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v2"');
+    state.refresh();
+    reply(headerResults[0], RESPONDENT_ACCOUNT_HEADER_MOCK, '"v3"');
+    reply(summaryResults[1], RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, '"v3"');
+    expect(state.freshness().confirmed).toBe(true);
+    state.selectTab('respondent');
+    expect(state.freshness().confirmed).toBe(false);
+    state.suspendActiveTabRead();
+    expect(partyResults[0].observed).toBe(false);
+    state.resumeActiveTabRead();
+    reply(partyResults[1], RESPONDENT_ACCOUNT_PARTY_MOCK, null);
+    expect(state.party().phase).toBe('ready');
+    expect(state.freshness()).toEqual({ baseline: '"v3"', warning: false, confirmed: false });
+  });
+
   it('restarts the interrupted Header refresh when switching from Respondent to At a glance', () => {
     openParty();
     state.refresh();

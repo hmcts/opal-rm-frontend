@@ -7,29 +7,13 @@
     [confirmationMessage]="savedMessage()"
     (dismissConfirmation)="savedConfirmation.set(false)"
   />
-  <ng-template #readError let-error let-read="read" let-label="label">
-    @if (error) {
-      @let errorCode = error.operationId ? 'Error code: ' + error.operationId : '';
-      <opal-lib-moj-alert
-        type="error"
-        [id]="'respondent-account-read-error-' + read"
-        [ariaLabel]="label + '. ' + error.title + (errorCode ? '. ' + errorCode : '')"
-      >
-        <opal-lib-moj-alert-icon icon type="error" />
-        <opal-lib-moj-alert-content content>
-          <opal-lib-moj-alert-content-heading>{{ error.title }}</opal-lib-moj-alert-content-heading>
-          <opal-lib-moj-alert-content-text>{{ error.message }}</opal-lib-moj-alert-content-text>
-          @if (errorCode) {
-            <opal-lib-moj-alert-content-text>
-              <p class="govuk-body-s govuk-dark-grey-text-colour govuk-!-margin-top-1">{{ errorCode }}</p>
-            </opal-lib-moj-alert-content-text>
-          }
-        </opal-lib-moj-alert-content>
-      </opal-lib-moj-alert>
-    }
-  </ng-template>
-  <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="headerError()" />
-  <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="tabError()" />
+  <app-account-details-read-error
+    [failure]="state.header().error"
+    label="respondent account header"
+    alertId="respondent-account-read-error-header"
+  />
+  @let error = tabError();
+  <app-account-details-read-error [failure]="error.failure" [label]="error.label" [alertId]="error.alertId" />
 
   <app-respondent-account-header
     [header]="loadedHeader()"
@@ -37,11 +21,16 @@
     [showActions]="showActions() && changeAccess() !== 'hidden'"
     [actionsDenied]="changeAccess() === 'denied'"
     [actionInfo]="actionInfo()"
-    [freshness]="state.freshness()"
-    [refreshUnavailable]="loading()"
-    (refresh)="refreshAccount()"
-    (dismissConfirmation)="dismissFreshness()"
-  />
+  >
+    <app-account-details-freshness
+      idPrefix="respondent-account"
+      [warning]="state.freshness().warning"
+      [confirmed]="state.freshness().confirmed"
+      [refreshDisabled]="loading()"
+      (refresh)="refreshAccount()"
+      (dismissConfirmation)="dismissFreshness()"
+    />
+  </app-respondent-account-header>
   <opal-lib-moj-sub-navigation subNavId="respondent-account-tabs">
     @for (item of tabs; track item.key) {
       @if (item.key === 'at-a-glance' || canViewRespondentTab()) {

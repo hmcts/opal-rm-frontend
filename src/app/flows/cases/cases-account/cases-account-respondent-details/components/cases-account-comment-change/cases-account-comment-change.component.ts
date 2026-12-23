@@ -15,7 +15,6 @@ import { CasesAccountCommentChangeFormComponent } from '../cases-account-comment
   imports: [CasesAccountCommentChangeFormComponent, AccountEditorShellComponent],
   templateUrl: './cases-account-comment-change.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class CasesAccountCommentChangeComponent extends AccountEditorBaseComponent<CommentChangeEntry, string> {
   protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.commentUpdated;

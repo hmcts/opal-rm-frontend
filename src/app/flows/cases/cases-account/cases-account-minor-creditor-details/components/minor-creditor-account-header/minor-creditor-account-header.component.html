@@ -9,19 +9,11 @@
   }
   <opal-lib-custom-page-header>
     <ng-container pageHeaderHeading>
-      @if (account) {
-        <span class="govuk-caption-l govuk-!-text-break-word" id="minor-creditor-account-number">{{
-          account.accountNumber
-        }}</span>
-      }
-      <h1
-        class="govuk-heading-l govuk-!-margin-bottom-4 govuk-!-text-break-word"
-        id="minor-creditor-account-heading"
-        [attr.aria-describedby]="account ? 'minor-creditor-account-number' : null"
-        tabindex="-1"
-      >
-        {{ account ? name(account) : 'Minor creditor account details' }}
-      </h1>
+      <app-account-summary-heading
+        idPrefix="minor-creditor-account"
+        [accountNumber]="account?.accountNumber"
+        [heading]="account ? name(account) : 'Minor creditor account details'"
+      />
     </ng-container>
     <ng-container pageHeaderButtons>
       @if (account && noteLink(); as note) {

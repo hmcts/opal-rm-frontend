@@ -1,3 +1,4 @@
+import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { RESPONDENT_AUTHORITY_MOCKS as mocks } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import {
@@ -240,6 +241,63 @@ describe('PO-11760 Authority tab', () => {
       cy.get(S.tab('authority')).click();
       cy.get(S.authorityCard).should('contain.text', 'Synthetic Central Authority');
       cy.get('@accountHeader.all').should('have.length', 1);
+    },
+  );
+
+  it(
+    'AC4, AC7. should clear the Respondent Refresh confirmation while Authority loads and recover after a 204',
+    { tags: buildTags() },
+    () => {
+      const partyPath =
+        '/opal-maintenance-service/respondent-accounts/' + header.respondentAccountId + '/respondent-account-party';
+      const current = { ETag: '"v3"' };
+      cy.intercept({ method: 'GET', pathname: partyPath }, { body: party, headers: { ETag: '"v2"' } }).as('party');
+      setupRespondentOverview(detailsPath + '#respondent', true, { view: true });
+      cy.wait('@party');
+      cy.get(S.warning).should('be.visible');
+      interceptAccountRead('header-summary', { body: { ...header, accountNumber: 'RM9911748' }, headers: current });
+      cy.intercept({ method: 'GET', pathname: partyPath }, { body: { ...party, age: 44 }, headers: current }).as(
+        'updatedParty',
+      );
+      tabToFirstAccountControl();
+      cy.press(Cypress.Keyboard.Keys.ENTER);
+      cy.wait('@updatedParty');
+      cy.get(S.accountNumber).should('contain.text', 'RM9911748');
+      cy.get(S.respondentPartyDetails).should('contain.text', 'Age 44');
+      cy.get(S.confirmation).should('contain.text', 'Information is up to date');
+
+      let release!: () => void;
+      const held = new Cypress.Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const started = cy.spy().as('authorityStarted');
+      interceptAccountRead('authority', { body: mocks.populated, headers: current });
+      cy.intercept({ method: 'GET', pathname: authorityPath, times: 1 }, (request) => {
+        started();
+        return held.then(() => request.reply({ statusCode: 204 }));
+      }).as('emptyAuthority');
+      tabToAuthority();
+      cy.press(Cypress.Keyboard.Keys.ENTER);
+      cy.get('@authorityStarted').should('have.been.calledOnce');
+      cy.get(S.readStatus).should('contain.text', 'Loading account details');
+      cy.get(S.tab('authority')).should('be.focused');
+      cy.get(S.confirmation).should('not.exist');
+      cy.get('@accountSummary.all').should('have.length', 0);
+      cy.get('@updatedParty.all').should('have.length', 1);
+      cy.then(() => release());
+      cy.wait('@emptyAuthority').its('response.statusCode').should('eq', 204);
+      cy.get(S.error('authority'))
+        .should('have.length', 1)
+        .and('contain.text', 'There was a problem')
+        .find('button,a')
+        .should('not.exist');
+      cy.get(S.confirmation).should('not.exist');
+      cy.get(S.tab('respondent')).click();
+      cy.wait('@updatedParty');
+      cy.get(S.tab('authority')).click();
+      cy.get(S.authorityCard).should('contain.text', 'Synthetic Central Authority');
+      cy.get(S.error('authority')).should('not.exist');
+      cy.get(S.confirmation).should('not.exist');
     },
   );
 

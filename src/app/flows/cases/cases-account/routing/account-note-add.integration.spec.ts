@@ -5,6 +5,7 @@ import { Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
+import { CasesAccountNoteAddComponent } from '../components/cases-account-note-add/cases-account-note-add.component';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { GuardsCheckStart, NavigationStart, Router } from '@angular/router';
@@ -175,7 +176,9 @@ async function open(account: Account = accounts[0]) {
   s.draw();
   const field = s.page().querySelector('textarea')!;
   expect(field.value).toBe('');
-  const store = s.harness.routeDebugElement!.injector.get(AccountNoteAddStore);
+  const store = s.harness
+    .routeDebugElement!.query(By.directive(CasesAccountNoteAddComponent))
+    .injector.get(AccountNoteAddStore);
   const post = async (value = text) => {
     field.focus();
     field.value = value;
@@ -208,6 +211,7 @@ describe('Account notes through production routing and HTTP', () => {
     const next = s.router.navigateByUrl(target);
     await vi.waitFor(() => expect(s.starts).toEqual([s.edit, target]));
     s.draw();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
     expect(s.store.pending()).toBe(true);
     expect(s.confirm).not.toHaveBeenCalled();
     accept(write);
@@ -297,6 +301,7 @@ describe('Account notes through production routing and HTTP', () => {
     expect(s.page().querySelector('output')?.textContent).toContain('Refreshing account details');
     expect(s.page().querySelector('form')?.hasAttribute('inert')).toBe(true);
     expect(s.store.dirty()).toBe(true);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
     expect(s.store.phase()).toBe('editing');
     expect(s.global.bannerError().error).toBeFalsy();
     expect(s.logException).not.toHaveBeenCalled();
@@ -445,7 +450,7 @@ describe.each(accounts)('$role note journey', (account) => {
     const s = await setup(account);
     const location = TestBed.inject(Location);
     s.router.setUpLocationChangeListener();
-    const direct = s.router.navigateByUrl(s.details);
+    const direct = s.harness.navigateByUrl(s.details);
     (await s.header()).flush(account.header, tag);
     (await s.summary()).flush(account.summary, tag);
     await direct;
@@ -464,10 +469,13 @@ describe.each(accounts)('$role note journey', (account) => {
     location.forward();
     await s.settled(s.denied);
     expect(back()).toBe(s.details + '#' + account.tab);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
   });
   it.each([' ', text])('returns once to the same refreshed account and reopens cleanly %#', async (value) => {
     const s = await open(account);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
     const write = await s.post(value);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
     expect(JSON.parse(write.request.body)).toStrictEqual({
       note: {
         record_type: account.role.replace('-', ' ') + ' account',
@@ -484,6 +492,7 @@ describe.each(accounts)('$role note journey', (account) => {
     expect(s.page().querySelector('textarea')).toBeNull();
     expect(s.page().querySelector('#account-editor-return')).not.toBeNull();
     expect(s.page().textContent).toContain(message);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
     expect(s.store.dirty()).toBe(false);
     header.flush({ ...account.header, accountNumber: 'UPDATED' }, updated);
     const summary = await s.summary();

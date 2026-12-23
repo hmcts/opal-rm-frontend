@@ -18,7 +18,6 @@ import { APPLICANT_CHANGE_SECTIONS } from '../../routing/applicant-change-sectio
   ],
   templateUrl: './cases-account-applicant-change.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class CasesAccountApplicantChangeComponent extends AccountEditorBaseComponent<
   ApplicantAccountChangeEntry,

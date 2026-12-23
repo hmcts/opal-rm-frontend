@@ -15,6 +15,7 @@ import { ACCOUNT_NOTE_CONFIG } from '../../routing/account-note-add.resolver';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import type { AccountDetailsRead } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import { AccountNoteAddStore } from '../../stores/account-note-add.store';
+import { CasesAccountComponent } from '../../cases-account.component';
 import { CasesAccountNoteAddComponent } from './cases-account-note-add.component';
 
 describe('Account note editor with leave guard', () => {
@@ -56,9 +57,15 @@ describe('Account note editor with leave guard', () => {
         provideRouter([
           {
             path: 'edit',
-            component: CasesAccountNoteAddComponent,
-            canDeactivate: [accountNoteAddCanDeactivateGuard],
-            data: { accountNoteAdd },
+            component: CasesAccountComponent,
+            children: [
+              {
+                path: '',
+                component: CasesAccountNoteAddComponent,
+                canDeactivate: [accountNoteAddCanDeactivateGuard],
+                data: { accountNoteAdd },
+              },
+            ],
           },
           commonRouting.find((r) => r.path === 'error/permission-denied')!,
         ]),

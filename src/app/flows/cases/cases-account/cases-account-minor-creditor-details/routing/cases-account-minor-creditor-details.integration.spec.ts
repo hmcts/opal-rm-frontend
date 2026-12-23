@@ -1,3 +1,6 @@
+import { CasesAccountNoteAddComponent } from '../../components/cases-account-note-add/cases-account-note-add.component';
+import { CasesAccountMinorCreditorDetailsComponent } from '../cases-account-minor-creditor-details.component';
+import { By } from '@angular/platform-browser';
 import { Location } from '@angular/common';
 import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
@@ -5,7 +8,7 @@ import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../../
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
-import { Component } from '@angular/core';
+import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   GuardsCheckStart,
@@ -80,6 +83,7 @@ describe('Minor Creditor account navigation and display', () => {
       });
     TestBed.configureTestingModule({
       providers: [
+        provideZonelessChangeDetection(),
         provideLocationMocks(),
         provideRouter(
           [
@@ -275,7 +279,9 @@ describe('Minor Creditor account navigation and display', () => {
       notes: 44,
       preload: async (http) => (await pendingHeader(http)).flush(body, { headers: { ETag: '"7"' } }),
     });
-    const route = harness.routeDebugElement!.injector.get(ActivatedRoute);
+    const route = harness
+      .routeDebugElement!.query(By.directive(CasesAccountNoteAddComponent))
+      .injector.get(ActivatedRoute);
     const load: AccountEditorRouteLoad<AccountNoteHeader, AccountNoteAddEntry> = route.snapshot.data['accountNoteAdd'];
     expect(await firstValueFrom(load.reads(false))).toEqual({
       status: 'ready',
@@ -492,7 +498,9 @@ describe('Minor Creditor account navigation and display', () => {
   it('does not restore Refresh focus after a terminal read clears the account', async () => {
     const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
     const terminalRead = new Subject<{ status: 'unavailable' }>();
-    const reads = harness.routeDebugElement!.injector.get(AccountDetailsReadService);
+    const reads = harness
+      .routeDebugElement!.query(By.directive(CasesAccountMinorCreditorDetailsComponent))
+      .injector.get(AccountDetailsReadService);
     vi.spyOn(reads, 'read').mockReturnValueOnce(terminalRead);
     const page = harness.routeNativeElement!;
     const refresh = page.querySelector<HTMLElement>('#minor-creditor-account-refresh')!;

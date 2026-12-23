@@ -107,9 +107,7 @@ export abstract class AccountEditorBaseComponent<Entry, Form> {
     return navigated;
   }
 
-  protected beforeUnload(event: BeforeUnloadEvent): void {
-    if (this.state.dirty()) {
-      event.preventDefault();
-    }
+  public get isDirty(): boolean {
+    return this.state.dirty();
   }
 }

@@ -16,7 +16,6 @@ import type { MinorCreditorAccountChangeEntry } from '../../types/minor-creditor
   imports: [CasesMinorCreditorDetailsFormComponent, AccountEditorShellComponent],
   templateUrl: './cases-account-minor-creditor-change.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class CasesAccountMinorCreditorChangeComponent extends AccountEditorBaseComponent<
   MinorCreditorAccountChangeEntry,

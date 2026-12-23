@@ -1,9 +1,26 @@
+import { provideLocationMocks } from '@angular/common/testing';
+import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
+import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
+import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
+import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
+import { CasesAccountComponent } from './flows/cases/cases-account/cases-account.component';
+import { casesAccountDetailsRoutes } from './flows/cases/cases-account/routing/cases-account-details.routes';
+import {
+  RESPONDENT_ACCOUNT_HEADER_MOCK as respondentHeader,
+  RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as respondentSummary,
+} from './flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import {
+  APPLICANT_ACCOUNT_HEADER_MOCK as applicantHeader,
+  APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as applicantSummary,
+} from './flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import { APPLICANT_EDIT_DETAILS_MOCK as applicantEdit } from './flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from './flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import { OpalMaintenanceService } from './flows/services/opal-maintenance-service/opal-maintenance.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
 import { AppComponent } from './app.component';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { NavigationEnd, Router, RouterModule, provideRouter } from '@angular/router';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, NavigationEnd, Router, RouterModule, RouterOutlet, provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { DateTime } from 'luxon';
 import { By } from '@angular/platform-browser';
@@ -13,7 +30,7 @@ import {
   MojHeaderNavigationItemComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-header';
 import { MojPrimaryNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-primary-navigation';
-import { Observable, of } from 'rxjs';
+import { NEVER, Observable, of } from 'rxjs';
 import { PLATFORM_ID } from '@angular/core';
 import { DateService } from '@hmcts/opal-frontend-common/services/date-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
@@ -102,6 +119,122 @@ const getPrimaryNavigationTexts = (fixture: ComponentFixture<AppComponent>): str
 
 const hasPrimaryNavigation = (fixture: ComponentFixture<AppComponent>): boolean =>
   fixture.debugElement.query(By.directive(MojPrimaryNavigationComponent)) !== null;
+
+describe('AppComponent account routing', () => {
+  it('keeps account IDs, resolved data and primary navigation across the account outlet', async () => {
+    const user = createUserStateWithPermissions([6, 7, 21, 32]);
+    const firstUrl = '/cases/account/respondent/11748/details';
+    const applicantPath = '/cases/account/applicant/11749';
+    const applicantApi = '/opal-maintenance-service/applicant-accounts/11749';
+    const version = { headers: { ETag: '"current"' } };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([...casesAccountDetailsRoutes, { path: 'dashboard', component: DummyDashboardRouteComponent }]),
+        provideLocationMocks(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },
+        { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(user) } },
+        { provide: SessionService, useValue: { getTokenExpiry: () => NEVER } },
+        { provide: AppInsightsService, useValue: { logPageView: vi.fn() } },
+        {
+          provide: LaunchDarklyService,
+          useValue: {
+            initializeLaunchDarklyClient: vi.fn(),
+            initializeLaunchDarklyFlags: () => Promise.resolve(),
+            initializeLaunchDarklyChangeListener: vi.fn(),
+          },
+        },
+      ],
+    });
+    const global = TestBed.inject(GlobalStore);
+    global.setUserState(user);
+    global.setAuthenticated(true);
+    global.setFeatureFlags({ 'release-1c-rm-create-case-files': true, 'release-1c-rm-account-details': true });
+    TestBed.inject(Location).replaceState(firstUrl);
+    const router = TestBed.inject(Router);
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    expect(router.navigated).toBe(false);
+    expect(hasPrimaryNavigation(fixture)).toBe(false);
+
+    function accountOutlet() {
+      const account = fixture.debugElement.query(By.directive(CasesAccountComponent));
+      expect(account.injector.get(ActivatedRoute).snapshot.data['sectionKey']).toBe('cases');
+      return account.query(By.directive(RouterOutlet)).injector.get(RouterOutlet);
+    }
+
+    function checkPage(heading: string, hidden: boolean) {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('main h1').textContent.trim()).toBe(heading);
+      expect(fixture.componentInstance.primaryNavigationHidden()).toBe(hidden);
+      expect(getPrimaryNavigationTexts(fixture)).toEqual(hidden ? [] : ['Cases']);
+      expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    }
+
+    async function respondentDetails(id: number, forenames: string) {
+      const api = '/opal-maintenance-service/respondent-accounts/' + id;
+      const name = { ...respondentHeader.name, forenames };
+      const header = { ...respondentHeader, name, respondentAccountId: id, accountNumber: 'RM' + id };
+      const navigation = router.navigateByUrl('/cases/account/respondent/' + id + '/details');
+      (await vi.waitFor(() => http.expectOne(api + '/header-summary'))).flush(header, version);
+      http.expectOne(api + '/at-a-glance').flush({ ...respondentSummary, respondentAccountId: id }, version);
+      expect(await navigation).toBe(true);
+      checkPage('Ms ' + forenames + ' TEST', true);
+      const outlet = accountOutlet();
+      const leaf = outlet.activatedRoute.snapshot;
+      expect(leaf.paramMap.get('respondentAccountId')).toBe(String(id));
+      expect(leaf.data['respondentDetails']).toMatchObject({ accountId: id, header: { body: header } });
+      expect(fixture.nativeElement.querySelector('#respondent-account-number').textContent.trim()).toBe(
+        header.accountNumber,
+      );
+      return outlet.component;
+    }
+
+    const original = await respondentDetails(11748, 'First');
+    expect(await respondentDetails(11750, 'Second')).toBe(original);
+
+    async function applicantPage(path: string, key: string) {
+      const navigation = router.navigateByUrl(applicantPath + path);
+      (await vi.waitFor(() => http.expectOne(applicantApi + '/header-summary'))).flush(applicantHeader, version);
+      expect(await navigation).toBe(true);
+      fixture.detectChanges();
+      const leaf = accountOutlet().activatedRoute.snapshot;
+      expect(leaf.paramMap.get('applicantAccountId')).toBe('11749');
+      expect(leaf.data[key]).toMatchObject({ accountId: 11749, reads: expect.any(Function) });
+      return leaf.data[key];
+    }
+
+    await applicantPage('/details', 'applicant');
+    http.expectOne(applicantApi + '/at-a-glance').flush(applicantSummary, version);
+    checkPage('Ms Synthetic EXAMPLE', false);
+    expect(await applicantPage('/applicant/change', 'applicantChange')).toMatchObject({
+      header: { body: applicantHeader },
+    });
+    http.expectOne(applicantApi).flush(applicantEdit, version);
+    http.expectOne((request) => request.url === '/opal-maintenance-service/countries').flush(countries);
+    checkPage('Applicant details', true);
+    expect(fixture.nativeElement.querySelector('main form')).not.toBeNull();
+    expect(await applicantPage('/note/add', 'accountNoteAdd')).toMatchObject({
+      header: { body: { accountId: 11749, accountNumber: applicantHeader.accountNumber } },
+    });
+    checkPage('Add account note', true);
+    expect(fixture.nativeElement.querySelector('main textarea')).not.toBeNull();
+
+    expect(await router.navigateByUrl(applicantPath + '/note/add/permission-denied')).toBe(true);
+    checkPage('You do not have permission for this', true);
+    expect(accountOutlet().activatedRoute.snapshot.paramMap.get('applicantAccountId')).toBe('11749');
+    await applicantPage('/details', 'applicant');
+    http.expectOne(applicantApi + '/at-a-glance').flush(applicantSummary, version);
+    checkPage('Ms Synthetic EXAMPLE', false);
+    expect(await router.navigateByUrl('/dashboard')).toBe(true);
+    fixture.detectChanges();
+    expect(getPrimaryNavigationTexts(fixture)).toEqual(['Cases']);
+    expect(fixture.debugElement.query(By.directive(CasesAccountComponent))).toBeNull();
+    http.verify();
+  });
+});
 
 describe('AppComponent - browser', () => {
   const mockDocumentLocation = {

@@ -1,0 +1,14 @@
+<ng-container>
+  @let caption = accountNumber() ?? null;
+  @if (caption !== null) {
+    <span class="govuk-caption-l govuk-!-text-break-word" [id]="idPrefix() + '-number'">{{ caption }}</span>
+  }
+  <h1
+    class="govuk-heading-l govuk-!-margin-bottom-4 govuk-!-text-break-word"
+    [id]="idPrefix() + '-heading'"
+    [attr.aria-describedby]="caption === null ? null : idPrefix() + '-number'"
+    tabindex="-1"
+  >
+    {{ heading() }}
+  </h1>
+</ng-container>

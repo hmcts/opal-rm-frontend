@@ -13,7 +13,6 @@ import { CasesAccountNoteAddFormComponent } from '../cases-account-note-add-form
   imports: [AccountEditorShellComponent, CasesAccountNoteAddFormComponent],
   templateUrl: './cases-account-note-add.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class CasesAccountNoteAddComponent extends AccountEditorBaseComponent<AccountNoteAddEntry, AccountNoteAction> {
   protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.noteAdded;

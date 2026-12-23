@@ -16,7 +16,6 @@ import { CasesAccountCaseTypeChangeFormComponent } from '../cases-account-case-t
   imports: [CasesAccountCaseTypeChangeFormComponent, AccountEditorShellComponent],
   templateUrl: './cases-account-case-type-change.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class CasesAccountCaseTypeChangeComponent extends AccountEditorBaseComponent<CaseTypeChangeEntry, CaseType> {
   protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.caseTypeUpdated;

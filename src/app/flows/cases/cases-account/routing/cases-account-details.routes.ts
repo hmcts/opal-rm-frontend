@@ -8,6 +8,7 @@ import { CASES_ACCOUNT_DETAILS_ROOT } from './cases-account-details-root.constan
 export const casesAccountDetailsRoutes: Routes = [
   {
     path: CASES_ACCOUNT_DETAILS_ROOT,
+    loadComponent: () => import('../cases-account.component').then((module) => module.CasesAccountComponent),
     data: { sectionKey: 'cases' },
     children: [
       ...casesAccountRespondentRoutes,

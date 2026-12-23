@@ -1,12 +1,5 @@
 <header id="respondent-account-header">
-  <app-account-details-freshness
-    idPrefix="respondent-account"
-    [warning]="freshness().warning"
-    [confirmed]="freshness().confirmed"
-    [refreshDisabled]="refreshUnavailable()"
-    (refresh)="refresh.emit()"
-    (dismissConfirmation)="dismissConfirmation.emit()"
-  />
+  <ng-content />
   @let account = header();
   @if (account) {
     <opal-lib-govuk-tag tagId="respondent-account-type" tagClasses="govuk-tag govuk-!-margin-bottom-3"
@@ -16,19 +9,11 @@
 
   <opal-lib-custom-page-header>
     <ng-container pageHeaderHeading>
-      @if (account) {
-        <span class="govuk-caption-l govuk-!-text-break-word" id="respondent-account-number">{{
-          account.accountNumber
-        }}</span>
-      }
-      <h1
-        class="govuk-heading-l govuk-!-margin-bottom-4 govuk-!-text-break-word"
-        id="respondent-account-heading"
-        [attr.aria-describedby]="account ? 'respondent-account-number' : null"
-        tabindex="-1"
-      >
-        {{ heading() }}
-      </h1>
+      <app-account-summary-heading
+        idPrefix="respondent-account"
+        [accountNumber]="account?.accountNumber"
+        [heading]="heading()"
+      />
     </ng-container>
     <ng-container pageHeaderButtons>
       @if (noteLink(); as note) {

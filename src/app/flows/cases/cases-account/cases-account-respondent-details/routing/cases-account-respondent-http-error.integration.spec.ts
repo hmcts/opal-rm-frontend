@@ -5,7 +5,7 @@ import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../../services/opal-mainten
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
-import { Component } from '@angular/core';
+import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, ResolveStart, Router, withRouterConfig } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -62,6 +62,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
   ) {
     TestBed.configureTestingModule({
       providers: [
+        provideZonelessChangeDetection(),
         provideLocationMocks(),
         provideRouter(
           [
@@ -390,7 +391,8 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       await harness.navigateByUrl(tabUrl);
       http.expectOne(reads + '/respondent-account-party').flush(RESPONDENT_ACCOUNT_PARTY_MOCK);
       TestBed.tick();
-      const page = harness.routeNativeElement;
+      const detailsPage = () => harness.routeNativeElement?.querySelector('app-cases-account-respondent-details');
+      const page = detailsPage();
       const changeUrl = details.replace('/details', '/respondent/change') + '#contact-details';
       const failedNavigation = router.navigateByUrl(changeUrl);
       const operationId = status >= 400 ? 'synthetic-change-header' : null;
@@ -403,7 +405,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       expect(await failedNavigation).toBe(false);
       harness.detectChanges();
       expect(router.url).toBe(tabUrl);
-      expect(harness.routeNativeElement).toBe(page);
+      expect(detailsPage()).toBe(page);
       expect(page?.querySelector('app-cases-account-respondent-tab')?.textContent).toContain('Synthetic information');
       expect(global.bannerError()).toEqual({
         error: true,
@@ -619,6 +621,51 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       http.verify();
     },
   );
+  it('removes the Respondent Refresh confirmation before an Authority 204 and recovers on re-entry', async () => {
+    const { harness, http, navigation } = await startDetails(undefined, undefined, undefined, '#respondent');
+    const partyUrl = reads + '/respondent-account-party';
+    const current = { headers: { ETag: '"v3"' } };
+    http.expectOne(headerUrl).flush(RESPONDENT_ACCOUNT_HEADER_MOCK, { headers: { ETag: '"v1"' } });
+    expect(await navigation).toBe(true);
+    harness.detectChanges();
+    http.expectOne(partyUrl).flush(RESPONDENT_EDIT_PARTY_MOCK, { headers: { ETag: '"v2"' } });
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const confirmation = () => page.querySelector('#respondent-account-freshness-confirmation');
+    const failure = '#respondent-account-read-error-authority';
+    page.querySelector<HTMLElement>('#respondent-account-refresh')!.click();
+    http.expectNone(partyUrl);
+    http.expectOne(headerUrl).flush({ ...RESPONDENT_ACCOUNT_HEADER_MOCK, accountNumber: 'RM9911748' }, current);
+    http.expectOne(partyUrl).flush({ ...RESPONDENT_EDIT_PARTY_MOCK, age: 44 }, current);
+    harness.detectChanges();
+    expect(page.querySelector('#respondent-account-number')?.textContent).toContain('RM9911748');
+    expect(page.querySelector('#respondent-account-panel-respondent')?.textContent).toContain('Age 44');
+    expect(confirmation()?.textContent).toContain('Information is up to date');
+
+    await harness.navigateByUrl(details + '#authority');
+    const pending = http.expectOne(reads + '/authority');
+    expect(confirmation()).toBeNull();
+    expect(page.querySelector('#respondent-account-read-status')?.textContent).toContain('Loading account details');
+    http.expectNone(summaryUrl);
+    http.expectNone(partyUrl);
+    pending.flush(null, { status: 204, statusText: 'No Content' });
+    harness.detectChanges();
+    expect(page.querySelectorAll(failure)).toHaveLength(1);
+    expect(page.querySelector(failure)?.textContent).toContain('There was a problem');
+    expect(page.querySelector(failure)?.querySelector('button,a')).toBeNull();
+    expect(confirmation()).toBeNull();
+
+    await harness.navigateByUrl(details + '#respondent');
+    http.expectOne(partyUrl).flush(RESPONDENT_EDIT_PARTY_MOCK, current);
+    await harness.navigateByUrl(details + '#authority');
+    http.expectOne(reads + '/authority').flush(authorityMocks.populated, current);
+    harness.detectChanges();
+    expect(page.textContent).toContain('Synthetic Central Authority');
+    expect(page.querySelector(failure)).toBeNull();
+    expect(confirmation()).toBeNull();
+    http.verify();
+  });
+
   it('opens Authority after Header with only the active read and recoverable loading feedback', async () => {
     const { harness, http, navigation } = await startDetails(undefined, undefined, () => of(true), '#authority');
     http.expectNone(reads + '/authority');
@@ -814,6 +861,24 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
     const authority = http.expectOne(reads + '/authority');
     return { ...setup, list, authority };
   }
+
+  it('warns only after an edit in the active Authority form', async () => {
+    const { http, harness, list, authority } = await openAuthorityEditor();
+    const unload = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    expect(unload()).toBe(true);
+    list.flush({ count: 0, refData: [] });
+    authority.flush(authorityMocks.retainedReferences, { headers: { ETag: '"12"' } });
+    harness.detectChanges();
+    expect(unload()).toBe(true);
+    const field = harness.routeNativeElement!.querySelector<HTMLInputElement>(
+      '#create_casefile_central_authority_remo_reference',
+    )!;
+    field.value = 'Updated';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    harness.detectChanges();
+    expect(unload()).toBe(false);
+    http.verify();
+  });
 
   it('waits for the list, sends one reference-only write, then confirms only the fresh Authority return', async () => {
     const { http, harness, router, list, authority } = await openAuthorityEditor();

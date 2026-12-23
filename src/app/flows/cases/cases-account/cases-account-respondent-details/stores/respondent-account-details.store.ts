@@ -257,6 +257,7 @@ export const RespondentAccountDetailsStore = signalStore(
         interrupted = null;
         patchState(store, {
           _activeTab: tab,
+          freshness: { ...store.freshness(), confirmed: false },
           summary: initialState.summary,
           party: initialState.party,
           authority: initialState.authority,

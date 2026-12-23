@@ -2,6 +2,7 @@ import type { AccountNoteLink } from '../../../utils/account-note-link';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AccountSummaryHeadingComponent } from '../../../components/account-summary-heading/account-summary-heading.component';
 import { CustomPageHeaderComponent } from '@hmcts/opal-frontend-common/components/custom/custom-page-header';
 import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar';
 import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
@@ -15,6 +16,7 @@ import { applicantAccountDisplayName } from '../../utils/applicant-account-displ
   imports: [
     CurrencyPipe,
     RouterLink,
+    AccountSummaryHeadingComponent,
     CustomPageHeaderComponent,
     CustomSummaryMetricBarComponent,
     CustomSummaryMetricBarItemComponent,

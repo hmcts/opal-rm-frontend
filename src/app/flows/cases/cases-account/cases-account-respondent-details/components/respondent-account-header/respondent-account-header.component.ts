@@ -1,12 +1,12 @@
 import type { AccountNoteLink } from '../../../utils/account-note-link';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AccountSummaryHeadingComponent } from '../../../components/account-summary-heading/account-summary-heading.component';
 import { CustomPageHeaderComponent } from '@hmcts/opal-frontend-common/components/custom/custom-page-header';
 import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar';
 import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
 import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item/custom-summary-metric-bar-item-label';
 import { GovukTagComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-tag';
-import { AccountDetailsFreshnessComponent } from '../../../components/account-details-freshness/account-details-freshness.component';
 import { MojButtonMenuComponent } from '@hmcts/opal-frontend-common/components/moj/moj-button-menu';
 import type { RespondentAccountHeaderSummary } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
@@ -25,12 +25,12 @@ const metricStyles = new Map([
   selector: 'app-respondent-account-header',
   imports: [
     RouterLink,
+    AccountSummaryHeadingComponent,
     CustomPageHeaderComponent,
     CustomSummaryMetricBarComponent,
     CustomSummaryMetricBarItemComponent,
     CustomSummaryMetricBarItemLabelComponent,
     GovukTagComponent,
-    AccountDetailsFreshnessComponent,
     MojButtonMenuComponent,
   ],
   templateUrl: './respondent-account-header.component.html',
@@ -60,8 +60,4 @@ export class RespondentAccountHeaderComponent {
   public readonly showActions = input.required<boolean>();
   public readonly actionsDenied = input(false);
   public readonly actionInfo = input.required<RespondentAccountActionInfo>();
-  public readonly freshness = input.required<{ warning: boolean; confirmed: boolean }>();
-  public readonly refreshUnavailable = input.required<boolean>();
-  public readonly refresh = output<void>();
-  public readonly dismissConfirmation = output<void>();
 }

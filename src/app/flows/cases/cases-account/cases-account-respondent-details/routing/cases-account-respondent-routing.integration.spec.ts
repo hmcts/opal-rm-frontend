@@ -1,3 +1,5 @@
+import { CasesAccountNoteAddComponent } from '../../components/cases-account-note-add/cases-account-note-add.component';
+import { CasesAccountRespondentDetailsComponent } from '../cases-account-respondent-details.component';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
@@ -6,7 +8,7 @@ import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Title } from '@angular/platform-browser';
+import { By, Title } from '@angular/platform-browser';
 import {
   ActivatedRoute,
   type ActivatedRouteSnapshot,
@@ -413,10 +415,13 @@ describe('Respondent account routes', () => {
     );
     flags.set({ [key]: true });
     const harness = await RouterTestingHarness.create(root + '/details#authority');
-    const initialPage = harness.routeNativeElement;
+    const detailsPage = () =>
+      harness.routeDebugElement!.query(By.directive(CasesAccountRespondentDetailsComponent))
+        .nativeElement as HTMLElement;
+    const initialPage = detailsPage();
     await harness.navigateByUrl('/cases/account/respondent/11749/details#authority');
 
-    expect(harness.routeNativeElement).toBe(initialPage);
+    expect(detailsPage()).toBe(initialPage);
     expect(initialPage?.querySelector('#respondent-account-number')?.textContent?.trim()).toBe('RM0011749');
     expect(getHeader.mock.calls).toEqual([[11748], [11749]]);
     expect(getSummary).not.toHaveBeenCalled();
@@ -431,6 +436,7 @@ describe('Respondent account routes', () => {
     const harness = await RouterTestingHarness.create(detailsUrl);
 
     expect(TestBed.inject(Router).url).toBe(detailsUrl);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Respondent account details');
     expect(harness.routeNativeElement?.querySelector('#respondent-account-number')).toBeNull();
     expect(harness.routeNativeElement?.querySelector('app-respondent-account-at-a-glance')).toBeNull();
@@ -783,7 +789,9 @@ describe('Respondent account routes', () => {
   it('prepares a Respondent note from one Header with the formatted name', async () => {
     flags.set({ [key]: true });
     const harness = await RouterTestingHarness.create(root + '/note/add');
-    const route = harness.routeDebugElement!.injector.get(ActivatedRoute);
+    const route = harness
+      .routeDebugElement!.query(By.directive(CasesAccountNoteAddComponent))
+      .injector.get(ActivatedRoute);
     const load: AccountEditorRouteLoad<AccountNoteHeader, AccountNoteAddEntry> = route.snapshot.data['accountNoteAdd'];
     expect(await firstValueFrom(load.reads(false))).toEqual({
       status: 'ready',
@@ -799,6 +807,43 @@ describe('Respondent account routes', () => {
     });
     expect(getHeader.mock.calls).toEqual([[11748]]);
     expect(getSummary).not.toHaveBeenCalled();
+  });
+
+  it('checks only the current editor once per unload, including after an edit is cleared or discarded', async () => {
+    flags.set({ [key]: true });
+    const harness = await RouterTestingHarness.create(root + '/note/add');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    function expectUnloadWarning(dirty: boolean) {
+      const event = new Event('beforeunload', { cancelable: true });
+      const prevent = vi.spyOn(event, 'preventDefault');
+      window.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(dirty);
+      expect(prevent).toHaveBeenCalledTimes(dirty ? 1 : 0);
+    }
+    try {
+      const note = harness.routeNativeElement!.querySelector('textarea')!;
+      expectUnloadWarning(false);
+      note.value = ' ';
+      note.dispatchEvent(new Event('input'));
+      expectUnloadWarning(true);
+      note.value = '';
+      note.dispatchEvent(new Event('input'));
+      expectUnloadWarning(false);
+      expect(confirm).not.toHaveBeenCalled();
+
+      await harness.navigateByUrl(root + '/case-type/change');
+      expectUnloadWarning(false);
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('#caseType-1')!.click();
+      expectUnloadWarning(true);
+      expect(confirm).not.toHaveBeenCalled();
+      await harness.navigateByUrl(root + '/details');
+      expect(confirm).toHaveBeenCalledOnce();
+      expectUnloadWarning(false);
+      await harness.navigateByUrl('/access-denied');
+      expectUnloadWarning(false);
+    } finally {
+      confirm.mockRestore();
+    }
   });
 
   it('reads only the Header, preserves the field on fragments and resets on account reuse', async () => {

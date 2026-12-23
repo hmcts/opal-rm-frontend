@@ -314,12 +314,17 @@ describe('Applicant Change through real routes and HTTP errors', () => {
       foreignAuthorityReference: 'SYNTHETIC01',
     });
     expect(harness.routeNativeElement!.querySelector('#create_casefile_applicant_individual_first_names')).toBeNull();
+    const unload = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    expect(unload()).toBe(true);
     enter('name', 'UPDATED ORG', 'organisation');
+    expect(unload()).toBe(false);
     save();
+    expect(unload()).toBe(false);
     const request = patch();
     for (const key of ['aliases', 'dateOfBirth', 'thirdParty', 'restricted', 'restrictionReason'])
       expect(request.request.body.applicantDetails).not.toHaveProperty(key);
     request.flush({ retriable: true }, { status: 503, statusText: 'Unavailable' });
+    expect(unload()).toBe(false);
   });
   it('cancels old setup reads at navigation start and resumes with its resolved Header after rejection', async () => {
     await start();

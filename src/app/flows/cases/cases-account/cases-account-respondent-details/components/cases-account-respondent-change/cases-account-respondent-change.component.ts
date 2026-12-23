@@ -16,7 +16,6 @@ import { RespondentAccountChangeStore } from '../../stores/respondent-account-ch
   imports: [CasesRespondentDetailsFormComponent, AccountEditorShellComponent],
   templateUrl: './cases-account-respondent-change.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class CasesAccountRespondentChangeComponent extends AccountEditorBaseComponent<
   RespondentAccountChangeEntry,

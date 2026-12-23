@@ -9,7 +9,7 @@ import { AccountDetailsFreshnessComponent } from '../components/account-details-
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { CasesAccountAuthorityTabComponent } from './components/cases-account-authority-tab/cases-account-authority-tab.component';
-import { NgTemplateOutlet } from '@angular/common';
+import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -36,13 +36,6 @@ import {
   Router,
   RouterLink,
 } from '@angular/router';
-import {
-  MojAlertComponent,
-  MojAlertContentComponent,
-  MojAlertHeadingComponent,
-  MojAlertIconComponent,
-  MojAlertTextComponent,
-} from '@hmcts/opal-frontend-common/components/moj/moj-alert';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
@@ -75,13 +68,8 @@ const headingId = 'respondent-account-heading';
   imports: [
     RouterLink,
     AccountDetailsFreshnessComponent,
-    NgTemplateOutlet,
+    AccountDetailsReadErrorComponent,
     MojSubNavigationComponent,
-    MojAlertComponent,
-    MojAlertContentComponent,
-    MojAlertHeadingComponent,
-    MojAlertIconComponent,
-    MojAlertTextComponent,
     CasesAccountRespondentTabComponent,
     CasesAccountAuthorityTabComponent,
     RespondentAccountHeaderComponent,
@@ -174,27 +162,27 @@ export class CasesAccountRespondentDetailsComponent {
       ? 'Loading account details'
       : '',
   );
-  protected readonly headerError = computed(() => ({
-    $implicit: this.state.header().error,
-    read: 'header' as const,
-    label: 'respondent account header',
-  }));
-  protected readonly summaryError = computed(() => ({
-    $implicit: this.state.summary().error,
-    read: 'summary' as const,
-    label: 'at a glance',
-  }));
-
-  protected readonly partyError = computed(() => ({
-    $implicit: this.state.party().error,
-    read: 'party' as const,
-    label: 'respondent details',
-  }));
-
   protected readonly tabError = computed(() => {
-    if (this.tab() === AUTHORITY_TAB)
-      return { $implicit: this.state.authority().error, read: AUTHORITY_TAB, label: 'authority details' };
-    return this.tab() === 'respondent' ? this.partyError() : this.summaryError();
+    switch (this.tab()) {
+      case AUTHORITY_TAB:
+        return {
+          failure: this.state.authority().error,
+          alertId: 'respondent-account-read-error-authority',
+          label: 'authority details',
+        };
+      case 'respondent':
+        return {
+          failure: this.state.party().error,
+          alertId: 'respondent-account-read-error-party',
+          label: 'respondent details',
+        };
+      default:
+        return {
+          failure: this.state.summary().error,
+          alertId: 'respondent-account-read-error-summary',
+          label: 'at a glance',
+        };
+    }
   });
 
   constructor() {

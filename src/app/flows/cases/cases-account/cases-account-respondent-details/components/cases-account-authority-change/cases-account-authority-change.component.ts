@@ -17,7 +17,6 @@ import { AuthorityChangeStore } from '../../stores/authority-change.store';
   imports: [CasesCentralAuthorityFormComponent, AccountEditorShellComponent],
   templateUrl: './cases-account-authority-change.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class CasesAccountAuthorityChangeComponent extends AccountEditorBaseComponent<
   AuthorityChangeEntry,

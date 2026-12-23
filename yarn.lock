@@ -5043,10 +5043,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opentelemetry/api-config@npm:0.302.0":
-  version: 0.302.0
-  resolution: "@opentelemetry/api-config@npm:0.302.0"
-  checksum: 10/7ce71f6530b4e8e1a59b556beaa13df09afddb39559d80d22fe6440e691ddc376765101fea4679a69e05283133f1af7e08739bb104a87d24e8f2e94f659cd3ec
+"@opentelemetry/api-config@npm:0.303.0":
+  version: 0.303.0
+  resolution: "@opentelemetry/api-config@npm:0.303.0"
+  checksum: 10/b4e2881da732c5aeabfc8a62b2bd8e7f63c069d1f463cc02bf77c93b8e4eb03e30ef2e2928920f2a2368fa43ec341b63406d7b114526b30613ca6c86b00ed04e
   languageName: node
   linkType: hard
 
@@ -5135,17 +5135,6 @@ __metadata:
   peerDependencies:
     "@opentelemetry/api": ">=1.0.0 <1.10.0"
   checksum: 10/98523e103928144ef32bfb505c2004c3de2ef46d5da3d67bbfdebb8c663045dfbffa0a0e6160c6e2c5f3652629019c55975d78c4824f7970689ed6f77f838aac
-  languageName: node
-  linkType: hard
-
-"@opentelemetry/core@npm:3.1.2":
-  version: 3.1.2
-  resolution: "@opentelemetry/core@npm:3.1.2"
-  dependencies:
-    "@opentelemetry/semantic-conventions": "npm:^1.29.0"
-  peerDependencies:
-    "@opentelemetry/api": ">=1.10.0 <1.11.0"
-  checksum: 10/60cb7779ad97583f374730b8c58785ad79177466fdef238e0be61035826d92fe4dc83abde8d8ea989f3d72cbe8cd27fd507805314db5f3067701073260e3f873
   languageName: node
   linkType: hard
 
@@ -5335,18 +5324,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opentelemetry/instrumentation-http@npm:0.302.0":
-  version: 0.302.0
-  resolution: "@opentelemetry/instrumentation-http@npm:0.302.0"
+"@opentelemetry/instrumentation-http@npm:0.303.0":
+  version: 0.303.0
+  resolution: "@opentelemetry/instrumentation-http@npm:0.303.0"
   dependencies:
-    "@opentelemetry/api-config": "npm:0.302.0"
-    "@opentelemetry/core": "npm:3.1.2"
-    "@opentelemetry/instrumentation": "npm:0.302.0"
+    "@opentelemetry/api-config": "npm:0.303.0"
+    "@opentelemetry/core": "npm:3.2.0"
+    "@opentelemetry/instrumentation": "npm:0.303.0"
     "@opentelemetry/semantic-conventions": "npm:^1.29.0"
     forwarded-parse: "npm:2.2.0"
   peerDependencies:
     "@opentelemetry/api": ^1.10.0
-  checksum: 10/80c0fb2df7fd87246d60c8e5a812dbf8b27117e70e7a303ae6fe95443d6d35198030b3ffafdcdb5313c8911b65cdc6c9b0208604f8023119c26fea2122f63c0d
+  checksum: 10/c6abefdf449b06e40697b0aded785814f46a3be80f6cf781ed8e72c59cd992547d7be88e9121df0f14589725e921dfc704021f08f56a19cc47f6b0524a3c1db0
   languageName: node
   linkType: hard
 
@@ -5429,16 +5418,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opentelemetry/instrumentation@npm:0.302.0":
-  version: 0.302.0
-  resolution: "@opentelemetry/instrumentation@npm:0.302.0"
+"@opentelemetry/instrumentation@npm:0.303.0":
+  version: 0.303.0
+  resolution: "@opentelemetry/instrumentation@npm:0.303.0"
   dependencies:
-    "@opentelemetry/api-config": "npm:0.302.0"
+    "@opentelemetry/api-config": "npm:0.303.0"
     import-in-the-middle: "npm:^3.0.0"
     require-in-the-middle: "npm:^8.0.0"
   peerDependencies:
     "@opentelemetry/api": ">=1.10.0 <1.11.0"
-  checksum: 10/744022915eda3cb2b66ecb36fd7f8961be8bc1730351172ceebd0e974d7f5a91ffbc6989997e9f9d6f494b003fc40c7006d39b4b272650e5aa214403dac70cc8
+  checksum: 10/2b9f6c739edc27dba943a5c4d9e273e528a77e3712ca6d2d66fe10eb8126f5bb6728705ee5a6dd7388880cdab136b74374042005869f1aeeebd75fee82f847c3
   languageName: node
   linkType: hard
 

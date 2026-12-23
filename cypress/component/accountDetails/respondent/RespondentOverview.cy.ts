@@ -65,6 +65,14 @@ const expectKeyboardFocus = (selector: string) =>
 
 const expectRoute = (path: string) => cy.get('@respondentRouter').its('url').should('equal', path);
 
+function tabToMoreActions(remaining = 10): void {
+  cy.press(Cypress.Keyboard.Keys.TAB);
+  cy.document().then((doc) => {
+    if (doc.activeElement?.matches(S.moreActions) || remaining === 1) return;
+    tabToMoreActions(remaining - 1);
+  });
+}
+
 const accountHeading = 'Ms Alex TEST';
 const authorityPath = detailsPath + '#authority';
 const permissionDeniedPath = '/error/permission-denied';
@@ -957,27 +965,33 @@ describe('Respondent account details', () => {
     );
 
     it(
-      'AC4, AC5, AC7. should open Change case type using the keyboard and cancel to Authority',
+      'AC4, AC5, AC7. should open Change case type using the keyboard and cancel to At a glance',
       { tags: buildTags() },
       () => {
         interceptMatchingPair();
         setupRespondentOverview(authorityPath, true, { view: true, maintenance: 'owning' });
         cy.wait('@accountHeader');
 
-        cy.get(S.moreActions).focus().should('be.focused').and('have.attr', 'aria-expanded', 'false');
+        cy.wait('@accountAuthority');
+        tabToMoreActions();
+        cy.get(S.moreActions).should('be.focused').and('have.attr', 'aria-expanded', 'false');
         pressNativeEnter();
         cy.get(S.moreActions).should('have.attr', 'aria-expanded', 'true');
         cy.get(S.moreActionOptions).find('a').should('have.length', 1).and(hasText('Change case type'));
         cy.press(Cypress.Keyboard.Keys.TAB);
         expectKeyboardFocus(S.changeCaseType);
         cy.press(Cypress.Keyboard.Keys.ENTER);
+        cy.wait('@accountHeader');
         expectRoute(accountPath + '/case-type/change');
         cy.get('main h1').should(hasText('Change case type'));
+        cy.get('main .govuk-caption-l').should(hasText(header.accountNumber + ' – ' + accountHeading));
+        cy.get(S.caseTypeRadio(0)).should('be.checked');
         injectAxe();
         cy.checkA11y();
-        cy.get(S.cancel).click();
-        expectRoute(authorityPath);
-        cy.get(S.tab('authority')).should('have.attr', 'aria-current', 'page');
+        cy.get(S.cancelCaseType).click();
+        waitForAccountPair();
+        expectRoute(detailsPath);
+        cy.get(S.tab('at-a-glance')).should('have.attr', 'aria-current', 'page');
         cy.get(S.heading).should(hasText(accountHeading));
       },
     );

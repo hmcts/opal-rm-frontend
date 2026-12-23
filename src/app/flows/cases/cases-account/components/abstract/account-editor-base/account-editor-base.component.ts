@@ -14,7 +14,6 @@ export abstract class AccountEditorBaseComponent<Entry, Form> {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
-  private accountId = 0;
   protected readonly routeReads = new AccountDetailsRouteReads();
   protected returnPath = '';
 
@@ -28,8 +27,10 @@ export abstract class AccountEditorBaseComponent<Entry, Form> {
       ),
       {
         begin: (id) => {
-          this.accountId = id;
-          this.returnPath = `${this.config.accountRoute}/${id}/details#${this.config.returnTab}`;
+          const destination = this.router.createUrlTree([this.config.accountRoute, id, 'details'], {
+            fragment: this.config.returnTab,
+          });
+          this.returnPath = this.router.serializeUrl(destination);
           this.state.begin(id);
         },
         initialise: (result) => this.state.initialise(result),
@@ -90,8 +91,7 @@ export abstract class AccountEditorBaseComponent<Entry, Form> {
 
   protected async returnToAccount(event?: Event): Promise<boolean> {
     event?.preventDefault();
-    const navigated = await this.router.navigate([this.config.accountRoute, this.accountId, 'details'], {
-      fragment: this.config.returnTab,
+    const navigated = await this.router.navigateByUrl(this.returnPath, {
       info: this.config.navigationInfo,
     });
     if (!navigated) {

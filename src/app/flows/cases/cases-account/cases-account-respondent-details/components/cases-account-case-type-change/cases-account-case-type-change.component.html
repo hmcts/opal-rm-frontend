@@ -1,0 +1,24 @@
+<app-account-editor-shell
+  [state]="state"
+  [opening]="routeReads.opening()"
+  heading="Change case type"
+  activityLabel="case type"
+  returnLabel="At a glance"
+  alertId="case-type-change-error"
+  savedPrefix="case-type-saved"
+  [savedMessage]="savedMessage"
+  [returnPath]="returnPath"
+  [formTemplate]="formTemplate"
+  (returnToAccount)="returnToAccount($event)"
+>
+  <ng-template #formTemplate let-entry>
+    <app-cases-account-case-type-change-form
+      [header]="entry.header"
+      [returnPath]="returnPath"
+      [pending]="state.pending()"
+      (selection)="saveSelection($event, entry.header.caseType)"
+      (unsavedChanges)="state.setDirty($event)"
+      (cancelSelection)="returnToAccount($event)"
+    />
+  </ng-template>
+</app-account-editor-shell>

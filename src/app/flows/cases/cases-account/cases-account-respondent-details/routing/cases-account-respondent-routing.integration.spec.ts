@@ -1,6 +1,7 @@
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+import { HttpResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
@@ -49,6 +50,7 @@ describe('Respondent account routes', () => {
     'details',
     'note/add',
     'case-type/change',
+    'case-type/change/permission-denied',
     'comment/change',
     'details#authority',
     'authority/change',
@@ -60,6 +62,7 @@ describe('Respondent account routes', () => {
   const initializeClient = vi.fn();
   const authenticated = vi.fn(() => of(true));
   const userState = vi.fn(() => of({ status: 'active' }));
+  const patchCase = vi.fn<OpalMaintenanceService['patchRespondentAccountCaseInformation']>();
   const getHeader = vi.fn(() => of({ body: RESPONDENT_ACCOUNT_HEADER_MOCK, etag: RESPONDENT_ACCOUNT_ETAG }));
   const viewUserState = {
     business_unit_users: [
@@ -98,6 +101,7 @@ describe('Respondent account routes', () => {
     initializeClient.mockClear();
     authenticated.mockReset().mockReturnValue(of(true));
     userState.mockReset().mockReturnValue(of({ status: 'active' }));
+    patchCase.mockReset().mockReturnValue(of(new HttpResponse({ status: 204 })));
     getHeader.mockReset();
     getSummary.mockReset();
     getParty.mockReset();
@@ -131,6 +135,7 @@ describe('Respondent account routes', () => {
           provide: OpalMaintenanceService,
           useValue: {
             getRespondentAccountHeaderSummary: getHeader,
+            patchRespondentAccountCaseInformation: patchCase,
             getAuthorityDetails: getAuthority,
             getCurrentCentralAuthorities: () => of({ count: 0, refData: [] }),
             getRespondentAccountAtAGlance: getSummary,
@@ -254,11 +259,12 @@ describe('Respondent account routes', () => {
     const harness = await RouterTestingHarness.create(root + '/details');
     await harness.navigateByUrl(root + '/details#respondent');
     const page = harness.routeNativeElement!;
-    for (const action of ['add-note', 'change-case-type']) {
-      expect(page.querySelector('#respondent-account-' + action)?.getAttribute('href')).toBe(
-        root + '/respondent/change/permission-denied',
-      );
-    }
+    expect(page.querySelector('#respondent-account-add-note')?.getAttribute('href')).toBe(
+      root + '/respondent/change/permission-denied',
+    );
+    expect(page.querySelector('#respondent-account-change-case-type')?.getAttribute('href')).toBe(
+      root + '/case-type/change/permission-denied',
+    );
     expect(getHeader).toHaveBeenCalledTimes(1);
     expect(getParty).toHaveBeenCalledTimes(1);
   });
@@ -542,7 +548,7 @@ describe('Respondent account routes', () => {
     expect(cancel()?.getAttribute('href')).toBe(root + '/details#authority');
     expect(document.activeElement).toBe(harness.routeNativeElement?.querySelector('h1'));
 
-    await router.navigateByUrl(root + '/case-type/change', { info: { returnTab: 'invalid' } });
+    await router.navigateByUrl(root + '/case-type/change/permission-denied', { info: { returnTab: 'invalid' } });
     harness.detectChanges();
     expect(cancel()?.getAttribute('href')).toBe(root + '/details');
 
@@ -553,10 +559,20 @@ describe('Respondent account routes', () => {
 
   it.each([
     ['note/add', '#authority', '#respondent-account-add-note', 'Add account note'],
-    ['case-type/change', '#authority', '#respondent-account-change-case-type', 'Change case type'],
+    [
+      'case-type/change/permission-denied',
+      '#authority',
+      '#respondent-account-change-case-type',
+      'You do not have permission for this',
+    ],
     ['comment/change', '', '#respondent-account-change-comment', 'Change comment'],
   ])('restores the action context on browser Back and Forward for %s', async (child, origin, link, heading) => {
     flags.set({ [key]: true });
+    if (child === 'case-type/change/permission-denied') {
+      getHeader.mockReturnValue(
+        of({ body: { ...RESPONDENT_ACCOUNT_HEADER_MOCK, businessUnitId: 9 }, etag: RESPONDENT_ACCOUNT_ETAG }),
+      );
+    }
     const detailsUrl = root + '/details' + origin;
     const actionUrl = root + '/' + child;
     const harness = await RouterTestingHarness.create(detailsUrl);
@@ -616,6 +632,110 @@ describe('Respondent account routes', () => {
     expect(heading).not.toBeNull();
     expect(page.querySelector('#respondent-account-freshness-warning') !== null).toBe(warning);
     expect(document.activeElement).toBe(warning ? document.body : heading);
+  });
+
+  it.each(['', '#respondent', '#authority'])('keeps %s on a late case type denial', async (origin) => {
+    flags.set({ [key]: true });
+    const harness = await RouterTestingHarness.create(root + '/details' + origin);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const link = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('#respondent-account-change-case-type')!;
+    expect(link.getAttribute('href')).toBe(root + '/case-type/change');
+    getHeader.mockReturnValueOnce(
+      of({ body: { ...RESPONDENT_ACCOUNT_HEADER_MOCK, businessUnitId: 9 }, etag: RESPONDENT_ACCOUNT_ETAG }),
+    );
+    link.click();
+    const router = TestBed.inject(Router);
+    await vi.waitFor(() => expect(router.url).toBe(root + '/case-type/change/permission-denied'));
+    harness.detectChanges();
+    expect(getHeader).toHaveBeenCalledTimes(2);
+    expect(harness.routeNativeElement?.querySelector('form')).toBeNull();
+    const back = harness.routeNativeElement!.querySelector<HTMLAnchorElement>(
+      '#respondent-account-placeholder-cancel',
+    )!;
+    expect(back.getAttribute('href')).toBe(root + '/details' + origin);
+    back.click();
+    await vi.waitFor(() => expect(router.url).toBe(root + '/details' + origin));
+  });
+
+  it('ignores the previous tab on a denied case type page reload', async () => {
+    flags.set({ [key]: true });
+    const url = root + '/case-type/change/permission-denied';
+    TestBed.inject(Location).replaceState(url, '', { returnTab: 'authority' });
+    const harness = await RouterTestingHarness.create();
+    const router = TestBed.inject(Router);
+    router.initialNavigation();
+    await vi.waitFor(() => expect(router.url).toBe(url));
+    harness.detectChanges();
+    expectNoAccountReads();
+    const link = harness.routeNativeElement!.querySelector<HTMLAnchorElement>(
+      '#respondent-account-placeholder-cancel',
+    )!;
+    expect(link.getAttribute('href')).toBe(root + '/details');
+    link.click();
+    await vi.waitFor(() => expect(router.url).toBe(root + '/details'));
+  });
+
+  it.each([false, true])(
+    'returns to At a glance and consumes only a changed case type receipt (changed %s)',
+    async (changed) => {
+      flags.set({ [key]: true });
+      const harness = await RouterTestingHarness.create(root + '/case-type/change');
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      const form = harness.routeNativeElement!;
+      if (changed) form.querySelector<HTMLInputElement>('#caseType-1')!.click();
+      const unload = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(unload);
+      expect(unload.defaultPrevented).toBe(changed);
+      form.querySelector<HTMLButtonElement>('#save-case-type')!.click();
+      const router = TestBed.inject(Router);
+      await vi.waitFor(() => expect(router.url).toBe(root + '/details'));
+      harness.detectChanges();
+      expect(patchCase).toHaveBeenCalledTimes(changed ? 1 : 0);
+      if (changed)
+        expect(patchCase).toHaveBeenCalledWith(
+          RESPONDENT_ACCOUNT_HEADER_MOCK,
+          { case_type: 'REMO Out' },
+          RESPONDENT_ACCOUNT_ETAG,
+        );
+      const confirmed = () => harness.routeNativeElement?.textContent?.includes('Case type updated.');
+      expect(confirmed()).toBe(changed);
+      expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+      await harness.navigateByUrl(root + '/details#authority');
+      expect(confirmed()).toBe(false);
+      await harness.navigateByUrl(root + '/details');
+      expect(confirmed()).toBe(false);
+    },
+  );
+
+  it('replaces the editor when the account changes and ignores same-account fragments', async () => {
+    flags.set({ [key]: true });
+    const path = root + '/case-type/change';
+    const harness = await RouterTestingHarness.create(path);
+    await harness.navigateByUrl(path + '#section');
+    expect(getHeader).toHaveBeenCalledTimes(1);
+    expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('input:checked')?.value).toBe('REMO In');
+    getHeader.mockReturnValueOnce(
+      of({
+        body: {
+          ...RESPONDENT_ACCOUNT_HEADER_MOCK,
+          respondentAccountId: 17,
+          accountNumber: 'RM17',
+          caseType: 'REMO Out',
+        },
+        etag: '"17"',
+      }),
+    );
+    await harness.navigateByUrl('/cases/account/respondent/17/case-type/change');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('input:checked')?.getAttribute('value')).toBe('REMO Out');
+    expect(page.querySelector('.govuk-caption-l')?.textContent).toContain('RM17');
+    expect(page.querySelector('#cancel-case-type')?.getAttribute('href')).toBe('/cases/account/respondent/17/details');
+    expect(getHeader).toHaveBeenCalledTimes(2);
+    expect(getSummary).not.toHaveBeenCalled();
   });
 
   it('uses the bare details URL on initial navigation with an existing browser history state', async () => {

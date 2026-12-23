@@ -1,6 +1,7 @@
 import { CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS } from './constants/cases-account-respondent-routing-paths.constant';
 
 export const RESPONDENT_ACCOUNT_ID_PARAM = 'respondentAccountId';
+export const CASE_TYPE_SEGMENT = 'case-type';
 export const AUTHORITY_TAB = 'authority';
 export const RESPONDENT_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS.root}`;
 export const RESPONDENT_ACCOUNT_DETAILS_FLAG = 'release-1c-rm-account-details';

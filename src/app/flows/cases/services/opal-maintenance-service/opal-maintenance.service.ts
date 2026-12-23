@@ -1,5 +1,6 @@
 import type { MinorCreditorAccountPatchRequest } from './interfaces/opal-maintenance-minor-creditor-patch.interface';
 import { isPositiveId, isNonBlankString } from './utils/opal-maintenance-response-guards';
+import type { RespondentCaseInformationPatch } from './types/opal-maintenance-respondent-case-information-patch.type';
 import type { AuthorityPatchRequest } from './interfaces/opal-maintenance-authority-patch-request.interface';
 import type { ApplicantAccountPatchRequest } from './interfaces/opal-maintenance-applicant-patch-request.interface';
 import type { RespondentPartyReplaceRequest } from './interfaces/opal-maintenance-respondent-party-replace-request.interface';
@@ -278,9 +279,17 @@ export class OpalMaintenanceService {
     request: AuthorityPatchRequest,
     etag: string,
   ): Observable<HttpResponse<unknown>> {
+    return this.patchRespondentAccountCaseInformation(header, request, etag);
+  }
+
+  public patchRespondentAccountCaseInformation(
+    header: RespondentAccountHeaderSummary,
+    request: RespondentCaseInformationPatch,
+    etag: string,
+  ): Observable<HttpResponse<unknown>> {
     const { respondentAccountId, businessUnitId } = header;
     if (![respondentAccountId, businessUnitId].every((id) => Number.isSafeInteger(id) && id > 0) || !etag.trim()) {
-      throw new Error('Invalid authority patch context');
+      throw new Error('Invalid Respondent account patch context');
     }
     return this.http.patch<unknown>(
       `/opal-maintenance-service/respondent-accounts/${respondentAccountId}`,

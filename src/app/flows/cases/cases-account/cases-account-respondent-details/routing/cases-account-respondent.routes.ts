@@ -1,3 +1,6 @@
+import { CaseTypeChangeStore } from '../stores/case-type-change.store';
+import { caseTypeChangeCanDeactivateGuard } from './case-type-change-can-deactivate.guard';
+import { caseTypeChangeResolver } from './case-type-change.resolver';
 import { AuthorityChangeStore } from '../stores/authority-change.store';
 import { AuthorityChangeMapperService } from '../services/authority-change-mapper.service';
 import { authorityChangeCanDeactivateGuard } from './authority-change-can-deactivate.guard';
@@ -7,6 +10,7 @@ import { RespondentAccountChangeMapperService } from '../services/respondent-acc
 import { respondentAccountChangeCanDeactivateGuard } from './respondent-account-change-can-deactivate.guard';
 import {
   AUTHORITY_TAB,
+  CASE_TYPE_SEGMENT,
   RESPONDENT_ACCOUNT_ID_PARAM,
   respondentAccountTab,
 } from './cases-account-respondent-navigation';
@@ -33,6 +37,7 @@ export const casesAccountRespondentRoutes: Routes = [
       RespondentAccountChangeStore,
       RespondentAccountChangeMapperService,
       AuthorityChangeStore,
+      CaseTypeChangeStore,
       AuthorityChangeMapperService,
       AccountDetailsReadService,
     ],
@@ -121,9 +126,27 @@ export const casesAccountRespondentRoutes: Routes = [
         resolve: { title: TitleResolver },
       },
       {
-        path: 'case-type/change',
+        path: `${CASE_TYPE_SEGMENT}/change`,
+        loadComponent: () =>
+          import('../components/cases-account-case-type-change/cases-account-case-type-change.component').then(
+            (module) => module.CasesAccountCaseTypeChangeComponent,
+          ),
+        providers: [AccountDetailsReadService],
+        canDeactivate: [caseTypeChangeCanDeactivateGuard],
+        runGuardsAndResolvers: (from, to) =>
+          from.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM) !==
+          to.parent?.paramMap.get(RESPONDENT_ACCOUNT_ID_PARAM),
+        data: { title: 'Change case type' },
+        resolve: { title: TitleResolver, caseTypeChange: caseTypeChangeResolver },
+      },
+      {
+        path: `${CASE_TYPE_SEGMENT}/change/permission-denied`,
         loadComponent: loadPlaceholder,
-        data: { title: 'Change case type', actionHeading: 'Change case type' },
+        data: {
+          title: 'Permission denied',
+          actionHeading: 'You do not have permission for this',
+          cancelText: 'Go back',
+        },
         resolve: { title: TitleResolver },
       },
       {

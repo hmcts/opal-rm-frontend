@@ -1,3 +1,4 @@
+import { casesAccountFormSnapshot } from '../../utils/cases-account-form-snapshot';
 import type { Signal } from '@angular/core';
 import { connectCasesSuppliedAge } from '../../utils/cases-supplied-age';
 import { CasesFormAliasIdentities } from '../../utils/cases-form-alias-identities';
@@ -130,6 +131,7 @@ export class CasesRespondentDetailsFormComponent
   extends CasesPartyAliasConditionalFormComponent<keyof ICasesRespondentDetailsFormData, IRespondentAliasFormRow>
   implements OnInit
 {
+  private entrySnapshot = '';
   private readonly destroyRef = inject(DestroyRef);
   private readonly aliasIdentities = new CasesFormAliasIdentities();
 
@@ -369,6 +371,12 @@ export class CasesRespondentDetailsFormComponent
     }));
   }
 
+  private snapshot(): string {
+    const raw = this.form.getRawValue() as IRespondentDetailsRawFormData;
+    const { aliases, thirdPartyCountryId } = this.fieldNames;
+    return casesAccountFormSnapshot({ ...raw, [aliases]: this.mapAliases(raw[aliases]) }, thirdPartyCountryId);
+  }
+
   protected override rePopulateForm(state: ICasesRespondentDetailsFormData): void {
     super.rePopulateForm({
       ...state,
@@ -383,6 +391,11 @@ export class CasesRespondentDetailsFormComponent
     if (this.context().kind === 'creation') return aliases;
     const groups = this.form.get('create_casefile_respondent_details_aliases') as FormArray<FormGroup>;
     return this.aliasIdentities.apply(aliases, groups);
+  }
+
+  protected override hasUnsavedChanges(): boolean {
+    if (!this.accountContext()) return super.hasUnsavedChanges();
+    return this.snapshot() !== this.entrySnapshot;
   }
 
   public override handleFormSubmit(event: SubmitEvent): void {
@@ -440,6 +453,7 @@ export class CasesRespondentDetailsFormComponent
         context.age,
         this.destroyRef,
       );
+      this.entrySnapshot = this.snapshot();
     }
     super.ngOnInit();
   }

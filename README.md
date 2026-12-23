@@ -304,12 +304,14 @@ It waits for a pending Save to finish. Success clears the warning. A recoverable
 
 | Editor | When leaving triggers a warning |
 | --- | --- |
-| Respondent, Applicant individual and Applicant organisation | Angular's `form.dirty` is true and `formSubmitted` is false. Manually restoring the original value can still trigger a warning. |
-| Authority | The form is dirty, the selected authority has changed before submission, or the user is typing or has explicitly cleared the selection. Restoring a reference can still trigger a warning. |
+| Respondent, Applicant individual and Applicant organisation | Values differ from when the editor opened. Restoring all values clears the warning. Replacing a saved alias with the same text still triggers it because the new row loses the saved ID. |
+| Authority | Either reference or the selected authority has changed, typed text is unresolved, or a confirmed selection has been lost. Restoring both references and the original selection (including an empty selection) clears the warning. |
 | Minor Creditor | Current values differ from the snapshot taken when the form opened. |
 | Comment | The trimmed comment differs from the original. |
 | Case Type | The selection differs from the Header value. |
 | Add account note on Respondent, Applicant or Minor Creditor | The input contains any characters, including spaces. Clearing the field removes the warning. |
+
+Unconfirmed country autocomplete text is outside the comparison until the choice updates the form.
 
 Account editors own writes and return navigation. Create Casefile shares the party and Authority forms and
 saves to its draft. Surviving account aliases keep their IDs and sequences. Create Casefile and amendment

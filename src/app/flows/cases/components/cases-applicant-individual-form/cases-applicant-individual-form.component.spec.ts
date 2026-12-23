@@ -1,3 +1,5 @@
+import { MojDatePickerComponent } from '@hmcts/opal-frontend-common/components/moj/moj-date-picker';
+import { AlphagovAccessibleAutocompleteComponent } from '@hmcts/opal-frontend-common/components/alphagov/alphagov-accessible-autocomplete';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -1391,6 +1393,21 @@ describe('CasesApplicantIndividualFormComponent', () => {
     expect(checkboxHost.nextElementSibling).toBe(conditional);
     expect(conditional.closest('opal-lib-govuk-checkboxes')).toBeNull();
   });
+  it('keeps a restored text edit dirty in Create Case File', () => {
+    const field = component.fieldNames.firstNames;
+    component.initialFormData = { ...component.initialFormData, [field]: 'ORIGINAL' };
+    fixture.detectChanges();
+    const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+    const input = fixture.nativeElement.querySelector('#' + field) as HTMLInputElement;
+    for (const value of ['EDIT', 'ORIGINAL']) {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(component.form.get(field)!.value).toBe(value);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+    }
+    expect(component.form.dirty).toBe(true);
+  });
+
   describe('account mode preserves creation defaults', () => {
     const prefix = 'create_casefile_applicant_individual_';
     function account(bankingVisible = true): void {
@@ -1402,6 +1419,184 @@ describe('CasesApplicantIndividualFormComponent', () => {
         unavailableCountries: { main: { id: 999, name: null } },
       });
     }
+    const validUk = CASES_CREATE_CASEFILE_APPLICANT_INDIVIDUAL_MOCKS.validFormData;
+
+    it('keeps invalid edits and whitespace until both fields are restored', () => {
+      account();
+      component.initialFormData = validUk;
+      fixture.detectChanges();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const { firstNames, otherEmailAddress } = component.fieldNames;
+      setRenderedInputValue(firstNames, '');
+      expect(component.form.controls[firstNames].invalid).toBe(true);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      setRenderedInputValue(otherEmailAddress, ' ');
+      setRenderedInputValue(firstNames, validUk[firstNames]!);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      setRenderedInputValue(otherEmailAddress, '');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      expect(component.form.dirty).toBe(true);
+    });
+
+    it('keeps the edited name during a single pending Save and compares with the original on release', () => {
+      account();
+      component.initialFormData = validUk;
+      fixture.detectChanges();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const submit = vi.spyOn(component['formSubmit'], 'emit');
+      const firstNames = component.fieldNames.firstNames;
+      setRenderedInputValue(firstNames, 'Changed');
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submit).toHaveBeenCalledOnce();
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      fixture.componentRef.setInput('pending', true);
+      fixture.detectChanges();
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submit).toHaveBeenCalledOnce();
+      fixture.componentRef.setInput('pending', false);
+      fixture.detectChanges();
+      expect(component.form.controls[firstNames].value).toBe('Changed');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      setRenderedInputValue(firstNames, validUk[firstNames]!);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+    });
+
+    it('restores the calendar date and compares restriction details after a checkbox reset', () => {
+      account();
+      component.initialFormData = validUk;
+      fixture.detectChanges();
+      const { dateOfBirth, restrictedInformation, restrictedInformationReason } = component.fieldNames;
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const picker = fixture.debugElement.query(By.directive(MojDatePickerComponent));
+      picker.triggerEventHandler('dateChange', '01/02/1990');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      picker.triggerEventHandler('dateChange', validUk[dateOfBirth]);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      component.form.controls[restrictedInformation].setValue(true);
+      component.form.controls[restrictedInformationReason].setValue('Example');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.form.controls[restrictedInformation].setValue(false);
+      expect(component.form.controls[restrictedInformationReason].disabled).toBe(true);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+    });
+
+    it('compares confirmed main countries and the rendered third-party select independently', () => {
+      account();
+      const { sendCorrespondenceToThirdParty, thirdPartyCountryId } = component.fieldNames;
+      component.initialFormData = { ...validUk, [sendCorrespondenceToThirdParty]: true, [thirdPartyCountryId]: 1 };
+      fixture.detectChanges();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const chooser = fixture.debugElement.query(
+        By.directive(AlphagovAccessibleAutocompleteComponent),
+      ).componentInstance;
+      chooser.handleOnConfirm('France');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      chooser.handleOnConfirm('United Kingdom');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      const select = fixture.nativeElement.querySelector('#' + thirdPartyCountryId) as HTMLSelectElement;
+      select.value = '2';
+      select.dispatchEvent(new Event('change'));
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      select.value = '1';
+      select.dispatchEvent(new Event('change'));
+      expect(component.form.controls[thirdPartyCountryId].value).toBe('1');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+    });
+
+    it('keeps saved aliases tied to their original order including when names match', () => {
+      account();
+      const { aliases } = component.fieldNames;
+      component.initialFormData = {
+        ...validUk,
+        [aliases]: [1, 2].map((id) => ({ firstNames: 'Same', lastName: 'EXAMPLE', aliasId: id, sequence: id })),
+      };
+      fixture.detectChanges();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const rows = component.form.controls[aliases];
+      const second = rows.at(1);
+      rows.removeAt(1);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      rows.insert(0, second);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      rows.removeAt(0);
+      rows.push(second);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+    });
+
+    it('distinguishes alias edits, extra blank rows and replacement without a saved ID', () => {
+      account();
+      const { addAliases, aliases, aliasFirstNames, aliasLastName } = component.fieldNames;
+      const saved = { firstNames: 'Synthetic', lastName: 'EXAMPLE', aliasId: 12, sequence: 1 };
+      component.initialFormData = { ...validUk, [aliases]: [saved] };
+      fixture.detectChanges();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      setRenderedInputValue(aliasLastName + '_0', 'changed');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      setRenderedInputValue(aliasLastName + '_0', saved.lastName);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      component.addAlias(1, aliases);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.removeAlias(1, aliases);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      component.form.controls[addAliases].setValue(false);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.form.controls[addAliases].setValue(true);
+      component.form.controls[aliases].at(0).patchValue({
+        [aliasFirstNames + '_0']: saved.firstNames,
+        [aliasLastName + '_0']: saved.lastName,
+      });
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+    });
+
+    it('counts disabled values after withheld banking has been reset', () => {
+      account(false);
+      component.initialFormData = validUk;
+      fixture.detectChanges();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const sortCode = component.form.controls[component.fieldNames.ukBankSortCode];
+      expect(sortCode.disabled).toBe(true);
+      expect(sortCode.value).toBeNull();
+      sortCode.setValue('123456');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      sortCode.setValue('');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+    });
+
+    it('returns to None cleanly after opening the UK bank branch', () => {
+      account();
+      component.initialFormData = {
+        ...emptyFormData,
+        [component.fieldNames.bankType]: CASES_APPLICANT_BANK_TYPES.NONE,
+      };
+      fixture.detectChanges();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      selectBankType(CASES_APPLICANT_BANK_TYPES.UK);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      selectBankType(CASES_APPLICANT_BANK_TYPES.NONE);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+    });
+
+    it('requires the erased UK details and exact sort code when switching back', () => {
+      account();
+      component.initialFormData = validUk;
+      fixture.detectChanges();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const { ukBankNameOnAccount, ukBankAccountNumber, ukBankPaymentReference, ukBankSortCode } = component.fieldNames;
+      selectBankType(CASES_APPLICANT_BANK_TYPES.NONE);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      selectBankType(CASES_APPLICANT_BANK_TYPES.UK);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.form.patchValue({
+        [ukBankNameOnAccount]: validUk[ukBankNameOnAccount],
+        [ukBankAccountNumber]: validUk[ukBankAccountNumber],
+        [ukBankPaymentReference]: validUk[ukBankPaymentReference],
+        [ukBankSortCode]: validUk[ukBankSortCode]!.replace(/(\d{2})(\d{2})(\d{2})/, '$1-$2-$3'),
+      });
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.form.controls[ukBankSortCode].setValue(validUk[ukBankSortCode]);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+    });
+
     it('withholds banking without validation and explains an unavailable country', () => {
       account(false);
       fixture.detectChanges();

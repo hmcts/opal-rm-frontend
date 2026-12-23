@@ -366,6 +366,38 @@ describe('PO-11765 Change Applicant details', () => {
     });
   }
 
+  function expectUnloadWarning(expected: boolean): void {
+    cy.window().then((win) => {
+      const event = new win.Event('beforeunload', { cancelable: true });
+      win.dispatchEvent(event);
+      expect(event.defaultPrevented).to.equal(expected);
+    });
+  }
+
+  function cancelRestoredApplicant(): void {
+    expectUnloadWarning(false);
+    cy.get(S.cancel).focus();
+    cy.press(Cypress.Keyboard.Keys.ENTER);
+    cy.get('@applicantRouter')
+      .its('url')
+      .should('eq', detailsPath + '#applicant');
+    cy.get('#applicant-details-heading').should('be.visible');
+  }
+
+  it('AC5. should leave without a warning after restoring the organisation name', { tags: tags() }, () => {
+    setupApplicantChange({ body: organisation });
+    const name = S.field('name', 'organisation');
+    cy.get(name).should('have.value', 'SYNTHETIC ORG').clear().type('changed');
+    expectUnloadWarning(true);
+    cy.window().then((win) => {
+      cy.stub(win, 'confirm').as('confirm').returns(false);
+    });
+    cy.get(name).clear().type('synthetic org').should('have.value', 'SYNTHETIC ORG');
+    cancelRestoredApplicant();
+    cy.get('@confirm').should('not.have.been.called');
+    cy.get('@patch.all').should('have.length', 0);
+  });
+
   it('AC2, AC7. opens organisation fields and never sends hidden individual groups', { tags: tags() }, () => {
     setupApplicantChange({ body: organisation });
     cy.get(S.field('name', 'organisation')).should('have.value', 'SYNTHETIC ORG');
@@ -426,12 +458,18 @@ describe('PO-11765 Change Applicant details', () => {
     cy.contains('button', 'Choose date').click();
     cy.contains('button', 'Wednesday 9 June 1982').click();
     cy.get(dateOfBirth).should('have.value', '09/06/1982');
+    expectUnloadWarning(true);
     cy.window().then((window) => {
       cy.stub(window, 'confirm').as('confirm').returns(false);
     });
     cy.get(S.cancel).click();
     cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
     cy.get(dateOfBirth).should('be.visible').and('have.value', '09/06/1982');
+    cy.contains('button', 'Choose date').click();
+    cy.contains('button', 'Tuesday 8 June 1982').click();
+    cy.get(dateOfBirth).should('have.value', '08/06/1982');
+    cancelRestoredApplicant();
+    cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
     cy.get('@patch.all').should('have.length', 0);
   });
 

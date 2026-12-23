@@ -180,6 +180,67 @@ describe('PO-11767 Change Central authority details', () => {
     });
   }
 
+  function expectUnloadWarning(expected: boolean): void {
+    cy.window().then((win) => {
+      const event = new win.Event('beforeunload', { cancelable: true });
+      win.dispatchEvent(event);
+      expect(event.defaultPrevented).to.equal(expected);
+    });
+  }
+
+  function cancelRestoredAuthority(): void {
+    expectUnloadWarning(false);
+    cy.window().then((win) => {
+      cy.stub(win, 'confirm').as('confirm').returns(false);
+    });
+    cy.get(S.authorityCancel).focus();
+    cy.press(Cypress.Keyboard.Keys.ENTER);
+    cy.get('@respondentRouter').its('url').should('eq', tab);
+    cy.get(S.authorityCard).should('be.visible');
+    cy.get('@confirm').should('not.have.been.called');
+    cy.get('@patchAuthority.all').should('have.length', 0);
+  }
+
+  for (const action of ['Tab', 'option click']) {
+    it(
+      `AC2, AC5. should leave without a warning after restoring the original authority by ${action}`,
+      { tags: tags() },
+      () => {
+        open();
+        const original = '0123 - Synthetic Central Authority';
+        cy.get(S.authorityChooser).should('have.value', original);
+        enterChoice('exact label');
+        cy.press(Cypress.Keyboard.Keys.TAB);
+        cy.get(S.saveAuthority).should('be.focused');
+        cy.get(S.authorityChooser).should('have.value', alternative);
+        expectUnloadWarning(true);
+        cy.get(S.authorityChooser).clear();
+        if (action === 'Tab') {
+          cy.get(S.authorityChooser).type(original);
+          cy.press(Cypress.Keyboard.Keys.TAB);
+          cy.get(S.saveAuthority).should('be.focused');
+        } else {
+          cy.get(S.authorityChooser).type('Synthetic');
+          cy.contains('[role=option]', original).click();
+        }
+        cy.get(S.authorityChooser).should('have.value', original);
+        cancelRestoredAuthority();
+      },
+    );
+  }
+
+  it('AC5. should leave without a warning after clearing a search that started empty', { tags: tags() }, () => {
+    interceptAccountRead('authority', { body: mocks.none, headers: { ETag: '"12"' } });
+    open();
+    cy.get(S.authorityChooser).should('have.value', '').type('Unresolved');
+    expectUnloadWarning(true);
+    cy.get(S.authorityChooser).clear();
+    expectUnloadWarning(false);
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.get(S.saveAuthority).should('be.focused');
+    cancelRestoredAuthority();
+  });
+
   for (const initial of ['populated', 'none'] as const) {
     const openEditor = () => {
       interceptAccountRead('authority', { body: mocks[initial], headers: { ETag: '"12"' } });

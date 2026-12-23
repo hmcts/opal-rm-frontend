@@ -222,6 +222,22 @@ describe('CasesCentralAuthorityFormComponent', () => {
     });
   });
 
+  it('keeps a restored text edit dirty in Create Case File', () => {
+    createComponent();
+    const field = component.fieldNames.remoReference;
+    component.initialFormData = { ...component.initialFormData, [field]: 'ORIGINAL' };
+    fixture.detectChanges();
+    const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+    const input = fixture.nativeElement.querySelector('#' + field) as HTMLInputElement;
+    for (const value of ['EDIT', 'ORIGINAL']) {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(component.form.get(field)!.value).toBe(value);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+    }
+    expect(component.form.dirty).toBe(true);
+  });
+
   describe('account mode', () => {
     function open(choice: number | null = 901) {
       createComponent({ ...defaultFormData, [FIELD_NAMES.majorCreditorId]: choice });
@@ -233,15 +249,91 @@ describe('CasesCentralAuthorityFormComponent', () => {
     it('retains dirty state on submission, ignores a pending Save and emits Cancel', () => {
       const submit = open();
       const cancel = vi.spyOn(component.cancel, 'emit');
-      component.form.markAsDirty();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const reference = component.form.controls[FIELD_NAMES.remoReference];
+      reference.setValue('EDIT');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
       component.handleFormSubmit(new SubmitEvent('submit'));
       expect(component['hasUnsavedChanges']()).toBe(true);
       expect(submit).toHaveBeenCalledWith({ formData: { ...component.form.getRawValue(), authorityCleared: false } });
       component.pending = true;
       component.handleFormSubmit(new SubmitEvent('submit'));
       expect(submit).toHaveBeenCalledOnce();
+      component.pending = false;
+      expect(reference.value).toBe('EDIT');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      reference.setValue('');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
       fixture.nativeElement.querySelector('.govuk-button-group a').click();
       expect(cancel).toHaveBeenCalledOnce();
+    });
+
+    it('requires both references to be restored, even when the first edit is invalid', () => {
+      open();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const remo = component.form.controls[FIELD_NAMES.remoReference];
+      const reference = component.form.controls[FIELD_NAMES.centralAuthorityReference];
+      remo.setValue('X'.repeat(21));
+      expect(remo.invalid).toBe(true);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      reference.setValue(' ');
+      remo.setValue(null);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      reference.setValue('');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+    });
+
+    function activateOption(action: string) {
+      const option = document.createElement('li');
+      option.setAttribute('role', 'option');
+      option.id = FIELD_NAMES.majorCreditorId + '-autocomplete__option--0';
+      fixture.nativeElement.appendChild(option);
+      if (action === 'click') option.click();
+      else option.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+    }
+
+    it.each(['blur', 'click', 'Enter'])('clears the warning when %s resolves the original label', (action) => {
+      const submit = open();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const chooser = fixture.debugElement.query(By.directive(AlphagovAccessibleAutocompleteComponent));
+      const field = document.createElement('input');
+      chooser.nativeElement.appendChild(field);
+      field.value = centralAuthorityItems[0].name;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      if (action !== 'blur') activateOption(action);
+      const autocomplete = chooser.componentInstance as AlphagovAccessibleAutocompleteComponent;
+      const confirm = Reflect.get(autocomplete, 'handleOnConfirm') as (label: string) => void;
+      confirm.call(autocomplete, field.value);
+      expect(component.form.valid).toBe(true);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submit).toHaveBeenCalledWith({ formData: { ...component.initialFormData, authorityCleared: false } });
+    });
+
+    it('protects a lost confirmation from an empty entry and lets a resolved ID override stale intent', () => {
+      open(null);
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const choice = component.form.controls[FIELD_NAMES.majorCreditorId];
+      activateOption('click');
+      choice.setValue(901);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      choice.setValue(null);
+      expect(choice.invalid).toBe(true);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+    });
+
+    it('warns for a stale option until a valid original authority is restored', () => {
+      const submit = open();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const choice = component.form.controls[FIELD_NAMES.majorCreditorId];
+      choice.setValue(999);
+      expect(choice.hasError('invalidSelection')).toBe(true);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.handleFormSubmit(new SubmitEvent('submit'));
+      expect(submit).not.toHaveBeenCalled();
+      choice.setValue(901);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
     });
 
     it.each(['input', 'option'])('commits the focused %s on activation before validating Save', (target) => {
@@ -274,28 +366,36 @@ describe('CasesCentralAuthorityFormComponent', () => {
 
     it.each([null, 901])('distinguishes a typo from a clear starting at %s', (choice) => {
       const submit = open(choice);
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
       const control = component.form.controls[FIELD_NAMES.majorCreditorId];
       const input = document.createElement('input');
       component.handleAuthorityInput(new Event('input'));
       input.addEventListener('input', (event) => component.handleAuthorityInput(event));
       input.value = 'Unknown';
       input.dispatchEvent(new Event('input'));
+      expect(unsaved).toHaveBeenLastCalledWith(true);
       control.setValue(null);
       control.markAsPristine();
+      expect(unsaved).toHaveBeenLastCalledWith(true);
       expect(component['hasUnsavedChanges']()).toBe(true);
       component.handleFormSubmit(new SubmitEvent('submit'));
       expect(submit).not.toHaveBeenCalled();
       expect(control.hasError('invalidSelection')).toBe(true);
       input.value = '';
+      unsaved.mockClear();
       input.dispatchEvent(new Event('input'));
+      expect(unsaved).toHaveBeenLastCalledWith(choice !== null);
+      control.setValue(null);
       control.markAsPristine();
-      expect(component['hasUnsavedChanges']()).toBe(true);
+      expect(unsaved).toHaveBeenLastCalledWith(choice !== null);
+      expect(component['hasUnsavedChanges']()).toBe(choice !== null);
       component.handleFormSubmit(new SubmitEvent('submit'));
       expect(submit).toHaveBeenCalledWith({ formData: { ...defaultFormData, authorityCleared: true } });
     });
 
     it('dismisses a highlighted option with Escape without treating browsing as an edit', () => {
       open(null);
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
       const host = fixture.nativeElement;
       const option = document.createElement('li');
       option.setAttribute('role', 'option');
@@ -312,6 +412,7 @@ describe('CasesCentralAuthorityFormComponent', () => {
       option.dispatchEvent(escape());
       expect(document.activeElement).toBe(field);
       expect(reset).toHaveBeenCalledOnce();
+      expect(unsaved).not.toHaveBeenCalledWith(true);
       expect(component['hasUnsavedChanges']()).toBe(false);
     });
 

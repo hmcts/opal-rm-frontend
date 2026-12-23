@@ -431,6 +431,20 @@ describe('PO-11763 Change Respondent details', () => {
     cy.contains('a', 'Cancel').click();
     cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
     cy.get(field('date_of_birth')).should('be.visible').and('have.value', '09/06/1982');
+    cy.contains('button', 'Choose date').click();
+    cy.contains('button', 'Tuesday 8 June 1982').click();
+    cy.get(field('date_of_birth')).should('have.value', '08/06/1982');
+    cy.window().then((win) => {
+      const event = new win.Event('beforeunload', { cancelable: true });
+      win.dispatchEvent(event);
+      expect(event.defaultPrevented).to.be.false;
+    });
+    cy.contains('a', 'Cancel').click();
+    cy.get('@respondentRouter')
+      .its('url')
+      .should('eq', detailsPath + '#respondent');
+    cy.get('app-cases-account-respondent-tab').should('be.visible');
+    cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
     cy.get('@replace.all').should('have.length', 0);
   });
 

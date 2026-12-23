@@ -66,7 +66,6 @@ function applicantChange(details: typeof individual, field: string) {
     header: { ...applicantHeader, kind: details.kind, name: details.name },
     path: 'applicant/change',
     field: 'create_casefile_applicant_' + details.kind + '_' + field,
-    warnsOnRestore: true,
     load(http: HttpTestingController, url: string) {
       http.expectOne(url).flush(details, version);
       http.expectOne(api + '/countries?active=true').flush(countries);
@@ -74,12 +73,11 @@ function applicantChange(details: typeof individual, field: string) {
   };
 }
 
-const editors = [
+const sharedEditors = [
   {
     ...respondent,
     path: 'respondent/change',
     field: 'create_casefile_respondent_details_first_names',
-    warnsOnRestore: true,
     load(http: HttpTestingController, url: string) {
       http.expectOne(url + partyPath).flush(party, version);
       http
@@ -93,17 +91,19 @@ const editors = [
     ...respondent,
     path: 'authority/change',
     field: 'create_casefile_central_authority_remo_reference',
-    warnsOnRestore: true,
     load(http: HttpTestingController, url: string) {
       http.expectOne(url + '/authority').flush(authorities.retainedReferences, version);
       http.expectOne((req) => req.url === api + '/major-creditors').flush({ count: 0, refData: [] });
     },
   },
+];
+
+const editors = [
+  ...sharedEditors,
   {
     ...creditor,
     path: 'creditor/change',
     field: 'create_casefile_minor_creditor_first_names',
-    warnsOnRestore: false,
     load(http: HttpTestingController, url: string) {
       http
         .expectOne(url)
@@ -118,17 +118,15 @@ const editors = [
     ...respondent,
     path: 'comment/change',
     field: 'comment',
-    warnsOnRestore: false,
     load(http: HttpTestingController, url: string) {
       http.expectOne(url + '/at-a-glance').flush(summary, version);
     },
   },
-  { ...respondent, path: 'case-type/change', field: 'caseType-1', warnsOnRestore: false, load: undefined },
+  { ...respondent, path: 'case-type/change', field: 'caseType-1', load: undefined },
   ...[respondent, applicant, creditor].map((account) => ({
     ...account,
     path: 'note/add',
     field: 'note',
-    warnsOnRestore: false,
     load: undefined,
   })),
 ];
@@ -219,17 +217,70 @@ describe.each(editors)('$role $path ($field) through the account outlet', (edito
     confirm.mockClear();
     edit(true);
     expect(field.isConnected).toBe(true);
-    expectUnload(editor.warnsOnRestore);
+    expectUnload(false);
     expect(confirm).not.toHaveBeenCalled();
-    confirm.mockReturnValueOnce(true);
     expect(await router.navigateByUrl(target)).toBe(true);
-    expect(confirm).toHaveBeenCalledTimes(editor.warnsOnRestore ? 1 : 0);
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   function writeRequest() {
     if (editor.field === 'note') return { method: 'POST', url: api + '/notes' };
     if (editor.path === 'respondent/change') return { method: 'PUT', url: resource + partyPath };
     return { method: 'PATCH', url: resource };
+  }
+
+  if (sharedEditors.some(({ field }) => field === editor.field)) {
+    function saveOnce() {
+      const form = harness.routeNativeElement!.querySelector('form')!;
+      const submit = () => form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+      submit();
+      harness.detectChanges();
+      expect(form.hasAttribute('inert')).toBe(true);
+      submit();
+      return http.expectOne(writeRequest());
+    }
+
+    it('allows unload after restoration but holds in-app departure until the write settles', async () => {
+      edit();
+      edit(true);
+      const write = saveOnce();
+      const checking = firstValueFrom(router.events.pipe(filter((event) => event instanceof GuardsCheckStart)));
+      const leaving = router.navigateByUrl(target);
+      await checking;
+      TestBed.tick();
+      expect(router.url).toBe(url);
+      expect(write.cancelled).toBe(false);
+      expectUnload(false);
+      expect(confirm).not.toHaveBeenCalled();
+      write.flush({});
+      expect(await leaving).toBe(true);
+      expect(router.url).toBe(target);
+      expectUnload(false);
+      expect(confirm).not.toHaveBeenCalled();
+    });
+
+    it.each(['before', 'after'])('allows leaving when restored %s a recoverable Save failure', async (when) => {
+      edit();
+      if (when === 'before') edit(true);
+      const write = saveOnce();
+      expectUnload(when === 'after');
+      write.flush({ retriable: true, operation_id: 'SAVE-FAILED' }, { status: 503, statusText: 'Unavailable' });
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.textContent).toContain('SAVE-FAILED');
+      expect(field.isConnected).toBe(true);
+      expect(field.value).toBe(when === 'before' ? original : changed);
+      expectUnload(when === 'after');
+      if (when === 'after') {
+        expect(await router.navigateByUrl(target)).toBe(false);
+        expect(confirm).toHaveBeenCalledOnce();
+        confirm.mockClear();
+        edit(true);
+      }
+      expectUnload(false);
+      expect(await router.navigateByUrl(target)).toBe(true);
+      expect(router.url).toBe(target);
+      expect(confirm).not.toHaveBeenCalled();
+    });
   }
 
   it.each(['success', 'failure'])('waits for one Save and updates both warnings on %s', async (outcome) => {

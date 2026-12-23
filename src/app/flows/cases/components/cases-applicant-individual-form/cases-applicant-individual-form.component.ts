@@ -1,3 +1,4 @@
+import { casesAccountFormSnapshot } from '../../utils/cases-account-form-snapshot';
 import { casesApplicantAccountFieldErrors } from '../../utils/cases-applicant-account-field-errors';
 import { casesApplicantNonUkAccountNumberValidator } from '../../validators/cases-applicant-bank.validator';
 import {
@@ -173,6 +174,7 @@ export class CasesApplicantIndividualFormComponent
   extends CasesPartyAliasConditionalFormComponent<keyof IApplicantIndividualFormControls, IApplicantAliasFormRow>
   implements OnInit
 {
+  private entrySnapshot = '';
   private readonly destroyRef = inject(DestroyRef);
   private readonly aliasIdentities = new CasesFormAliasIdentities();
   private bankBranchController!: ICasesApplicantBankBranchController;
@@ -410,6 +412,12 @@ export class CasesApplicantIndividualFormComponent
     }));
   }
 
+  private snapshot(): string {
+    const raw = this.form.getRawValue() as ApplicantIndividualRawFormData;
+    const { aliases, thirdPartyCountryId } = this.fieldNames;
+    return casesAccountFormSnapshot({ ...raw, [aliases]: this.mapAliases(raw[aliases]) }, thirdPartyCountryId);
+  }
+
   protected override rePopulateForm(state: ICasesApplicantIndividualFormData): void {
     super.rePopulateForm({
       ...state,
@@ -423,6 +431,11 @@ export class CasesApplicantIndividualFormComponent
     const aliases = super.mapAliases(rows);
     if (!this.accountContext()) return aliases;
     return this.aliasIdentities.apply(aliases, this.form.controls.create_casefile_applicant_individual_aliases);
+  }
+
+  protected override hasUnsavedChanges(): boolean {
+    if (!this.accountContext()) return super.hasUnsavedChanges();
+    return this.snapshot() !== this.entrySnapshot;
   }
 
   public override handleFormSubmit(event: SubmitEvent): void {
@@ -487,6 +500,7 @@ export class CasesApplicantIndividualFormComponent
         account.age,
         this.destroyRef,
       );
+      this.entrySnapshot = this.snapshot();
     }
     super.ngOnInit();
   }

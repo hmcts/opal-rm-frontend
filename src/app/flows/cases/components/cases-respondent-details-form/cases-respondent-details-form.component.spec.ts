@@ -1,3 +1,4 @@
+import type { FormArray } from '@angular/forms';
 import { MojDatePickerComponent } from '@hmcts/opal-frontend-common/components/moj/moj-date-picker';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -968,6 +969,72 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
     },
   );
 
+  it('keeps a restored text edit dirty in Create Case File', () => {
+    const field = component.fieldNames.firstNames;
+    component.initialFormData = { ...component.initialFormData, [field]: 'ORIGINAL' };
+    fixture.detectChanges();
+    const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+    const input = fixture.nativeElement.querySelector('#' + field) as HTMLInputElement;
+    for (const value of ['EDIT', 'ORIGINAL']) {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(component.form.get(field)!.value).toBe(value);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+    }
+    expect(component.form.dirty).toBe(true);
+  });
+
+  it('compares the rendered third-party select with its numeric entry and confirms the main country', () => {
+    fixture.componentRef.setInput('context', { kind: 'account', caption: 'Synthetic', age: null });
+    component.countrySelectOptions = [...component.countrySelectOptions, { name: 'France', value: 2 }];
+    component.countryAutocompleteItems = [...component.countryAutocompleteItems, { name: 'France', value: 2 }];
+    const { countryId, sendCorrespondenceToThirdParty, thirdPartyCountryId } = component.fieldNames;
+    component.initialFormData = {
+      ...emptyFormData,
+      [countryId]: 1,
+      [sendCorrespondenceToThirdParty]: true,
+      [thirdPartyCountryId]: 1,
+    };
+    fixture.detectChanges();
+    const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+    const select = fixture.nativeElement.querySelector('#' + thirdPartyCountryId) as HTMLSelectElement;
+    for (const value of ['2', '1']) {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      expect(component.form.get(thirdPartyCountryId)!.value).toBe(value);
+      expect(unsaved).toHaveBeenLastCalledWith(value === '2');
+    }
+    const chooser = fixture.debugElement.query(By.directive(AlphagovAccessibleAutocompleteComponent)).componentInstance;
+    chooser.handleOnConfirm('France');
+    expect(unsaved).toHaveBeenLastCalledWith(true);
+    chooser.handleOnConfirm('England');
+    expect(unsaved).toHaveBeenLastCalledWith(false);
+  });
+
+  it('tracks deletion and order of saved alias groups until the original rows return', () => {
+    fixture.componentRef.setInput('context', { kind: 'account', caption: 'Synthetic', age: null });
+    const { addAliases, aliases } = component.fieldNames;
+    component.initialFormData = {
+      ...emptyFormData,
+      [addAliases]: true,
+      [aliases]: [
+        { firstNames: 'One', lastName: 'EXAMPLE', aliasId: 12, sequence: 3 },
+        { firstNames: 'Two', lastName: 'EXAMPLE', aliasId: 13, sequence: 4 },
+      ],
+    };
+    fixture.detectChanges();
+    const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+    const rows = component.form.get(aliases) as FormArray;
+    const first = rows.at(0);
+    rows.removeAt(0);
+    expect(unsaved).toHaveBeenLastCalledWith(true);
+    rows.insert(1, first);
+    expect(unsaved).toHaveBeenLastCalledWith(true);
+    rows.removeAt(1);
+    rows.insert(0, first);
+    expect(unsaved).toHaveBeenLastCalledWith(false);
+  });
+
   describe('account amendment context', () => {
     beforeEach(() => {
       fixture.componentRef.setInput('context', { kind: 'account', caption: 'RM-TEST – Synthetic EXAMPLE', age: 43 });
@@ -980,6 +1047,71 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
         ],
       };
       fixture.detectChanges();
+    });
+
+    it('keeps an invalid name and whitespace independent and leaves Angular dirty on restore', () => {
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const { firstNames, otherEmailAddress } = component.fieldNames;
+      const input = fixture.nativeElement.querySelector('#' + firstNames) as HTMLInputElement;
+      const original = input.value;
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      expect(component.form.get(firstNames)!.invalid).toBe(true);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.form.get(otherEmailAddress)!.setValue(' ');
+      input.value = original;
+      input.dispatchEvent(new Event('input'));
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.form.get(otherEmailAddress)!.setValue('');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      expect(component.form.dirty).toBe(true);
+    });
+
+    it('clears a calendar warning when the original date returns', () => {
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const picker = fixture.debugElement.query(By.directive(MojDatePickerComponent));
+      picker.triggerEventHandler('dateChange', '09/06/1982');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      picker.triggerEventHandler('dateChange', '08/06/1982');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      expect(component.dateOfBirthControl.dirty).toBe(true);
+    });
+
+    it('compares employer and restriction controls after checkbox resets', () => {
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const fields = component.fieldNames;
+      for (const [toggle, detail] of [
+        [fields.addEmployerDetails, fields.employerName],
+        [fields.restrictedInformation, fields.restrictedInformationReason],
+      ]) {
+        component.form.get(toggle)!.setValue(true);
+        expect(unsaved).toHaveBeenLastCalledWith(true);
+        component.form.get(detail)!.setValue('Example');
+        component.form.get(toggle)!.setValue(false);
+        expect(component.form.get(detail)!.disabled).toBe(true);
+        expect(unsaved).toHaveBeenLastCalledWith(false);
+      }
+    });
+
+    it('restores a saved alias in place and after removing an extra blank, but not after recreation', () => {
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const { aliases, addAliases, aliasFirstNames, aliasLastName } = component.fieldNames;
+      const first = component.form.get([aliases, 0, aliasFirstNames + '_0'])!;
+      first.setValue('Edited');
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      first.setValue('Alias');
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      component.addAlias(1, aliases);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.removeAlias(1, aliases);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
+      component.form.get(addAliases)!.setValue(false);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      component.form.get(addAliases)!.setValue(true);
+      component.form
+        .get([aliases, 0])!
+        .patchValue({ [aliasFirstNames + '_0']: 'Alias', [aliasLastName + '_0']: 'EXAMPLE' });
+      expect(unsaved).toHaveBeenLastCalledWith(true);
     });
 
     it('keeps existing IDs, uses account labels and never mounts the age calculator', () => {
@@ -1033,7 +1165,10 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
     it('prevents a second submission while saving and keeps the form dirty until persistence', () => {
       const submitted = vi.fn();
       component['formSubmit'].subscribe(submitted);
-      component.form.markAsDirty();
+      const unsaved = vi.spyOn(component['unsavedChanges'], 'emit');
+      const firstNames = component.form.get(component.fieldNames.firstNames)!;
+      const original = firstNames.value;
+      firstNames.setValue('Changed');
       component.handleFormSubmit(new SubmitEvent('submit'));
       expect(submitted).toHaveBeenCalledTimes(1);
       expect(component['formSubmitted']).toBe(false);
@@ -1048,6 +1183,9 @@ describe('CasesCreateCasefileRespondentDetailsFormComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('form').hasAttribute('inert')).toBe(false);
       expect(component.form.getRawValue()).toEqual(values);
+      expect(unsaved).toHaveBeenLastCalledWith(true);
+      firstNames.setValue(original);
+      expect(unsaved).toHaveBeenLastCalledWith(false);
     });
   });
 });

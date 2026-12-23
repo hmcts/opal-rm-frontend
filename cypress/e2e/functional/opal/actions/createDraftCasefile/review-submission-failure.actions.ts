@@ -1,5 +1,5 @@
 import type { Interception } from 'cypress/types/net-stubbing';
-import type { IOpalMaintenanceDraftCasefileRequest as Request } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest as Request } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import { CreateCasefileSelectors as S } from '../../../../../shared/selectors/create-casefile.selectors';
 import { CHECK_CASE_DETAILS_SUBMISSION as DATA } from '../../mocks/createDraftCasefile/check-case-details.mock';
 

@@ -1,6 +1,6 @@
 import { getTestActor } from '../../../../../support/test-actors';
-import { decodeDraftCasefileDetail } from 'src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
-import { decodeDraftCasefileList } from 'src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
+import { decodeDraftCasefileDetail } from 'src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
+import { decodeDraftCasefileList } from 'src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
 import { performAuthentication } from '../../../../actions/login.actions';
 import { readDraftSnapshot } from './draft-casefile-evidence.actions';
 import {

@@ -6,10 +6,10 @@ import { MINOR_CREDITOR_ACCOUNT_ROUTE } from 'src/app/flows/cases/cases-account/
 import {
   MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header,
   MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
-import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
-import { MINOR_CREDITOR_ACCOUNT_BANK_STATES_MOCK as banks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-bank.mock';
-import type { MinorCreditorAccountDetails } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
+import { MINOR_CREDITOR_ACCOUNT_BANK_STATES_MOCK as banks } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-bank.mock';
+import type { MinorCreditorAccountDetails } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
 
 const buildTags = () => ['@JIRA-STORY:PO-11762', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
 const base = MINOR_CREDITOR_ACCOUNT_ROUTE + '/' + header.creditorAccountId;

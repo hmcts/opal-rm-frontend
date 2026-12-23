@@ -32,7 +32,7 @@ import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
   PERSISTED_CASEFILE_RESULT_DETAIL,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 
 @Component({ template: '<h1>Existing error destination</h1>' })
 class ErrorPageForTest {}

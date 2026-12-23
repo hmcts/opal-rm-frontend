@@ -2,9 +2,9 @@ import { of } from 'rxjs';
 import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { createAccountEditorResolver } from '../../routing/account-editor.resolver';
-import type { AccountDetailsRead } from '../../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import type { CommentChangeEntry } from '../interfaces/comment-change-entry.interface';
 import {
   COMMENT_SEGMENT,

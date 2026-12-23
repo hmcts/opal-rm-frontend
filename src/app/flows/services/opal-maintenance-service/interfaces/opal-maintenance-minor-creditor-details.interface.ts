@@ -1,5 +1,5 @@
-import type { AccountDetailsAddress } from '../../../cases-account/interfaces/account-details-address.interface';
-import type { AccountDetailsBankFields } from '../../../cases-account/interfaces/account-details-bank-fields.interface';
+import type { AccountDetailsAddress } from './opal-maintenance-account-address.interface';
+import type { AccountDetailsBankFields } from './opal-maintenance-account-bank-fields.interface';
 import type { MinorCreditorParty } from './opal-maintenance-minor-creditor-account.interface';
 import type { MinorCreditorAccountIdentity } from './opal-maintenance-minor-creditor-identity.interface';
 

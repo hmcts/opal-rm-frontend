@@ -1,3 +1,4 @@
+import type { IOpalMaintenanceDraftCasefileRequest } from './interfaces/opal-maintenance-draft-casefile-request.interface';
 import { CURRENT_AUTHORITIES_MOCK as majorCreditors } from './mocks/opal-maintenance-current-authorities.mock';
 import { APPLICANT_ACCOUNT_HEADER_MOCK as applicantHeader } from './mocks/opal-maintenance-applicant-account.mock';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from './mocks/opal-maintenance-respondent-authority.mock';
@@ -7,11 +8,10 @@ import {
   RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
 } from './mocks/opal-maintenance-respondent-party.mock';
 import { createPersistedCasefileDetail } from './mocks/opal-maintenance-draft-casefile-detail.mock';
-import { CasesCreateCasefilePayloadService } from '../../cases-create-casefile/services/cases-create-casefile-payload/cases-create-casefile-payload.service';
-import { createCasesCreateCasefileReviewState } from '../../cases-create-casefile/mocks/cases-create-casefile-review-state.mock';
 import { httpRetryInterceptor, withoutHttpRetry } from '@hmcts/opal-frontend-common/interceptors/http-retry';
 import { HttpClient, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
@@ -274,16 +274,9 @@ describe('OpalMaintenanceService', () => {
       .flush({ secret: 'Synthetic sensitive data' }, { headers: { ETag: '"1"' } });
     await expect(loaded).rejects.toThrow(new Error('Unusable draft casefile data'));
   });
-  it('posts the mapped casefile once and returns the server receipt', async () => {
-    const request = TestBed.inject(CasesCreateCasefilePayloadService).buildAddCasefilePayload(
-      createCasesCreateCasefileReviewState(),
-      {
-        countries: [{ country_id: 1, cjs_code: 101, active: true }],
-        applications: [{ application_id: 901, application_code: 'TEST', active: true }],
-        majorCreditors: [],
-      },
-      44,
-    );
+  it('posts the wire casefile once and returns the server receipt', async () => {
+    const { business_unit_id, casefile_type, casefile } = createPersistedCasefileDetail();
+    const request: IOpalMaintenanceDraftCasefileRequest = { business_unit_id, casefile_type, casefile };
     const response = firstValueFrom(service.createDraftCasefile(request));
     const post = http.expectOne('/opal-maintenance-service/draft-casefiles');
     expect(post.request.method).toBe('POST');
@@ -403,7 +396,7 @@ describe('OpalMaintenanceService', () => {
       submitted_by: 'BUU-SYNTHETIC',
       casefile_status: 'SUBMITTED,RESUBMITTED',
     };
-    const identity = { userId: 7, businessUnitId: 44 as const, submittedBy: 'BUU-SYNTHETIC' };
+    const identity = { businessUnitId: 44 as const, submittedBy: 'BUU-SYNTHETIC' };
     const expectCollection = () =>
       http.expectOne((request) => request.url === '/opal-maintenance-service/draft-casefiles');
     const expectManualRetry = (context: ReturnType<typeof withoutHttpRetry>) => {
@@ -643,6 +636,13 @@ describe('OpalMaintenanceService', () => {
   });
 
   it('shares one Countries request for an identical active flag', () => {
+    const parent = TestBed.inject(Injector);
+    const firstChild = Injector.create({ providers: [], parent });
+    const secondChild = Injector.create({ providers: [], parent });
+    expect(firstChild.get(OpalMaintenanceService)).toBe(service);
+    expect(secondChild.get(OpalMaintenanceService)).toBe(service);
+    firstChild.destroy();
+    secondChild.destroy();
     const first = service.getCountries(true);
     const second = service.getCountries(true);
     expect(first).toBe(second);

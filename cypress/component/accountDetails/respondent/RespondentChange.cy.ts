@@ -2,11 +2,11 @@ import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefi
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import type { Router } from '@angular/router';
-import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
 import {
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import {
   accountPath,
   detailsPath,

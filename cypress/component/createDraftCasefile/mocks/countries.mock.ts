@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceCountryReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
 
 export const COUNTRIES_RESPONSE: IOpalMaintenanceCountryReferenceDataResponse = {
   count: 2,

@@ -3,7 +3,7 @@ import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
   RespondentAccountName,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 
 export interface AccountDisplayRow {
   label: string;

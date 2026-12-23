@@ -3,10 +3,10 @@ import { Router } from '@angular/router';
 import {
   isNonBlankString,
   isPositiveId,
-} from '../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
+} from '../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
 import type { AccountNoteConfig, AccountNoteHeader } from '../interfaces/account-note-config.interface';
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
-import type { AccountDetailsRead } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import { createAccountEditorResolver } from './account-editor.resolver';
 
 export const ACCOUNT_NOTE_CONFIG = new InjectionToken<AccountNoteConfig>('Account note');

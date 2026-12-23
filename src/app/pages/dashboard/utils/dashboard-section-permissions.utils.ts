@@ -1,4 +1,4 @@
-import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from '@app/flows/cases/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
+import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from '@app/flows/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
 import { INavigationBarConfiguration } from '@app/interfaces/navigation-bar-configuration.interface';
 import { DASHBOARD_SECTION_FEATURE_FLAGS } from '../constants/dashboard-section-feature-flags.constant';
 import { DashboardPageType } from '@app/pages/dashboard/types/dashboard.type';

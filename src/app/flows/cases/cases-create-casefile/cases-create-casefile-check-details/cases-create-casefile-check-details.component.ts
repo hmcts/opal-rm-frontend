@@ -2,7 +2,7 @@ import type { ICasesDraftDecisionAttempt } from '../../cases-draft/interfaces/ca
 import type { ICasesDraftDecisionNotice } from '../../cases-draft/interfaces/cases-draft-decision-notice.interface';
 import type { ICasesDraftIdentity } from '../../cases-draft/interfaces/cases-draft-identity.interface';
 import type { CasesDraftCasefileDecision } from '../../cases-draft/types/cases-draft-casefile-decision.type';
-import type { IOpalMaintenanceDraftCasefilePatchRequest } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-patch-request.interface';
+import type { IOpalMaintenanceDraftCasefilePatchRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-patch-request.interface';
 import { readCasesDraftDecisionReceipt } from '../../cases-draft/utils/cases-draft-decision-receipt';
 import type { ICasesCreateCasefileState } from '../interfaces/cases-create-casefile-state.interface';
 import type { HttpResponse } from '@angular/common/http';
@@ -10,7 +10,7 @@ import type { ICasesCreateCasefileAmendmentCompletion } from '../interfaces/case
 import type { ICasesCreateCasefileRespondentDetails } from '../interfaces/cases-create-casefile-respondent-details.interface';
 import type { CasesDraftCasefileAmendmentContext } from '../../cases-draft/types/cases-draft-casefile-amendment-context.type';
 import type { ICasesCreateCasefilePayloadReferences } from '../services/cases-create-casefile-payload/interfaces/cases-create-casefile-payload-references.interface';
-import type { IOpalMaintenanceResultReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-item.interface';
+import type { IOpalMaintenanceResultReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-item.interface';
 import { isCasesCreateCasefileSubmissionEligible } from '../utils/cases-create-casefile-submission-eligible';
 import { readCasesCreateCasefileReplacementReceipt } from '../utils/cases-create-casefile-replacement-receipt';
 import { CasesDraftCasefileDecisionComponent } from '../../cases-draft/components/cases-draft-casefile-decision/cases-draft-casefile-decision.component';
@@ -38,8 +38,8 @@ import { UtilsService } from '@hmcts/opal-frontend-common/services/utils-service
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, forkJoin, take, defaultIfEmpty, defer } from 'rxjs';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from '../../services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from '../../../services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
 import { CasesCreateCasefilePayloadService } from '../services/cases-create-casefile-payload/cases-create-casefile-payload.service';
 import { isCasesCreateCasefileIndividualApplicantSelection } from '../utils/cases-create-casefile-individual-applicant-selection';
 import { isCasesCreateCasefileOrganisationApplicantSelection } from '../utils/cases-create-casefile-organisation-applicant-selection';
@@ -66,8 +66,8 @@ import {
 } from '@angular/router';
 import { getState } from '@ngrx/signals';
 import { GovukBackLinkComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-back-link';
-import type { IOpalMaintenanceCountryReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
-import type { IOpalMaintenanceApplicationReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-item.interface';
+import type { IOpalMaintenanceCountryReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
+import type { IOpalMaintenanceApplicationReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-item.interface';
 import { CasesCreateCasefileReviewSectionComponent } from '../components/cases-create-casefile-review-section/cases-create-casefile-review-section.component';
 import { CasesCreateCasefileOrderTermCardComponent } from '../components/cases-create-casefile-order-term-card/cases-create-casefile-order-term-card.component';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from '../routing/constants/cases-create-casefile-routing-paths.constant';

@@ -1,7 +1,7 @@
-import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
-import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
-import { APPLICANT_EDIT_COUNTRIES_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
-import type { MinorCreditorAccountDetails } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
+import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import type { MinorCreditorAccountDetails } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
 import { detailsPath, setupMinorCreditorOverview } from './minor-creditor-overview.setup';
 
 export const creditorApi = '/opal-maintenance-service/minor-creditor-accounts/' + header.creditorAccountId;

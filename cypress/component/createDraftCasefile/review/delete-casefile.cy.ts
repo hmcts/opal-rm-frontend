@@ -5,7 +5,7 @@ import type { Data } from '@angular/router';
 import { CasesDraftNavigationService } from 'src/app/flows/cases/cases-draft/services/cases-draft-navigation.service';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import type { CasesDraftCasefileStore } from 'src/app/flows/cases/cases-draft/stores/cases-draft-casefile.store';
-import { OpalMaintenanceService } from 'src/app/flows/cases/services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from 'src/app/flows/services/opal-maintenance-service/opal-maintenance.service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { CreateCasefileSelectors } from '../../../shared/selectors/create-casefile.selectors';
 import { setupReview } from './setup/review.setup';

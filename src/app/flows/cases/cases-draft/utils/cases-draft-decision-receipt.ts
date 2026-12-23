@@ -2,7 +2,7 @@ import type { HttpResponse } from '@angular/common/http';
 import type { ICasesDraftCasefileResolved } from '../interfaces/cases-draft-casefile-resolved.interface';
 import type { ICasesDraftDecisionNotice } from '../interfaces/cases-draft-decision-notice.interface';
 import type { CasesDraftCasefileDecision } from '../types/cases-draft-casefile-decision.type';
-import { decodeDraftCasefileDetail } from '../../services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
+import { decodeDraftCasefileDetail } from '../../../services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
 
 /** Accepts only a matching, versioned checker completion; errors contain no casefile data. */
 export function readCasesDraftDecisionReceipt(

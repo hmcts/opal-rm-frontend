@@ -1,5 +1,5 @@
-import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
-import type { IOpalMaintenanceCountryReferenceDataItem } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceCountryReferenceDataItem } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
 import type { ICasesCreateCasefilePartyAddress } from '../../../../interfaces/cases-create-casefile-party-address.interface';
 import type { ICasesCreateCasefilePartyContactDetails } from '../../../../interfaces/cases-create-casefile-party-contact-details.interface';
 import type { ICasesCreateCasefileApplicantIndividual } from '../../../../interfaces/cases-create-casefile-applicant-individual.interface';

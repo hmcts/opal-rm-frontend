@@ -20,8 +20,8 @@ import {
   RESPONDENT_ACCOUNT_ROUTE,
 } from 'src/app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
 import { CASES_DRAFT_ROUTING_PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
-import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/cases/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { publishedRespondent } from '../mocks/respondent-overview.mock';
 
 const accountId = RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountId;

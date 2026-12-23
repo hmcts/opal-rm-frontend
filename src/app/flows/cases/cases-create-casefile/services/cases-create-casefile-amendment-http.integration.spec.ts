@@ -23,12 +23,12 @@ import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store'
 import { CASES_CREATE_CASEFILE_STATE } from '../constants/cases-create-casefile-state.constant';
 import { CasesDraftNavigationService } from '../../cases-draft/services/cases-draft-navigation.service';
 import { CasesDraftCasefileStore } from '../../cases-draft/stores/cases-draft-casefile.store';
-import type { IOpalMaintenanceDraftCasefileReplaceRequest } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-replace-request.interface';
+import type { IOpalMaintenanceDraftCasefileReplaceRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-replace-request.interface';
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
   PERSISTED_CASEFILE_RESULT_DETAIL,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 
 @Component({ template: '<h1>Existing error destination</h1>' })
 class ErrorPageForTest {}

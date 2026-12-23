@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
-import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
-import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
+import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -34,7 +34,7 @@ import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.r
 import {
   MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
 
 @Component({ selector: 'app-test-error', template: '<h1>Error</h1>' })
 class ErrorPage {}

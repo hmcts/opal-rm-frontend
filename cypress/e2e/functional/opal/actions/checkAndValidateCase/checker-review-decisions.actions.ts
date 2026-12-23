@@ -4,8 +4,8 @@ import type { IOpalUserStateResponse } from '@hmcts/opal-frontend-common/service
 import {
   decodeDraftCasefileCount,
   decodeDraftCasefileList,
-} from 'src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
-import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+} from 'src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
+import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { CasesDraftSelectors as D } from '../../../../../shared/selectors/cases-draft.selectors';
 import { CheckAndValidateCaseSelectors as S } from '../../../../../shared/selectors/check-and-validate-case.selectors';

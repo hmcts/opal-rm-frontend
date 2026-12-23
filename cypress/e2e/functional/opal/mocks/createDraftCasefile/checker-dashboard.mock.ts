@@ -1,7 +1,7 @@
 import { INPUTTER_USER } from './inputter-dashboard.mock';
 import { createCasesDraftSummary } from 'src/app/flows/cases/cases-draft/mocks/cases-draft-summary.mock';
 import type { CasesDraftCheckerTab } from 'src/app/flows/cases/cases-draft/types/cases-draft-tab.type';
-import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 
 export type CheckerRole = 'checker' | 'dual' | 'inputter' | 'cross-bu' | 'inactive' | 'missing-id';
 export type CheckerDestination = 'dashboard' | 'review' | 'view';

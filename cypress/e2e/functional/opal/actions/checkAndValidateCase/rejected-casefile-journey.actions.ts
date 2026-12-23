@@ -1,7 +1,7 @@
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as CREATE } from '../../../../../../src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { CASES_DRAFT_ROUTING_PATHS as INPUTTER } from '../../../../../../src/app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS as CHECKER } from '../../../../../../src/app/flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
-import { decodeDraftCasefileList } from '../../../../../../src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
+import { decodeDraftCasefileList } from '../../../../../../src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
 import { CheckAndValidateCaseSelectors as S } from '../../../../../shared/selectors/check-and-validate-case.selectors';
 import { CasesDraftSelectors as D } from '../../../../../shared/selectors/cases-draft.selectors';
 import { CreateCasefileSelectors as C } from '../../../../../shared/selectors/create-casefile.selectors';

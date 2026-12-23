@@ -1,4 +1,4 @@
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { AccountEditorFacade } from '../interfaces/account-editor-facade.interface';
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
 import { createAccountAdmission } from '../routing/account-change-context';

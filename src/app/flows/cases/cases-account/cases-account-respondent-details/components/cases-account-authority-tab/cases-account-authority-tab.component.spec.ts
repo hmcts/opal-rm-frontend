@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { RESPONDENT_AUTHORITY_MOCKS as mocks } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as mocks } from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { CasesAccountAuthorityTabComponent } from './cases-account-authority-tab.component';
 
 describe('CasesAccountAuthorityTabComponent', () => {

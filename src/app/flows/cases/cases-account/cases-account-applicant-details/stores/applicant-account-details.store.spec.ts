@@ -6,7 +6,7 @@ import { AccountDetailsReadService } from '../../services/account-details-read.s
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   APPLICANT_ACCOUNT_HEADER_MOCK as header,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import { ApplicantAccountDetailsStore } from './applicant-account-details.store';
 
 describe('Applicant account reads and freshness', () => {

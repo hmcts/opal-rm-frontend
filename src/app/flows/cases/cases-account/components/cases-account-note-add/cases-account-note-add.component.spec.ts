@@ -8,11 +8,12 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { filter, firstValueFrom, of, Subject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { accountNoteAddCanDeactivateGuard } from '../../routing/account-note-add-can-deactivate.guard';
 import type { AccountNoteConfig, AccountNoteHeader } from '../../interfaces/account-note-config.interface';
 import { ACCOUNT_NOTE_CONFIG } from '../../routing/account-note-add.resolver';
-import { AccountDetailsReadService, type AccountDetailsRead } from '../../services/account-details-read.service';
+import { AccountDetailsReadService } from '../../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import { AccountNoteAddStore } from '../../stores/account-note-add.store';
 import { CasesAccountNoteAddComponent } from './cases-account-note-add.component';
 

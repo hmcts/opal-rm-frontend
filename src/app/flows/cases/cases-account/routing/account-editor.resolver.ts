@@ -1,8 +1,9 @@
 import { inject } from '@angular/core';
 import { RedirectCommand, type ResolveFn, UrlTree } from '@angular/router';
 import { catchError, defer, EMPTY, forkJoin, map, of, switchMap, type Observable } from 'rxjs';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import { AccountDetailsReadService, type AccountDetailsRead } from '../services/account-details-read.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { AccountDetailsReadService } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import type { AccountEditorSetupResult } from '../types/account-editor-setup-result.type';
 import type { AccountEditorResolveConfig } from '../interfaces/account-editor-resolve-config.interface';
 import type { AccountEditorRouteLoad } from '../interfaces/account-editor-route-load.interface';

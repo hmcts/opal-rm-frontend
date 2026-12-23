@@ -1,6 +1,6 @@
 import type { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
-import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from '../../services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
+import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from '../../../services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
 import type { CasesDraftDashboardMode } from '../types/cases-draft-dashboard-mode.type';
 import type { ICasesDraftIdentity } from '../interfaces/cases-draft-identity.interface';
 

@@ -1,5 +1,5 @@
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import type { RespondentAccountAuthority } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
+import type { RespondentAccountAuthority } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
 import { computed, DestroyRef, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { defer, EMPTY, finalize, type Observable, Subject, switchMap, takeUntil, tap } from 'rxjs';
@@ -8,8 +8,8 @@ import type {
   RespondentAccountHeaderSummary,
   RespondentAccountRead,
   RespondentAccountParty,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { AUTHORITY_TAB, type RespondentAccountTab } from '../routing/cases-account-respondent-navigation';
 import {
   type ApprovedOrigin,

@@ -1,6 +1,6 @@
 import type { HttpResponse } from '@angular/common/http';
 import type { ICasesDraftCasefileResolved } from '../../cases-draft/interfaces/cases-draft-casefile-resolved.interface';
-import { decodeDraftCasefileDetail } from '../../services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
+import { decodeDraftCasefileDetail } from '../../../services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
 
 export function readCasesCreateCasefileReplacementReceipt(
   response: HttpResponse<unknown>,

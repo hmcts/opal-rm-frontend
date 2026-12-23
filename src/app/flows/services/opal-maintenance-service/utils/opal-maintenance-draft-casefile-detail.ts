@@ -1,3 +1,4 @@
+import { OPAL_MAINTENANCE_CASE_TYPES } from '../constants/opal-maintenance-case-types.constant';
 import { DateTime } from 'luxon';
 import type { IOpalMaintenanceDraftCasefileDetail } from '../interfaces/opal-maintenance-draft-casefile-detail.interface';
 import { isRecord, isPositiveId, isNonBlankString } from './opal-maintenance-response-guards';
@@ -219,7 +220,7 @@ function isDetail(body: unknown, requestedId: number): body is IOpalMaintenanceD
   positive(item['draft_casefile_id']);
   positive(item['business_unit_id']);
   assert(item['draft_casefile_id'] === requestedId);
-  member(item['casefile_type'], ['REMO In', 'REMO Out', 'REMO Out (CMS)']);
+  member(item['casefile_type'], Object.values(OPAL_MAINTENANCE_CASE_TYPES));
   member(item['casefile_status'], [
     'SUBMITTED',
     'RESUBMITTED',

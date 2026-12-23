@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { CASES_CREATE_CASEFILE_CASE_TYPES } from '../../../cases-create-casefile/constants/cases-create-casefile-case-types.constant';
+import { OPAL_MAINTENANCE_CASE_TYPES } from '../constants/opal-maintenance-case-types.constant';
 import type { IOpalMaintenanceDraftCasefileCountResponse } from '../interfaces/opal-maintenance-draft-casefile-count-response.interface';
 import type { IOpalMaintenanceDraftCasefileListResponse } from '../interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import type { IOpalMaintenanceDraftCasefileSnapshot } from '../interfaces/opal-maintenance-draft-casefile-snapshot.interface';
@@ -70,7 +70,7 @@ function isSummary(value: unknown): value is IOpalMaintenanceDraftCasefileSummar
     'PUBLISHING_FAILED',
     'DELETED',
   ];
-  const types: readonly unknown[] = Object.values(CASES_CREATE_CASEFILE_CASE_TYPES);
+  const types: readonly unknown[] = Object.values(OPAL_MAINTENANCE_CASE_TYPES);
   return (
     statuses.includes(value['casefile_status']) &&
     types.includes(value['casefile_type']) &&

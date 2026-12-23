@@ -5,13 +5,10 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { map, of, type Observable } from 'rxjs';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { AccountChangePermissionConfig } from '../interfaces/account-change-permission-config.interface';
-import {
-  AccountDetailsReadService,
-  type AccountDetailsRead,
-  type AccountDetailsReadResult,
-} from '../services/account-details-read.service';
+import { AccountDetailsReadService, type AccountDetailsReadResult } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import {
   canViewAccountDetails,
   getAccountMaintenanceAccess,

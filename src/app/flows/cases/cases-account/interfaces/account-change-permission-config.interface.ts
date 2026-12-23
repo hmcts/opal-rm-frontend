@@ -1,6 +1,6 @@
 import type { Observable } from 'rxjs';
-import type { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import type { AccountDetailsRead } from '../services/account-details-read.service';
+import type { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 
 export interface AccountChangePermissionConfig<Header extends { businessUnitId: number } = { businessUnitId: number }> {
   action?: 'note';

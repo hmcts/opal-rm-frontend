@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import type { IOpalMaintenanceResultReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
-import { OPAL_MAINTENANCE_RESULTS_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
+import type { IOpalMaintenanceResultReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
+import { OPAL_MAINTENANCE_RESULTS_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
 import { CasesCreateCasefileOrderTermsLoadService } from './cases-create-casefile-order-terms-load.service';
 
 function setup() {

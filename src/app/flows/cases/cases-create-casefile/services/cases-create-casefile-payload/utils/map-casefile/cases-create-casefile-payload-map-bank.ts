@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import type { CasesCreateCasefileMinorCreditorBank } from '../../../../types/cases-create-casefile-minor-creditor-bank.type';
 
 type SavedBank = IOpalMaintenanceDraftCasefileRequest['casefile']['applicant']['bank_account_details'];

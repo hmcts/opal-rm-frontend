@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASES_CREATE_CASEFILE_CASE_TYPES } from '../../../cases-create-casefile/constants/cases-create-casefile-case-types.constant';
+import { OPAL_MAINTENANCE_CASE_TYPES } from '../constants/opal-maintenance-case-types.constant';
 import { decodeDraftCasefileCount, decodeDraftCasefileList } from './opal-maintenance-draft-casefile-response';
 
 const summary = () => ({
@@ -69,7 +69,8 @@ describe('draft casefile response decoders', () => {
       expect(decodeDraftCasefileList({ count: 1, summaries: [row] }).summaries).toEqual([row]);
     },
   );
-  it.each(Object.values(CASES_CREATE_CASEFILE_CASE_TYPES))('accepts known case type %s', (casefile_type) => {
+  it.each(Object.values(OPAL_MAINTENANCE_CASE_TYPES))('accepts known case type %s', (casefile_type) => {
+    expect(Object.values(OPAL_MAINTENANCE_CASE_TYPES)).toEqual(['REMO In', 'REMO Out', 'REMO Out (CMS)']);
     const row = { ...summary(), casefile_type };
     expect(decodeDraftCasefileList({ count: 1, summaries: [row] }).summaries).toEqual([row]);
   });

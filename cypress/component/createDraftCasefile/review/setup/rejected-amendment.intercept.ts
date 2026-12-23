@@ -1,7 +1,7 @@
 import {
   PERSISTED_CASEFILE_REFERENCES,
   PERSISTED_CASEFILE_RESULT_DETAIL,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 
 export function interceptAmendmentReferences(): void {
   cy.intercept('GET', '**/opal-maintenance-service/countries*', {

@@ -5,7 +5,7 @@ import { of, Subject } from 'rxjs';
 import type { CasesCreateCasefileOrderTermsLoadService } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-terms-select/services/cases-create-casefile-order-terms-load.service';
 import { CASES_CREATE_CASEFILE_TASK_STATUSES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-task-statuses.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
-import type { IOpalMaintenanceResultReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
+import type { IOpalMaintenanceResultReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
 import { CreateCasefileSelectors as S } from '../../../shared/selectors/create-casefile.selectors';
 import {
   ERROR_SUMMARY_TITLE,

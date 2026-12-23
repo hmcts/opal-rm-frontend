@@ -6,8 +6,8 @@ import type { ResolvedAccountDetails } from '../../services/account-details-read
 import type {
   MinorCreditorAccountHeaderSummary,
   MinorCreditorAccountAtAGlance,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 
 export type ResolvedMinorCreditorAccount = ResolvedAccountDetails<
   MinorCreditorAccountHeaderSummary,

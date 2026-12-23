@@ -30,11 +30,8 @@ import {
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
-import {
-  AccountDetailsReadService,
-  type AccountDetailsRead,
-  type ResolvedAccountDetails,
-} from '../services/account-details-read.service';
+import { AccountDetailsReadService, type ResolvedAccountDetails } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 
 export interface AccountDetailsRouteLoad<T> {
   accountId: number;

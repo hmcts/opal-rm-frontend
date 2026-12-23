@@ -2,7 +2,7 @@ import { accountDate } from '../../../utils/account-details-date';
 import { accountDetailsRow as row, accountDetailsAddressRow as addressRow } from '../../../utils/account-details-rows';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
-import type { RespondentAccountParty } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { RespondentAccountParty } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_CHANGE_SECTIONS,

@@ -8,7 +8,7 @@ import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-c
 import { GovukTagComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-tag';
 import { AccountDetailsFreshnessComponent } from '../../../components/account-details-freshness/account-details-freshness.component';
 import { MojButtonMenuComponent } from '@hmcts/opal-frontend-common/components/moj/moj-button-menu';
-import type { RespondentAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { RespondentAccountHeaderSummary } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
   CASE_TYPE_SEGMENT,
   RESPONDENT_ACCOUNT_ROUTE,

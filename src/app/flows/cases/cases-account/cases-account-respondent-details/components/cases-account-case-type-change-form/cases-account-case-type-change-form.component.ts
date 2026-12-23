@@ -16,7 +16,7 @@ import {
   GovukRadioComponent,
   GovukRadiosItemComponent,
 } from '@hmcts/opal-frontend-common/components/govuk/govuk-radio';
-import type { RespondentAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { RespondentAccountHeaderSummary } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { caseTypeOptions, isCaseType, type CaseType } from '../../utils/case-type-selection';
 import { accountDisplayName } from '../../utils/respondent-account-display';
 

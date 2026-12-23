@@ -1,4 +1,4 @@
-import { createPersistedCasefileDetail } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 
 export function rejectedAmendmentDraft(submitter: 'me' | 'another' = 'me') {
   const draft = createPersistedCasefileDetail();

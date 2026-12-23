@@ -1,7 +1,7 @@
-import type { IOpalMaintenanceCountryReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
-import type { IOpalMaintenanceApplicationReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
-import type { IOpalMaintenanceResultReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
-import type { IOpalMaintenanceResultDetail } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import type { IOpalMaintenanceApplicationReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
+import type { IOpalMaintenanceResultReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
+import type { IOpalMaintenanceResultDetail } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
 import {
   createDraftCasefileTestRunReference,
   recordCreatedId,

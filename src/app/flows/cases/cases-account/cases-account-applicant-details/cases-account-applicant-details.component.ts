@@ -16,7 +16,7 @@ import { AccountDetailsBaseComponent } from '../components/abstract/account-deta
 import type {
   ApplicantAccountHeaderSummary,
   ApplicantAccountAtAGlance,
-} from '../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 
 @Component({
   selector: 'app-cases-account-applicant-details',

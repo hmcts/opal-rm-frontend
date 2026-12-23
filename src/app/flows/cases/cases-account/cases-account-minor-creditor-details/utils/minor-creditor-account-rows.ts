@@ -1,4 +1,4 @@
-import type { MinorCreditorAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
+import type { MinorCreditorAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
 import { accountDetailsAddressRow, accountDetailsRow } from '../../utils/account-details-rows';
 import {
   accountDetailsUkBankRows,

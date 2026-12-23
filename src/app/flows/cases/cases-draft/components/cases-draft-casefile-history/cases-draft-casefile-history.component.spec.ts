@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { createPersistedCasefileDetail } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import { createPersistedCasefileDetail } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import { CasesDraftCasefileHistoryComponent } from './cases-draft-casefile-history.component';
 
 describe('CasesDraftCasefileHistoryComponent', () => {

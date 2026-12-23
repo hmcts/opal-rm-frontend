@@ -1,3 +1,5 @@
+import type { OpalMaintenanceCaseType } from '../types/opal-maintenance-case-type.type';
+
 interface Address {
   address_line_1: string;
   address_line_2?: string;
@@ -50,12 +52,12 @@ interface BankAccount {
 }
 export interface IOpalMaintenanceDraftCasefileRequest {
   business_unit_id: number;
-  casefile_type: 'REMO In' | 'REMO Out' | 'REMO Out (CMS)';
+  casefile_type: OpalMaintenanceCaseType;
   casefile: {
     respondent_account: {
       business_unit_id: number;
       application_code: string;
-      casefile_type: IOpalMaintenanceDraftCasefileRequest['casefile_type'];
+      casefile_type: OpalMaintenanceCaseType;
       originator_name?: string;
       remo_reference?: string;
       central_authority_code?: string;

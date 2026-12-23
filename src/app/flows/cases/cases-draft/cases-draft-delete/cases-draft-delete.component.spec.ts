@@ -1,7 +1,7 @@
 import { defaultCasesDraftNavigation } from '../utils/cases-draft-navigation';
 import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Data, NavigationStart, provideRouter, Router, UrlTree } from '@angular/router';

@@ -1,7 +1,7 @@
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import type { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import type { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
-import { isPositiveId } from '../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
+import { isPositiveId } from '../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
 
 type AccountActionAccess = 'hidden' | 'allowed' | 'denied';
 

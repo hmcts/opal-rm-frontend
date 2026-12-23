@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
+import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
 import type { ICasesCreateCasefileOrderTermField } from '../interfaces/cases-create-casefile-order-term-field.interface';
 import { mapOrderTermParameters } from './cases-create-casefile-order-term-metadata';
 import { orderTermErrorMessages } from './cases-create-casefile-order-term-errors';

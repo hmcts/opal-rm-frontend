@@ -8,7 +8,7 @@ import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
   PERSISTED_CASEFILE_RESULT_DETAIL,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import type { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';

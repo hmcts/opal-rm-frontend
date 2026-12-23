@@ -1,6 +1,6 @@
 import { CreateCasefileSelectors } from '../../../shared/selectors/create-casefile.selectors';
 import { Subject, delay, filter, firstValueFrom, of, take } from 'rxjs';
-import { type IOpalMaintenanceDraftCasefileListResponse as List } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
+import { type IOpalMaintenanceDraftCasefileListResponse as List } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import { CASES_DRAFT_CHECKER_TABS as TABS } from 'src/app/flows/cases/cases-draft/constants/cases-draft-checker-tabs.constant';
 import { setupCheckerDashboard } from './setup/checker-dashboard.setup';
 import { checkerFixtures, checkerEmptyMessages, checkerDecisionNotice } from './mocks/checker-dashboard.mock';

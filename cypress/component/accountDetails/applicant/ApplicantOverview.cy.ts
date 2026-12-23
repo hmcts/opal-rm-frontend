@@ -1,10 +1,10 @@
-import { APPLICANT_ACCOUNT_DETAILS_MOCK as fullDetails } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as fullDetails } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import { approvedPath, detailsPath, publishedApplicant, setupApplicantOverview } from './applicant-overview.setup';
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   APPLICANT_ACCOUNT_HEADER_MOCK as header,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 
 const buildTags = () => ['@JIRA-STORY:PO-11749', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
 const root = '/opal-maintenance-service/applicant-accounts/11749';

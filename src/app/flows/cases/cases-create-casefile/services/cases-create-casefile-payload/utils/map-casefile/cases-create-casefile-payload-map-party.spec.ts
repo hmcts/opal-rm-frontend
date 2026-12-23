@@ -9,8 +9,8 @@ import {
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
-} from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
-import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+} from '../../../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 type Party = IOpalMaintenanceDraftCasefileRequest['casefile']['applicant']['party_details'];
 const countries = PERSISTED_CASEFILE_REFERENCES.countries;
 const expectedAddress = {

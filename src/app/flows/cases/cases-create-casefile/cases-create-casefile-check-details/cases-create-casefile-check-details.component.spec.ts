@@ -25,7 +25,7 @@ import type { Data } from '@angular/router';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { CasesDraftCasefileStore } from '../../cases-draft/stores/cases-draft-casefile.store';
 import { CasesDraftNavigationService } from '../../cases-draft/services/cases-draft-navigation.service';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { CasesCreateCasefileReviewNavigationService } from '../services/cases-create-casefile-review-navigation.service';
 import { ActivatedRoute } from '@angular/router';
 import { getState, patchState, type WritableStateSource } from '@ngrx/signals';

@@ -1,8 +1,8 @@
-import type { ApplicantAccountHeaderSummary } from '../interfaces/opal-maintenance-applicant-account.interface';
-import type { ApplicantAccountDetails } from '../interfaces/opal-maintenance-applicant-details.interface';
-import type { AccountDetailsRead } from '../../../cases-account/services/account-details-read.service';
-import { matchesApplicantAccountIdentity } from './opal-maintenance-applicant-identity';
-import { isPositiveId } from './opal-maintenance-response-guards';
+import type { ApplicantAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+import type { ApplicantAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import type { AccountDetailsRead } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
+import { matchesApplicantAccountIdentity } from '../../../../services/opal-maintenance-service/utils/opal-maintenance-applicant-identity';
+import { isPositiveId } from '../../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
 export function assertApplicantEditContext(
   header: ApplicantAccountHeaderSummary,
   details: AccountDetailsRead<ApplicantAccountDetails>,

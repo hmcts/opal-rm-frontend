@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import type { ICasesCreateCasefileOrderTermPage } from '../../../../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-page.interface';
 import type { ICasesCreateCasefileOrderTermField } from '../../../../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-field.interface';
 import type { ICasesCreateCasefileOrderTerm } from '../../../../interfaces/cases-create-casefile-order-term.interface';

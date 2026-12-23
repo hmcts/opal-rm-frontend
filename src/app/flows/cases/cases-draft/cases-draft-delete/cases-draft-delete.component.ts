@@ -33,7 +33,7 @@ import type { ICasesDraftCasefileResolved } from '../interfaces/cases-draft-case
 import { CasesDraftNavigationService } from '../services/cases-draft-navigation.service';
 import { CasesDraftCasefileStore } from '../stores/cases-draft-casefile.store';
 import { canReviewDraftCasefile, resolveCasesDraftReadIdentity } from '../utils/cases-draft-casefile-permissions';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { defaultCasesDraftNavigation } from '../utils/cases-draft-navigation';
 import { sameCasesDraftIdentity } from '../utils/cases-draft-identity';
 import { readCasesDraftDeletionReceipt } from '../utils/cases-draft-deletion-receipt';

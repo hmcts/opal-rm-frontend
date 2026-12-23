@@ -5,12 +5,12 @@ import { TestBed } from '@angular/core/testing';
 import {
   APPLICANT_ACCOUNT_HEADER_MOCK,
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import {
   MINOR_CREDITOR_ACCOUNT_HEADER_MOCK,
   MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { createAccountDetailsStore } from './with-account-details-reads';
 

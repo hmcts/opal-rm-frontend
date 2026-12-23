@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
 
 export function centralAuthorityOptions(records: readonly IOpalMaintenanceMajorCreditorReferenceDataItem[]) {
   return records.map((record) => ({

@@ -7,7 +7,7 @@ import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/com
 import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
 import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item/custom-summary-metric-bar-item-label';
 import { GovukTagComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-tag';
-import type { MinorCreditorAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
+import type { MinorCreditorAccountHeaderSummary } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
 import { minorCreditorAccountDisplayName } from '../../utils/minor-creditor-account-display';
 
 @Component({

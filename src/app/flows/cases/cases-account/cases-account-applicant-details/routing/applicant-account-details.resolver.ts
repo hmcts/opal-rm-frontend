@@ -6,8 +6,8 @@ import type { ResolvedAccountDetails } from '../../services/account-details-read
 import type {
   ApplicantAccountHeaderSummary,
   ApplicantAccountAtAGlance,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 
 export type ResolvedApplicantAccount = ResolvedAccountDetails<ApplicantAccountHeaderSummary, ApplicantAccountAtAGlance>;
 export type ApplicantAccountLoad = AccountDetailsRouteLoad<ResolvedApplicantAccount>;

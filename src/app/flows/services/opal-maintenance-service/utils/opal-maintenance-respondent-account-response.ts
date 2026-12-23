@@ -1,3 +1,4 @@
+import { OPAL_MAINTENANCE_CASE_TYPES } from '../constants/opal-maintenance-case-types.constant';
 import {
   isOptionalAccountAliases as isOptionalAliases,
   isOptionalAccountDate as isOptionalDate,
@@ -95,7 +96,7 @@ function isOptionalApplicant(value: unknown): boolean {
   return value['kind'] === 'organisation' && isNonBlankString(value['organisationName']);
 }
 
-const caseTypes = new Set<unknown>(['REMO In', 'REMO Out', 'REMO Out (CMS)', null]);
+const caseTypes = new Set<unknown>([...Object.values(OPAL_MAINTENANCE_CASE_TYPES), null]);
 
 export function isRespondentAccountHeaderSummary(
   value: unknown,

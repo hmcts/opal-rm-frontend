@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { CasesAccountCaseTypeChangeFormComponent } from './cases-account-case-type-change-form.component';
 
 describe('Change case type form', () => {

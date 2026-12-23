@@ -1,11 +1,11 @@
 import { getTestActor } from '../../../../../support/test-actors';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import type { CasesDraftCheckerTab } from 'src/app/flows/cases/cases-draft/types/cases-draft-tab.type';
-import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 import {
   decodeDraftCasefileCount,
   decodeDraftCasefileList,
-} from 'src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
+} from 'src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
 import { CasesDraftSelectors as S } from '../../../../../shared/selectors/cases-draft.selectors';
 import { PrimaryNavigationLocators as P } from '../../../../../shared/selectors/primary-navigation.locators';
 import { pressDashboardEnter } from '../../../../../support/utils/press-dashboard-enter';

@@ -10,8 +10,8 @@ import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { EMPTY, firstValueFrom, map, of, throwError, type Observable } from 'rxjs';
 import { expect, it, vi } from 'vitest';
-import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as minor } from '../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as minor } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { AccountEditorRouteLoad } from '../interfaces/account-editor-route-load.interface';
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
 import type { AccountNoteConfig, AccountNoteHeader } from '../interfaces/account-note-config.interface';

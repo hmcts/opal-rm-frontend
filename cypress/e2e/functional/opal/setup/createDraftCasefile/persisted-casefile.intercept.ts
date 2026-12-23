@@ -1,7 +1,7 @@
 import {
   PERSISTED_CASEFILE_REFERENCES,
   PERSISTED_CASEFILE_RESULT_DETAIL,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 
 /** Complete historical references used by the real resolver and mapper in every persisted journey. */
 export function stubPersistedCasefileReferences(): void {

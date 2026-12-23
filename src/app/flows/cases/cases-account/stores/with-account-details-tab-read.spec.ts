@@ -5,7 +5,8 @@ import { TestBed } from '@angular/core/testing';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { signalStore } from '@ngrx/signals';
 import { firstValueFrom, of } from 'rxjs';
-import { AccountDetailsReadService, type AccountDetailsRead } from '../services/account-details-read.service';
+import { AccountDetailsReadService } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import { createAccountDetailsStore } from './with-account-details-reads';
 import { withAccountDetailsTabRead } from './with-account-details-tab-read';
 

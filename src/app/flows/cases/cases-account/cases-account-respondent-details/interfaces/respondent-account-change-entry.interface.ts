@@ -6,7 +6,7 @@ import type {
   RespondentAccountHeaderSummary,
   RespondentAccountParty,
   RespondentAccountRead,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 
 export interface RespondentAccountChangeEntry {
   key: number;

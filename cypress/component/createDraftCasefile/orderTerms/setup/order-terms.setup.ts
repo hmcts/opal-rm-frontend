@@ -11,8 +11,8 @@ import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/h
 import { httpRetryInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-retry';
 import type { CasesCreateCasefileOrderTermRawValue } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-terms-input/types/cases-create-casefile-order-term-raw-value.type';
 import { mapOrderTermParameters } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-metadata';
-import type { IOpalMaintenanceResultDetail } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
-import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
+import type { IOpalMaintenanceResultDetail } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
+import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChildrenOutletContexts, provideRouter, Router, RouterOutlet } from '@angular/router';
@@ -25,10 +25,10 @@ import { CASES_CREATE_CASEFILE_TASK_STATUSES } from 'src/app/flows/cases/cases-c
 import { routing } from 'src/app/flows/cases/cases-create-casefile/routing/cases-create-casefile.routes';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { CasesCreateCasefileStore } from 'src/app/flows/cases/cases-create-casefile/stores/cases-create-casefile.store';
-import type { IOpalMaintenanceResultReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
-import type { IOpalMaintenanceCountryReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
-import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
-import { OpalMaintenanceService } from 'src/app/flows/cases/services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceResultReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
+import { OpalMaintenanceService } from 'src/app/flows/services/opal-maintenance-service/opal-maintenance.service';
 import { SAVED_APPLICANT_ORGANISATION } from '../../mocks/applicant-organisation.mock';
 import { COUNTRIES_RESPONSE } from '../../mocks/countries.mock';
 import type { ICasesCreateCasefileAcceptedOrderTerm } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-accepted-order-term.interface';

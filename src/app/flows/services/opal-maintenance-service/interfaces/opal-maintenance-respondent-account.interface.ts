@@ -1,3 +1,5 @@
+import type { OpalMaintenanceCaseType } from '../types/opal-maintenance-case-type.type';
+
 export interface RespondentAccountName {
   title?: string | null;
   forenames?: string | null;
@@ -24,7 +26,7 @@ export interface RespondentAccountHeaderSummary extends RespondentAccountIdentit
   accountNumber: string;
   accountType: 'Respondent';
   name: RespondentAccountName;
-  caseType: 'REMO In' | 'REMO Out' | 'REMO Out (CMS)' | null;
+  caseType: OpalMaintenanceCaseType | null;
   arrears: number;
   balance: number;
   arrearsUpdatedDate?: string | null;

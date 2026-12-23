@@ -1,9 +1,9 @@
 import { clickFormAction } from '../../../support/utils/click-form-action';
 import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefile-test-copy.constant';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import type { RespondentAccountAuthority } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
-import { RESPONDENT_AUTHORITY_MOCKS as mocks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import type { RespondentAccountAuthority } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
+import { RESPONDENT_AUTHORITY_MOCKS as mocks } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import {
   accountPath,
   detailsPath,

@@ -2,7 +2,7 @@ import type {
   RespondentAccountHeaderSummary,
   RespondentAccountParty,
   RespondentAccountRead,
-} from '../interfaces/opal-maintenance-respondent-account.interface';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 
 /** Read-only legacy responses remain valid; editing requires authoritative writable identities. */
 export function assertRespondentEditContext(

@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
-import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
-import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
-import { APPLICANT_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
+import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -26,7 +26,7 @@ import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.r
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   APPLICANT_ACCOUNT_HEADER_MOCK as header,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 
 @Component({ selector: 'app-test-error', template: '<h1>Error</h1>' })
 class ErrorPage {}

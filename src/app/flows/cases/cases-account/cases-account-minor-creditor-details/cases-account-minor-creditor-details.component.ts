@@ -16,7 +16,7 @@ import { AccountDetailsBaseComponent } from '../components/abstract/account-deta
 import type {
   MinorCreditorAccountHeaderSummary,
   MinorCreditorAccountAtAGlance,
-} from '../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
+} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
 
 @Component({
   selector: 'app-cases-account-minor-creditor-details',

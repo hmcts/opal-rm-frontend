@@ -1,5 +1,5 @@
 import { persistedReferenceStubs } from '../../review/setup/persisted-references.setup';
-import { createPersistedCasefileDetail } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, RouterOutlet } from '@angular/router';
@@ -15,9 +15,9 @@ import type { ICasesDraftResubmissionSuccess } from 'src/app/flows/cases/cases-d
 import { of, Subject, throwError } from 'rxjs';
 import { CasesDraftNavigationService } from 'src/app/flows/cases/cases-draft/services/cases-draft-navigation.service';
 import type { ICasesDraftAllRejectedSelection } from 'src/app/flows/cases/cases-draft/interfaces/cases-draft-all-rejected-selection.interface';
-import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
-import type { IOpalMaintenanceDraftCasefileListResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
-import { OpalMaintenanceService } from 'src/app/flows/cases/services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import type { IOpalMaintenanceDraftCasefileListResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
+import { OpalMaintenanceService } from 'src/app/flows/services/opal-maintenance-service/opal-maintenance.service';
 import { allRejectedFixtures as F } from '../mocks/all-rejected.mock';
 
 @Component({ imports: [RouterOutlet], template: '<div class="govuk-grid-row"><router-outlet /></div>' })

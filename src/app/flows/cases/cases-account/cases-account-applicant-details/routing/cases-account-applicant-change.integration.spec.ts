@@ -15,10 +15,10 @@ import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { filter, firstValueFrom, of, Subject } from 'rxjs';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
-import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
-import { APPLICANT_EDIT_DETAILS_MOCK as details } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
-import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
-import type { ApplicantAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import { APPLICANT_EDIT_DETAILS_MOCK as details } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import type { ApplicantAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
 
 @Component({ template: '<h1>Destination</h1>' })

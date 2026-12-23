@@ -1,6 +1,6 @@
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
-import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
-import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { HttpResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -31,8 +31,8 @@ import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_ETAG,
   RESPONDENT_ACCOUNT_HEADER_MOCK,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { AccountEditorRouteLoad } from '../../interfaces/account-editor-route-load.interface';
 import type { AccountNoteAddEntry } from '../../interfaces/account-note-add-entry.interface';
 import type { AccountNoteHeader } from '../../interfaces/account-note-config.interface';

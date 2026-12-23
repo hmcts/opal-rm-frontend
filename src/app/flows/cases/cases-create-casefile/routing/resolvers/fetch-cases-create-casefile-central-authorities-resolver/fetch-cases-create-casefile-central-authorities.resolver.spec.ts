@@ -9,8 +9,8 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
 import { fetchCasesCreateCasefileCentralAuthoritiesResolver } from './fetch-cases-create-casefile-central-authorities.resolver';
 
 describe('fetchCasesCreateCasefileCentralAuthoritiesResolver', () => {

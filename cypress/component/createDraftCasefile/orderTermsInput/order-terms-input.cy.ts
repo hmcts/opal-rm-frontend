@@ -5,7 +5,7 @@ import { CasesCreateCasefileComponent } from 'src/app/flows/cases/cases-create-c
 import type { ICasesCreateCasefileOrderTerm } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-order-term.interface';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import type { CasesCreateCasefileCreditorAssignment } from 'src/app/flows/cases/cases-create-casefile/types/cases-create-casefile-creditor-assignment.type';
-import type { IOpalMaintenanceResultDetail } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
+import type { IOpalMaintenanceResultDetail } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
 import { mapOrderTermParameters } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-metadata';
 import { orderTermPresentation } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-presentation';
 import { CASES_CREATE_CASEFILE_ORDER_TERM_LOOKUP_MOCK } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-terms-input/mocks/cases-create-casefile-order-term-lookup.mock';

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { DateService } from '@hmcts/opal-frontend-common/services/date-service';
 import { DateTime } from 'luxon';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { IOpalMaintenanceApplicationReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-item.interface';
+import type { IOpalMaintenanceApplicationReferenceDataItem } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-item.interface';
 import type { ICasesCreateCasefileOrderDetails } from '../../interfaces/cases-create-casefile-order-details.interface';
 import type { ICasesCreateCasefileOrderDetailsFormData } from '../interfaces/cases-create-casefile-order-details-form-data.interface';
 import { CASES_CREATE_CASEFILE_ORDER_DETAILS_PAYMENT_FREQUENCIES } from '../constants/cases-create-casefile-order-details-payment-frequencies.constant';

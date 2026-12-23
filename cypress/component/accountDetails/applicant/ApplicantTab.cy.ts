@@ -1,11 +1,11 @@
-import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
-import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import { ApplicantAccountDetailsSelectors as S } from '../../../shared/selectors/applicant-account-details.selectors';
 import type { Router } from '@angular/router';
 import { setupApplicantOverview, detailsPath } from './applicant-overview.setup';
-import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
-import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
-import type { ApplicantAccountDetails } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
+import type { ApplicantAccountDetails } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 
 const buildTags = () => ['@JIRA-STORY:PO-11757', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
 const path = detailsPath + '#applicant';

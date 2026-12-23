@@ -1,5 +1,5 @@
-import type { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import type { AccountDetailsRead } from '../services/account-details-read.service';
+import type { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import type { AccountChangePermissionConfig } from './account-change-permission-config.interface';
 import type { Observable } from 'rxjs';
 export type AccountEditorResolveConfig<Header extends { businessUnitId: number }, Details, Entry, ReferenceData> =

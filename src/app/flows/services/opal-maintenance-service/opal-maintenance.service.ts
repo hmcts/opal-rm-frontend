@@ -36,7 +36,7 @@ import {
   decodeMinorCreditorAccountHeader,
   isMinorCreditorAccountAtAGlance,
 } from './utils/opal-maintenance-minor-creditor-account-response';
-import type { AccountDetailsRead } from '../../cases-account/services/account-details-read.service';
+import type { AccountDetailsRead } from './interfaces/opal-maintenance-account-read.interface';
 import type {
   ApplicantAccountHeaderSummary,
   ApplicantAccountAtAGlance,
@@ -51,7 +51,6 @@ import type { IOpalMaintenanceDraftCasefileReplaceRequest } from './interfaces/o
 import type { IOpalMaintenanceDraftCasefilePatchRequest } from './interfaces/opal-maintenance-draft-casefile-patch-request.interface';
 import { decodeDraftCasefileDetail } from './utils/opal-maintenance-draft-casefile-detail';
 import type { IOpalMaintenanceDraftCasefileDetail } from './interfaces/opal-maintenance-draft-casefile-detail.interface';
-import type { ICasesDraftIdentity } from '../../cases-draft/interfaces/cases-draft-identity.interface';
 import type { IOpalMaintenanceDraftCasefileListParams } from './interfaces/opal-maintenance-draft-casefile-list-params.interface';
 import type { IOpalMaintenanceDraftCasefileListResponse } from './interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import type { IOpalMaintenanceDraftCasefileCountResponse } from './interfaces/opal-maintenance-draft-casefile-count-response.interface';
@@ -471,9 +470,10 @@ export class OpalMaintenanceService {
   }
 
   /** Retains the inputter inclusion scope for existing callers. */
-  public getRejectedDraftCasefileCount(
-    identity: ICasesDraftIdentity,
-  ): Observable<IOpalMaintenanceDraftCasefileCountResponse> {
+  public getRejectedDraftCasefileCount(identity: {
+    businessUnitId: 44;
+    submittedBy: string;
+  }): Observable<IOpalMaintenanceDraftCasefileCountResponse> {
     return this.getDraftCasefileCount({
       business_unit_id: identity.businessUnitId,
       submitted_by: identity.submittedBy,

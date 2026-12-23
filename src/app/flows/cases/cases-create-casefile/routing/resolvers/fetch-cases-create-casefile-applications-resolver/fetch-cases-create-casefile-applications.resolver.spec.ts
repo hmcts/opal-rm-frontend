@@ -13,7 +13,7 @@ import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-ins
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { Observable } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { IOpalMaintenanceApplicationReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
+import type { IOpalMaintenanceApplicationReferenceDataResponse } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
 import { fetchCasesCreateCasefileApplicationsResolver } from './fetch-cases-create-casefile-applications.resolver';
 
 describe('fetchCasesCreateCasefileApplicationsResolver', () => {

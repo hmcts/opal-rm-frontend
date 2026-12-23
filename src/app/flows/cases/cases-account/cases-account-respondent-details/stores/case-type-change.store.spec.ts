@@ -2,8 +2,8 @@ import { HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of, Subject, type Observable } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { CaseTypeChangeStore } from './case-type-change.store';
 

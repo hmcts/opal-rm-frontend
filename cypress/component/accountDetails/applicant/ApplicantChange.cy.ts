@@ -6,8 +6,8 @@ import type { Router } from '@angular/router';
 import {
   APPLICANT_EDIT_DETAILS_MOCK as details,
   APPLICANT_EDIT_ORGANISATION_MOCK as organisation,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
-import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import {
   applicantChangeApi as api,
   applicantChangePath as editor,

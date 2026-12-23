@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MojBadgeComponent } from '@hmcts/opal-frontend-common/components/moj/moj-badge';
-import type { MajorCreditorAccountAtAGlance } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-account.interface';
+import type { MajorCreditorAccountAtAGlance } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-account.interface';
 
 @Component({
   selector: 'app-major-creditor-account-at-a-glance',

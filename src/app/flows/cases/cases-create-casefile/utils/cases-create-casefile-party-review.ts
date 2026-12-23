@@ -1,7 +1,7 @@
 import { CASES_APPLICANT_BANK_OPTIONS } from '../../constants/cases-applicant-bank-options.constant';
 import type { ICasesCreateCasefileMinorCreditor } from '../interfaces/cases-create-casefile-minor-creditor.interface';
 import { DateTime } from 'luxon';
-import type { IOpalMaintenanceCountryReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
+import type { IOpalMaintenanceCountryReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
 import type { ICasesCreateCasefilePartyAddress } from '../interfaces/cases-create-casefile-party-address.interface';
 import type { ICasesCreateCasefileApplicantIndividual } from '../interfaces/cases-create-casefile-applicant-individual.interface';
 import type { ICasesCreateCasefileRespondentDetails } from '../interfaces/cases-create-casefile-respondent-details.interface';

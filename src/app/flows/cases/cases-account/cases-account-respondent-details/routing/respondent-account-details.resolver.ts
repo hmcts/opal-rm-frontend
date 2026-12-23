@@ -13,8 +13,8 @@ import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
   RespondentAccountRead,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { RESPONDENT_ACCOUNT_ID_PARAM, respondentAccountTab } from './cases-account-respondent-navigation';
 import { type AccountDetailsReadResult, AccountDetailsReadService } from '../../services/account-details-read.service';
 import {

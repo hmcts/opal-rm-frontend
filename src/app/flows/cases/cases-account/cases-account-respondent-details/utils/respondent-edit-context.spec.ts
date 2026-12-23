@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../mocks/opal-maintenance-respondent-account.mock';
-import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../mocks/opal-maintenance-respondent-edit.mock';
-import { assertRespondentEditContext } from './opal-maintenance-respondent-edit-context';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { assertRespondentEditContext } from './respondent-edit-context';
 
 describe('Respondent writable context', () => {
   it('accepts complete context with a token', () => {

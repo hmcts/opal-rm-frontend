@@ -1,5 +1,5 @@
-import type { IOpalMaintenanceDraftCasefileDetail } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
-import { createPersistedCasefileDetail } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import type { IOpalMaintenanceDraftCasefileDetail } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import { createPersistedCasefileDetail } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 
 /** Adapts independently authored wire data to the selected dashboard ID and lifecycle.
  * @param id Selected draft identifier.

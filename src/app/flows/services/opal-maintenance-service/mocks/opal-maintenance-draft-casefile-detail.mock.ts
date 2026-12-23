@@ -3,7 +3,6 @@ import type { IOpalMaintenanceCountryReferenceDataItem } from '../interfaces/opa
 import type { IOpalMaintenanceApplicationReferenceDataItem } from '../interfaces/opal-maintenance-application-reference-data-item.interface';
 import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
 import type { IOpalMaintenanceResultDetail } from '../interfaces/opal-maintenance-result-detail.interface';
-import type { ICasesCreateCasefileOrderTermPage } from '../../../cases-create-casefile/cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-page.interface';
 
 export function createPersistedCasefileDetail(): IOpalMaintenanceDraftCasefileDetail {
   return {
@@ -85,25 +84,6 @@ export const PERSISTED_CASEFILE_REFERENCES: {
     },
   ],
   majorCreditors: [],
-};
-export const PERSISTED_CASEFILE_RESULT_PAGE: ICasesCreateCasefileOrderTermPage = {
-  resultId: 'TEST01',
-  title: 'Test order term',
-  fields: [
-    {
-      name: 'amount',
-      id: 'create_casefile_order_terms_input_amount',
-      label: 'Amount',
-      kind: 'money',
-      required: true,
-      hint: '',
-      min: null,
-      max: null,
-      past: false,
-      options: [],
-      lookup: null,
-    },
-  ],
 };
 export const PERSISTED_CASEFILE_RESULT_DETAIL: IOpalMaintenanceResultDetail = {
   result_id: 'TEST01',

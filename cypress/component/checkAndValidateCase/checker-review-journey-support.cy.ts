@@ -14,7 +14,7 @@ import {
   assertCheckerNoPatch,
   assertCheckerHistory,
 } from '../../e2e/functional/opal/actions/checkAndValidateCase/checker-review-decisions.actions';
-import { createPersistedCasefileDetail } from '../../../src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from '../../../src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { CheckerReviewFixtureActions } from '../../e2e/functional/opal/actions/checkAndValidateCase/checker-review-fixture.actions';
 import { CasesDraftSelectors as D } from '../../shared/selectors/cases-draft.selectors';
 import type { IDraftCasefileSnapshot } from '../../e2e/functional/opal/actions/checkAndValidateCase/interfaces/draft-casefile-snapshot.interface';

@@ -13,7 +13,7 @@ import { AppComponent } from 'src/app/app.component';
 import { appConfig } from 'src/app/app.config';
 import { PERMISSIONS } from 'src/app/constants/permissions.constant';
 import { ACCOUNT_DETAILS_FLAG } from 'src/app/flows/cases/cases-account/routing/cases-account-details-root.constant';
-import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/cases/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
+import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
 
 export const detailsPath = '/cases/account/major-creditor/11753/details';
 export function setupMajorCreditorOverview(path = detailsPath, release: boolean | 'unresolved' = true) {

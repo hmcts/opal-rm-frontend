@@ -1,9 +1,9 @@
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../../src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import { RejectedCasefileFixtureActions } from '../../e2e/functional/opal/actions/checkAndValidateCase/rejected-casefile-fixture.actions';
 import { recordCreatedId, configureDraftCasefileCleanup } from '../../support/draftCasefiles';
 import { DRAFT_CASEFILE_RECOVERY_REQUEST } from '../../e2e/functional/opal/actions/checkAndValidateCase/mocks/draft-casefile-request.mock';
-import type { IOpalMaintenanceDraftCasefileRequest } from '../../../src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
-import { createPersistedCasefileDetail } from '../../../src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import type { IOpalMaintenanceDraftCasefileRequest } from '../../../src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import { createPersistedCasefileDetail } from '../../../src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { buildSyntheticDraftRequest } from '../../e2e/functional/opal/actions/checkAndValidateCase/draft-casefile-payload';
 import {
   assertRejectedRetry,

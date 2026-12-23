@@ -3,10 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { OpalMaintenanceService } from './opal-maintenance.service';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from './mocks/opal-maintenance-respondent-account.mock';
-import { RESPONDENT_EDIT_PARTY_MOCK as party } from './mocks/opal-maintenance-respondent-edit.mock';
-import { RespondentAccountChangeMapperService } from '../../cases-account/cases-account-respondent-details/services/respondent-account-change-mapper.service';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { RespondentAccountChangeMapperService } from './respondent-account-change-mapper.service';
 
 describe('Respondent complete replacement HTTP boundary', () => {
   let api: OpalMaintenanceService;

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { defer, finalize, Subscription, take, throwIfEmpty } from 'rxjs';
-import type { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { ICasesCreateCasefileOrderTermsLoadState } from '../interfaces/cases-create-casefile-order-terms-load-state.interface';
 
 /** One activation's resource owner; resolver creates it and routed component disposes it. */

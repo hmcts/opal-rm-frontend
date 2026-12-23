@@ -9,8 +9,8 @@ import {
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { filter, map, Observable, tap } from 'rxjs';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
 
 export const fetchCasesCreateCasefileCountriesResolver: ResolveFn<IOpalMaintenanceCountryReferenceDataResponse> = (
   route,

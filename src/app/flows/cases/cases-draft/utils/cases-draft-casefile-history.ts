@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import type { CasesDraftDashboardMode } from '../types/cases-draft-dashboard-mode.type';
 
 const inputterLabels: Record<IOpalMaintenanceDraftCasefileDetail['casefile_status'], string> = {

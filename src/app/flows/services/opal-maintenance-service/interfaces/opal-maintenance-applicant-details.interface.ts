@@ -1,6 +1,6 @@
 import type { ApplicantAccountIdentity } from './opal-maintenance-applicant-identity.interface';
 import type { ApplicantAccountName } from './opal-maintenance-applicant-account.interface';
-import type { AccountDetailsAddress } from '../../../cases-account/interfaces/account-details-address.interface';
+import type { AccountDetailsAddress } from './opal-maintenance-account-address.interface';
 
 /** Synthetic DTO field names follow RM read conventions and await live provider verification. */
 export interface ApplicantAccountDetails extends ApplicantAccountIdentity {

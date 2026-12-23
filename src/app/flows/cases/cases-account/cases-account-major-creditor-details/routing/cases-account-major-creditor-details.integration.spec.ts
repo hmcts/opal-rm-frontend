@@ -18,7 +18,7 @@ import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.r
 import {
   MAJOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   MAJOR_CREDITOR_ACCOUNT_HEADER_MOCK as header,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-major-creditor-account.mock';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-major-creditor-account.mock';
 
 @Component({ selector: 'app-test-error', template: '<h1>Error</h1>' })
 class ErrorPage {}

@@ -1,7 +1,7 @@
-import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
-import { APPLICANT_EDIT_DETAILS_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
-import { APPLICANT_EDIT_COUNTRIES_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
-import type { ApplicantAccountDetails } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import { APPLICANT_EDIT_DETAILS_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import type { ApplicantAccountDetails } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 import { APPLICANT_ACCOUNT_ROUTE } from 'src/app/flows/cases/cases-account/routing/cases-account-details-root.constant';
 import { setupApplicantOverview } from '../applicant-overview.setup';
 export const applicantChangePath = `${APPLICANT_ACCOUNT_ROUTE}/${header.applicantAccountId}/applicant/change`;

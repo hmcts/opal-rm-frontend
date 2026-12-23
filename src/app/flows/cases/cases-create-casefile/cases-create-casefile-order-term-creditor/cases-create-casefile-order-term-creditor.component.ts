@@ -27,7 +27,7 @@ import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store'
 import { cancelOrderTermAmendmentAfterNavigation } from '../utils/cases-create-casefile-order-term-amendment-navigation';
 import { CasesCreateCasefileOrderTermCreditorFormComponent } from './cases-create-casefile-order-term-creditor-form/cases-create-casefile-order-term-creditor-form.component';
 import type { ICasesCreateCasefileOrderTermCreditorForm } from './interfaces/cases-create-casefile-order-term-creditor-form.interface';
-import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
 import { creditorAssignment, creditorFormValue } from './utils/cases-create-casefile-creditor-form-value';
 
 function applicantLabel(details: CasesCreateCasefileApplicantDetails | null): string {

@@ -1,6 +1,6 @@
-import type { RespondentAccountHeaderSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { RespondentAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { createAccountEditorResolver } from '../../routing/account-editor.resolver';
-import type { AccountDetailsRead } from '../../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import type { CaseTypeChangeEntry } from '../interfaces/case-type-change-entry.interface';
 import {
   CASE_TYPE_SEGMENT,

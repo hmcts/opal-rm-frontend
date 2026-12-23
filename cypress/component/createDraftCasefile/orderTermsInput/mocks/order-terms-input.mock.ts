@@ -1,5 +1,5 @@
-import { OPAL_MAINTENANCE_ORDER_TERM_DATABASE_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-order-term-database.mock';
-import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
+import { OPAL_MAINTENANCE_ORDER_TERM_DATABASE_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-order-term-database.mock';
+import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
 
 import { ORDER_TERMS_INPUT_COPY as COPY } from '../constants/order-terms-input-copy.constant';
 

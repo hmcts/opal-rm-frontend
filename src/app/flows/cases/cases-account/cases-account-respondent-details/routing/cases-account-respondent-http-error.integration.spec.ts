@@ -1,7 +1,7 @@
-import { RESPONDENT_EDIT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
-import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
-import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+import { RESPONDENT_EDIT_PARTY_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -24,7 +24,7 @@ import { CASES_DRAFT_ROUTING_PATHS } from '../../../cases-draft/routing/constant
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_HEADER_MOCK,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
 import { respondentAccountDenialRecoveryRoutes } from './respondent-account-denial-recovery.routes';
 

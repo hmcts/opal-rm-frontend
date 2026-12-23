@@ -1,4 +1,4 @@
-import type { AccountNoteContext } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-account-note-request.interface';
+import type { AccountNoteContext } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-note-request.interface';
 import type { AccountNoteHeader } from './account-note-config.interface';
 export interface AccountNoteAddEntry extends AccountNoteHeader, AccountNoteContext {
   key: number;

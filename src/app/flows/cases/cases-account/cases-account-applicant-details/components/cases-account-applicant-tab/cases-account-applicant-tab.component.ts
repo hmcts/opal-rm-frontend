@@ -5,7 +5,7 @@ import {
   MojAlertIconComponent,
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
-import type { ApplicantAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+import type { ApplicantAccountHeaderSummary } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
 import { AccountDetailsReadErrorComponent } from '../../../components/account-details-read-error/account-details-read-error.component';
 import { APPLICANT_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';

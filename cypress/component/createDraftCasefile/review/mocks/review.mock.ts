@@ -5,8 +5,8 @@ import { CASES_CREATE_CASEFILE_APPLICANT_ORGANISATION_MOCKS } from 'src/app/flow
 import type { CasesCreateCasefileCreditorAssignment } from 'src/app/flows/cases/cases-create-casefile/types/cases-create-casefile-creditor-assignment.type';
 import { SUMMARY_CREDITORS } from '../../orderTermsSummary/mocks/order-terms-summary.mock';
 import { createCasesCreateCasefileReviewState } from 'src/app/flows/cases/cases-create-casefile/mocks/cases-create-casefile-review-state.mock';
-import type { IOpalMaintenanceCountryReferenceDataItem } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
-import type { IOpalMaintenanceApplicationReferenceDataItem } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-item.interface';
+import type { IOpalMaintenanceCountryReferenceDataItem } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
+import type { IOpalMaintenanceApplicationReferenceDataItem } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-item.interface';
 
 export const REVIEW_COUNTRIES: IOpalMaintenanceCountryReferenceDataItem[] = [
   { country_id: 1, cjs_code: 101, country_name: 'Test country', date_used_from: '2020-01-01', active: true },

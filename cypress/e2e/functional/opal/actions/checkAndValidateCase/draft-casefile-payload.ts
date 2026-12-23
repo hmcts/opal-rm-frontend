@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileRequest } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import type { IDraftCasefileFixtureOptions } from './interfaces/draft-casefile-fixture-options.interface';
 import { DRAFT_CASEFILE_RECOVERY_REQUEST } from './mocks/draft-casefile-request.mock';
 

@@ -1,7 +1,7 @@
-import type { IOpalMaintenanceDraftCasefileReplaceRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-replace-request.interface';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceDraftCasefileReplaceRequest } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-replace-request.interface';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import { isCasesCreateCasefileSubmissionEligible } from '../../utils/cases-create-casefile-submission-eligible';
-import type { IOpalMaintenanceDraftCasefileRequest as Request } from '@app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest as Request } from '@app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import { Injectable } from '@angular/core';
 import type { ICasesCreateCasefileState } from '../../interfaces/cases-create-casefile-state.interface';
 import type { ICasesCreateCasefilePayloadReferences } from './interfaces/cases-create-casefile-payload-references.interface';

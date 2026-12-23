@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { RespondentAccountParty } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { RespondentAccountParty } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
   RESPONDENT_ACCOUNT_PARTY_MOCK,
   RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
-} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+} from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { CasesAccountRespondentTabComponent } from './cases-account-respondent-tab.component';
 
 describe('CasesAccountRespondentTabComponent', () => {

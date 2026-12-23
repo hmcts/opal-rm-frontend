@@ -8,7 +8,7 @@ import {
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { catchError, defaultIfEmpty, defer, EMPTY, map, of, switchMap, take } from 'rxjs';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { CASES_CREATE_CASEFILE_ORDER_DETAILS_PAYMENT_FREQUENCIES } from '../../../cases-create-casefile-order-details/constants/cases-create-casefile-order-details-payment-frequencies.constant';
 import type { ICasesCreateCasefileOrderTermPage } from '../../../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-page.interface';
 import { CasesCreateCasefileOrderTermLookupsService } from '../../../cases-create-casefile-order-terms-input/services/cases-create-casefile-order-term-lookups.service';

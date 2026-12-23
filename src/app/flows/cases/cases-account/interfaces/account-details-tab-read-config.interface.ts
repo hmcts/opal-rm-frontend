@@ -1,5 +1,5 @@
 import type { Observable } from 'rxjs';
-import type { AccountDetailsRead } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import type { AccountDetailsStore } from '../stores/with-account-details-reads';
 
 export interface AccountDetailsTabReadConfig<Header, Identity, Details> {

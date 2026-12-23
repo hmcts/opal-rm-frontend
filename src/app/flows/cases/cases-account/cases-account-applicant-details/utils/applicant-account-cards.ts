@@ -3,7 +3,7 @@ import {
   accountDetailsNonUkBankRows,
   accountDetailsFallbackBankRows,
 } from '../../utils/account-details-bank-rows';
-import type { ApplicantAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import type { ApplicantAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 import { accountDate } from '../../utils/account-details-date';
 import { accountDetailsRow as row, accountDetailsAddressRow as addressRow } from '../../utils/account-details-rows';
 import type { ApplicantAccountCard } from '../interfaces/applicant-account-card.interface';

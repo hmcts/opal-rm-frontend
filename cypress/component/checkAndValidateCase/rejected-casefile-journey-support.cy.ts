@@ -1,7 +1,7 @@
 import { pressDashboardEnter } from '../../support/utils/press-dashboard-enter';
 import { accessibilityActions } from '../../e2e/functional/opal/actions/accessibility/accessibility.actions';
 import { DraftCasefileRecoveryActions } from '../../e2e/functional/opal/actions/checkAndValidateCase/draft-casefile-recovery.actions';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../../src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import { RejectedCasefileAmendmentFlow } from '../../e2e/functional/opal/flows/checkAndValidateCase/rejected-casefile-amendment.flow';
 import { RejectedCasefileJourneyActions } from '../../e2e/functional/opal/actions/checkAndValidateCase/rejected-casefile-journey.actions';
 import { RejectedCasefileFixtureActions } from '../../e2e/functional/opal/actions/checkAndValidateCase/rejected-casefile-fixture.actions';
@@ -10,7 +10,7 @@ import { CheckerDashboardWindowActions } from '../../e2e/functional/opal/actions
 import { InputterDashboardActions } from '../../e2e/functional/opal/actions/createDraftCasefile/inputter-dashboard.actions';
 import { correctedRejectedCasefile } from '../../e2e/functional/opal/actions/checkAndValidateCase/rejected-casefile-evidence.actions';
 import { buildSyntheticDraftRequest } from '../../e2e/functional/opal/actions/checkAndValidateCase/draft-casefile-payload';
-import { createPersistedCasefileDetail } from '../../../src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from '../../../src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { CasesDraftSelectors as D } from '../../shared/selectors/cases-draft.selectors';
 import { CreateCasefileSelectors as C } from '../../shared/selectors/create-casefile.selectors';
 import type {

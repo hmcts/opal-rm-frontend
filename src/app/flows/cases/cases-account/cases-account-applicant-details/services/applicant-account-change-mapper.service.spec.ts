@@ -1,9 +1,9 @@
-import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import { TestBed } from '@angular/core/testing';
 import { ApplicantAccountChangeMapperService } from './applicant-account-change-mapper.service';
-import { APPLICANT_EDIT_DETAILS_MOCK as details } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
-import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
-import type { ApplicantAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import { APPLICANT_EDIT_DETAILS_MOCK as details } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import type { ApplicantAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 
 describe('Applicant authorised complete PATCH mapping', () => {
   let mapper: ApplicantAccountChangeMapperService;

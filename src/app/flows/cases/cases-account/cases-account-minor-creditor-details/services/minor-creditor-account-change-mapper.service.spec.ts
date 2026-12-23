@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
-import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
-import { MINOR_CREDITOR_ACCOUNT_BANK_STATES_MOCK as bank } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-bank.mock';
-import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as details } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
-import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
-import type { MinorCreditorAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
+import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+import { MINOR_CREDITOR_ACCOUNT_BANK_STATES_MOCK as bank } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-bank.mock';
+import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as details } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import type { MinorCreditorAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
 import { MinorCreditorAccountChangeMapperService } from './minor-creditor-account-change-mapper.service';
 
 describe('Minor Creditor change mapping', () => {

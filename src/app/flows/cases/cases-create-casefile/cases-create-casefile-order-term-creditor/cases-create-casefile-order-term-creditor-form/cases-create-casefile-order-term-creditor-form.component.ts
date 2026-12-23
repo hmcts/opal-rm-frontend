@@ -21,7 +21,7 @@ import {
 import { GovukSelectComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-select';
 import type { IGovUkSelectOptions } from '@hmcts/opal-frontend-common/components/govuk/govuk-select/interfaces';
 import { takeUntil } from 'rxjs';
-import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
 import type { ICasesCreateCasefileMinorCreditor } from '../../interfaces/cases-create-casefile-minor-creditor.interface';
 import { CASES_CREATE_CASEFILE_ORDER_TERM_CREDITOR_FIELD_ERRORS } from '../constants/cases-create-casefile-order-term-creditor-field-errors.constant';
 import { CASES_CREATE_CASEFILE_ORDER_TERM_CREDITOR_FIELD_NAMES } from '../constants/cases-create-casefile-order-term-creditor-field-names.constant';

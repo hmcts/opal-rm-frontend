@@ -1,7 +1,7 @@
-import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
 import { inject } from '@angular/core';
-import type { ApplicantAccountHeaderSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
-import type { ApplicantAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import type { ApplicantAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+import type { ApplicantAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 import { createAccountEditorResolver, readEditorCountries } from '../../routing/account-editor.resolver';
 import { APPLICANT_ACCOUNT_ID_PARAM, APPLICANT_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
 import type { ApplicantAccountChangeEntry } from '../types/applicant-account-change-entry.type';

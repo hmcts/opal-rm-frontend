@@ -4,9 +4,9 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EMPTY, Observable, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import type { IOpalMaintenanceResultReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-import { OPAL_MAINTENANCE_RESULTS_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
+import type { IOpalMaintenanceResultReferenceDataResponse } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OPAL_MAINTENANCE_RESULTS_MOCK } from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
 import { fetchCasesCreateCasefileOrderTermsResolver } from './fetch-cases-create-casefile-order-terms.resolver';
 
 @Component({ template: '<h1>Test destination</h1>' })

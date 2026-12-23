@@ -8,7 +8,7 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { of } from 'rxjs';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { AccountDetailsReadService, type AccountDetailsReadResult } from '../services/account-details-read.service';
 import { createAccountChangePermissionGuard } from './account-change-permission.guard';
 

@@ -1,9 +1,9 @@
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
-import { RESPONDENT_AUTHORITY_MOCKS as mocks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as mocks } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import {
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { headerRefreshProblemResponse, deniedProblemResponse } from './mocks/respondent-overview.mock';
 import {
   accountPath,

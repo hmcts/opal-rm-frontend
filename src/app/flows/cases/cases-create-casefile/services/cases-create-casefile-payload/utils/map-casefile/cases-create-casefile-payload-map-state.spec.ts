@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
-  PERSISTED_CASEFILE_RESULT_PAGE,
-} from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
-import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
+} from '../../../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_RESULT_PAGE } from '../../../../mocks/cases-create-casefile-persisted-result-page.mock';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
 import { CASES_CREATE_CASEFILE_STATE } from '../../../../constants/cases-create-casefile-state.constant';
 import { CASES_CREATE_CASEFILE_TASK_STATUSES } from '../../../../constants/cases-create-casefile-task-statuses.constant';
 import { acceptedOrderTermsComplete } from '../../../../utils/cases-create-casefile-order-terms-complete';

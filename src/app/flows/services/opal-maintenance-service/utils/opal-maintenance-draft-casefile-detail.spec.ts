@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createPersistedCasefileDetail,
-  PERSISTED_CASEFILE_RESULT_DETAIL,
-  PERSISTED_CASEFILE_RESULT_PAGE,
-} from '../mocks/opal-maintenance-draft-casefile-detail.mock';
-import { mapOrderTermParameters } from '../../../cases-create-casefile/cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-metadata';
+import { createPersistedCasefileDetail } from '../mocks/opal-maintenance-draft-casefile-detail.mock';
 import { decodeDraftCasefileDetail } from './opal-maintenance-draft-casefile-detail';
 
 describe('decodeDraftCasefileDetail', () => {
@@ -12,11 +7,6 @@ describe('decodeDraftCasefileDetail', () => {
     const body = createPersistedCasefileDetail();
     expect(decodeDraftCasefileDetail(body, '"0"', 17)).toEqual({ draft: body, etag: '"0"' });
     expect(createPersistedCasefileDetail()).not.toBe(body);
-  });
-  it('resolves the supported raw result definition', () => {
-    expect(mapOrderTermParameters(PERSISTED_CASEFILE_RESULT_DETAIL.result_parameters)).toEqual(
-      PERSISTED_CASEFILE_RESULT_PAGE.fields,
-    );
   });
   it.each(['0', '"x"', 'W/"0"', '"9223372036854775808"'])('preserves opaque version %s', (etag) => {
     const body = createPersistedCasefileDetail();

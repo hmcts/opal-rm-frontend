@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RESPONDENT_EDIT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { RESPONDENT_EDIT_PARTY_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
 import { RespondentAccountChangeMapperService } from './respondent-account-change-mapper.service';
 
 describe('Respondent account replacement mapping', () => {

@@ -1,9 +1,9 @@
-import { OPAL_MAINTENANCE_ORDER_TERM_DATABASE_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-order-term-database.mock';
+import { OPAL_MAINTENANCE_ORDER_TERM_DATABASE_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-order-term-database.mock';
 import { TestBed } from '@angular/core/testing';
 import { DateService } from '@hmcts/opal-frontend-common/services/date-service';
 import { DateTime } from 'luxon';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
+import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
 import type { ICasesCreateCasefileOrderTermPage } from '../interfaces/cases-create-casefile-order-term-page.interface';
 import { mapOrderTermParameters } from './cases-create-casefile-order-term-metadata';
 import { canonicalOrderTerm } from './cases-create-casefile-order-term-values';

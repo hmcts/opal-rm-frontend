@@ -2,9 +2,9 @@ import { inject } from '@angular/core';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
-import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
-import type { MinorCreditorAccountHeaderSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
-import type { MinorCreditorAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import type { MinorCreditorAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
+import type { MinorCreditorAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
 import { createAccountEditorResolver, readEditorCountries } from '../../routing/account-editor.resolver';
 import {
   MINOR_CREDITOR_ACCOUNT_ID_PARAM,

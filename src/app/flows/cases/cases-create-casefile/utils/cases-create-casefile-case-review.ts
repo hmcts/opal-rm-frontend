@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
-import type { IOpalMaintenanceCountryReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
-import type { IOpalMaintenanceApplicationReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-item.interface';
+import type { IOpalMaintenanceCountryReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-item.interface';
+import type { IOpalMaintenanceApplicationReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-item.interface';
 import { CASES_CREATE_CASEFILE_INTEREST_INDEXATION_OPTIONS } from '../cases-create-casefile-interest-indexation/constants/cases-create-casefile-interest-indexation-options.constant';
 import { CASES_CREATE_CASEFILE_MANAGING_PAYMENTS_OPTIONS } from '../cases-create-casefile-managing-payments/constants/cases-create-casefile-managing-payments-options.constant';
 import type { ICasesCreateCasefileState } from '../interfaces/cases-create-casefile-state.interface';

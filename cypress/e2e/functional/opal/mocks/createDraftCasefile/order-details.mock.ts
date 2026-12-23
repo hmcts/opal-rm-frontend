@@ -1,5 +1,5 @@
 import type { ICasesCreateCasefileOrderDetails } from 'src/app/flows/cases/cases-create-casefile/interfaces/cases-create-casefile-order-details.interface';
-import type { IOpalMaintenanceApplicationReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
+import type { IOpalMaintenanceApplicationReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
 
 export const ORDER_DETAILS_MOCK = {
   response: {

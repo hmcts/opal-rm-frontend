@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { signalStore } from '@ngrx/signals';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { withAccountEditor } from '../../stores/with-account-editor';
 import type { CaseTypeChangeEntry } from '../interfaces/case-type-change-entry.interface';
 import { isCaseType, type CaseType } from '../utils/case-type-selection';

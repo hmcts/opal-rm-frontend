@@ -2,8 +2,8 @@ import type { Router } from '@angular/router';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { RESPONDENT_AUTHORITY_MOCKS as authorities } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as authorities } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefile-test-copy.constant';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { pressDashboardEnter as pressNativeEnter } from '../../../support/utils/press-dashboard-enter';

@@ -7,7 +7,7 @@ import {
 } from './mocks/all-rejected.mock';
 import { CasesDraftSelectors as S } from '../../../shared/selectors/cases-draft.selectors';
 import { Subject, of } from 'rxjs';
-import { type IOpalMaintenanceDraftCasefileListResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
+import { type IOpalMaintenanceDraftCasefileListResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import { type Router } from '@angular/router';
 import { CASES_DRAFT_ROUTING_PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import { CreateCasefileSelectors } from '../../../shared/selectors/create-casefile.selectors';

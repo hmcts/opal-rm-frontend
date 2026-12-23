@@ -6,8 +6,8 @@ import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-
 import { BehaviorSubject, defer, of, throwError } from 'rxjs';
 import { mount } from 'cypress/angular';
 import { CasesDraftCreateAndManageTabsComponent } from 'src/app/flows/cases/cases-draft/cases-draft-create-and-manage-tabs/cases-draft-create-and-manage-tabs.component';
-import { OpalMaintenanceService } from 'src/app/flows/cases/services/opal-maintenance-service/opal-maintenance.service';
-import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import { OpalMaintenanceService } from 'src/app/flows/services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 import type { CasesDraftInputterTab } from 'src/app/flows/cases/cases-draft/types/cases-draft-tab.type';
 import { defaultCasesDraftNavigation } from 'src/app/flows/cases/cases-draft/utils/cases-draft-navigation';
 import { CASES_DRAFT_TABS } from 'src/app/flows/cases/cases-draft/constants/cases-draft-tabs.constant';

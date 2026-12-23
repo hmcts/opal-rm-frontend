@@ -7,7 +7,7 @@ import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/com
 import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
 import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item/custom-summary-metric-bar-item-label';
 import { GovukTagComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-tag';
-import type { ApplicantAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+import type { ApplicantAccountHeaderSummary } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 import { applicantAccountDisplayName } from '../../utils/applicant-account-display';
 
 @Component({

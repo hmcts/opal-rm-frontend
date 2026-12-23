@@ -1,6 +1,6 @@
-import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
-import type { RespondentAccountAuthority } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
-import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import type { RespondentAccountAuthority } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
+import { RESPONDENT_ACCOUNT_PARTY_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -12,12 +12,12 @@ import type {
   RespondentAccountHeaderSummary,
   RespondentAccountParty,
   RespondentAccountRead,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_HEADER_MOCK,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { observeAccountTag } from '../../utils/account-details-freshness';
 import { RespondentAccountDetailsStore } from './respondent-account-details.store';

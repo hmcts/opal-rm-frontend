@@ -12,8 +12,8 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
 import { fetchCasesCreateCasefileCountriesResolver } from './fetch-cases-create-casefile-countries.resolver';
 
 describe('fetchCasesCreateCasefileCountriesResolver', () => {

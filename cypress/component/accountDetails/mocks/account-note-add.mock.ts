@@ -2,15 +2,15 @@ import { NOTE_COPY } from '../constants/account-note-add.constant';
 import {
   APPLICANT_ACCOUNT_HEADER_MOCK,
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import {
   MINOR_CREDITOR_ACCOUNT_HEADER_MOCK,
   MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
 import {
   RESPONDENT_ACCOUNT_HEADER_MOCK,
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import {
   APPLICANT_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_ROUTE,

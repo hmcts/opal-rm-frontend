@@ -1,4 +1,4 @@
-import { OPAL_MAINTENANCE_ORDER_TERM_DATABASE_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-order-term-database.mock';
+import { OPAL_MAINTENANCE_ORDER_TERM_DATABASE_MOCK } from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-order-term-database.mock';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -13,9 +13,9 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { EMPTY, Observable, of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { IOpalMaintenanceResultDetail } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
-import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceResultDetail } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
+import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { ICasesCreateCasefileOrderTermField } from '../../../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-field.interface';
 import type { ICasesCreateCasefileOrderTermPage } from '../../../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-page.interface';
 import { CasesCreateCasefileOrderTermLookupsService } from '../../../cases-create-casefile-order-terms-input/services/cases-create-casefile-order-term-lookups.service';

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, inject } from '@angular/
 import { ActivatedRoute } from '@angular/router';
 import { AbstractFormParentBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-form-parent-base';
 import { GovukBackLinkComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-back-link';
-import type { IOpalMaintenanceApplicationReferenceDataResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
+import type { IOpalMaintenanceApplicationReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from '../routing/constants/cases-create-casefile-routing-paths.constant';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
 import { CasesCreateCasefileOrderDetailsFormComponent } from './cases-create-casefile-order-details-form/cases-create-casefile-order-details-form.component';

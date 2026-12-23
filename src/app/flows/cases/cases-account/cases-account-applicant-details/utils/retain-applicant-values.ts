@@ -1,4 +1,4 @@
-import { isRecord } from '../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
+import { isRecord } from '../../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
 /** Walk only writable keys; hidden/withheld fields never become clears. */
 export function retainApplicantValues<T>(original: unknown, before: unknown, after: T): T {
   if (Array.isArray(after)) {

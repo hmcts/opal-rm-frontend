@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileRequest } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 
 /** Persisted fields used by QA, including operations supplied by the lifecycle foundation PRs. */
 export interface IDraftCasefileDetail {

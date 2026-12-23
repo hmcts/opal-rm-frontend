@@ -10,7 +10,7 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { firstValueFrom, of, type Observable } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import type { AccountEditorRouteLoad } from '../interfaces/account-editor-route-load.interface';
 import { createAccountEditorResolver } from './account-editor.resolver';

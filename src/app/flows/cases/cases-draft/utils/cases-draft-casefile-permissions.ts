@@ -1,6 +1,6 @@
 import type { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import type { ICasesDraftIdentity } from '../interfaces/cases-draft-identity.interface';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import { resolveCasesDraftIdentity } from './cases-draft-identity';
 
 /** Read access accepts either released dashboard permission in the owning RM business unit. */

@@ -4,8 +4,8 @@ import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { fetchCasesCreateCasefileMajorCreditorsResolver } from './fetch-cases-create-casefile-major-creditors.resolver';
 
 const usable = {

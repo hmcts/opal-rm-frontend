@@ -1,4 +1,4 @@
-import type { RespondentAccountAuthority } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
+import type { RespondentAccountAuthority } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
 import { accountDetailsRow } from '../../utils/account-details-rows';
 
 export function respondentAuthorityRows({ authority }: RespondentAccountAuthority) {

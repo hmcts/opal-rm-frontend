@@ -1,6 +1,6 @@
-import { APPLICANT_ACCOUNT_DETAILS_MOCK as applicantDetails } from '../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
-import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as minorDetails } from '../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
-import { RESPONDENT_AUTHORITY_MOCKS as authorities } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as applicantDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
+import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as minorDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as authorities } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
@@ -21,15 +21,15 @@ import { appConfig } from '@app/app.config';
 import {
   APPLICANT_ACCOUNT_HEADER_MOCK as applicant,
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as applicantSummary,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import {
   MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as minor,
   MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as minorSummary,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
 import {
   RESPONDENT_ACCOUNT_HEADER_MOCK as respondent,
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as respondentSummary,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { AccountNoteAddStore } from '../stores/account-note-add.store';
 
 const accounts = [

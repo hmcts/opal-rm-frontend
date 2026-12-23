@@ -60,13 +60,6 @@ describe('OpalMaintenanceService', () => {
     expect(await firstValueFrom(service.getMajorCreditors(params))).toEqual(majorCreditors);
     http.expectNone((req) => req.url === lookup);
   });
-  const clearMajorCreditorCache = () =>
-    (
-      service as unknown as {
-        majorCreditorsCache: Map<string, unknown>;
-      }
-    ).majorCreditorsCache.clear();
-
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
@@ -544,7 +537,7 @@ describe('OpalMaintenanceService', () => {
     });
   });
 
-  it('requests active order terms afresh for each subscription and preserves server ordering', () => {
+  it('replays active order terms for subsequent subscriptions and preserves server ordering', () => {
     const results = {
       count: 2,
       refData: [
@@ -553,16 +546,16 @@ describe('OpalMaintenanceService', () => {
       ],
     };
     const source = service.getResults({ order_term: true, active: true });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      source.subscribe((response) => expect(response).toEqual(results));
-      const request = http.expectOne('/opal-maintenance-service/results?order_term=true&active=true');
-      expect(request.request.method).toBe('GET');
-      const noRetry = withoutHttpRetry();
-      for (const token of noRetry.keys()) {
-        expect(request.request.context.get(token)).toEqual(noRetry.get(token));
-      }
-      request.flush(results);
+    source.subscribe((response) => expect(response).toEqual(results));
+    const request = http.expectOne('/opal-maintenance-service/results?order_term=true&active=true');
+    expect(request.request.method).toBe('GET');
+    const noRetry = withoutHttpRetry();
+    for (const token of noRetry.keys()) {
+      expect(request.request.context.get(token)).toEqual(noRetry.get(token));
     }
+    request.flush(results);
+    source.subscribe((response) => expect(response).toEqual(results));
+    http.expectNone(request.request.urlWithParams);
   });
 
   it('returns an empty Results response without fixture fallback and fetches again on re-entry', () => {
@@ -592,18 +585,18 @@ describe('OpalMaintenanceService', () => {
     http.expectOne('/opal-maintenance-service/results?order_term=true&active=true').flush({ count: 0, refData: [] });
   });
 
-  it('requests Result detail afresh with an encoded identifier and no automatic retry', () => {
+  it('replays Result detail with an encoded identifier and no automatic retry', () => {
     const detail = { result_id: 'A/B', result_title: 'Maintenance', result_parameters: '[]' };
     const source = service.getResult('A/B');
-    for (let attempt = 0; attempt < 2; attempt++) {
-      source.subscribe((response) => expect(response).toEqual(detail));
-      const request = http.expectOne('/opal-maintenance-service/results/A%2FB');
-      expect(request.request.method).toBe('GET');
-      for (const token of withoutHttpRetry().keys()) {
-        expect(request.request.context.get(token)).toEqual(withoutHttpRetry().get(token));
-      }
-      request.flush(detail);
+    source.subscribe((response) => expect(response).toEqual(detail));
+    const request = http.expectOne('/opal-maintenance-service/results/A%2FB');
+    expect(request.request.method).toBe('GET');
+    for (const token of withoutHttpRetry().keys()) {
+      expect(request.request.context.get(token)).toEqual(withoutHttpRetry().get(token));
     }
+    request.flush(detail);
+    source.subscribe((response) => expect(response).toEqual(detail));
+    http.expectNone(request.request.urlWithParams);
   });
 
   it('preserves null metadata without substituting a fixture', () => {
@@ -850,7 +843,7 @@ describe('OpalMaintenanceService', () => {
     const replacementResponse = structuredClone(majorCreditors);
     replacementResponse.refData[0].name = 'Current replacement';
     service.getMajorCreditors(params).subscribe();
-    clearMajorCreditorCache();
+    service.clearReferenceDataCaches();
     service.getMajorCreditors(params).subscribe();
     const requests = http.match(url);
 
@@ -865,7 +858,7 @@ describe('OpalMaintenanceService', () => {
     const params = { business_unit_id: 44, central_authority: true, active: true };
     const url = '/opal-maintenance-service/major-creditors?business_unit_id=44&central_authority=true&active=true';
     service.getMajorCreditors(params).subscribe({ error: () => undefined });
-    clearMajorCreditorCache();
+    service.clearReferenceDataCaches();
     const replacement = service.getMajorCreditors(params);
     replacement.subscribe();
     const requests = http.match(url);
@@ -1105,9 +1098,18 @@ describe('OpalMaintenanceService', () => {
     expect(await firstValueFrom(service.getCountries())).toEqual(countries);
     http.expectNone((request) => request.url === '/opal-maintenance-service/countries');
 
-    const olderSource = firstValueFrom(original);
+    expect(await firstValueFrom(original)).toEqual(countries);
+    http.expectNone((request) => request.url === '/opal-maintenance-service/countries');
+  });
+
+  it('isolates a pending Countries source that settles after a refresh', async () => {
+    const olderSource = firstValueFrom(service.getCountries());
+    const original = http.expectOne('/opal-maintenance-service/countries?active=true');
+    const current = firstValueFrom(service.getCountries(true, true));
+    http.expectOne('/opal-maintenance-service/countries?active=true').flush(countries);
+    expect(await current).toEqual(countries);
     const changed = { ...countries, refData: [{ ...countries.refData[0], country_name: 'Another synthetic country' }] };
-    http.expectOne('/opal-maintenance-service/countries?active=true').flush(changed);
+    original.flush(changed);
     expect(await olderSource).toEqual(changed);
     expect(await firstValueFrom(service.getCountries())).toEqual(countries);
     http.expectNone((request) => request.url === '/opal-maintenance-service/countries');

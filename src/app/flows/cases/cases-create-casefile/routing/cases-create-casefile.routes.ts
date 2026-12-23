@@ -140,7 +140,7 @@ export const routing: Routes = [
       ),
     canActivate: [casesCreateCasefileFlowStateGuard],
     canDeactivate: [casesCreateCasefileChildCanDeactivateGuard],
-    data: { title: CASES_CREATE_CASEFILE_ROUTING_TITLES.orderDetails },
+    data: { title: CASES_CREATE_CASEFILE_ROUTING_TITLES.orderDetails, refreshApplications: true },
     resolve: { title: TitleResolver, applications: fetchCasesCreateCasefileApplicationsResolver },
   },
   {

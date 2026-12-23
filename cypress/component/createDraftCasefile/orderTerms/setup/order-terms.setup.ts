@@ -110,7 +110,6 @@ export function setupOrderTerms({
       (id: string) =>
         detailSource ??
         defer(() => {
-          if (detailHttp) return TestBed.runInInjectionContext(() => new OpalMaintenanceService().getResult(id));
           const detail = Object.hasOwn(OPAL_MAINTENANCE_RESULT_DETAILS_MOCK, id)
             ? structuredClone(OPAL_MAINTENANCE_RESULT_DETAILS_MOCK[id])
             : null;
@@ -160,16 +159,20 @@ export function setupOrderTerms({
         { provide: CasesCreateCasefileStore, useValue: store },
         {
           provide: OpalMaintenanceService,
-          useValue: {
-            getResults,
-            getResult,
-            getCountries: cy
-              .stub()
-              .callsFake(() => countriesSource ?? of(structuredClone(COUNTRIES_RESPONSE)))
-              .as('getCountries'),
-            getMajorCreditors: getMajorCreditors as (
-              params: unknown,
-            ) => Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>,
+          useFactory: () => {
+            const service = new OpalMaintenanceService();
+            if (detailHttp) getResult.callsFake(service.getResult.bind(service));
+            return Object.assign(service, {
+              getResults,
+              getResult,
+              getCountries: cy
+                .stub()
+                .callsFake(() => countriesSource ?? of(structuredClone(COUNTRIES_RESPONSE)))
+                .as('getCountries'),
+              getMajorCreditors: getMajorCreditors as (
+                params: unknown,
+              ) => Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>,
+            });
           },
         },
       ],

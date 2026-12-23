@@ -192,7 +192,10 @@ describe('Create Casefile routes', () => {
     expect(route?.loadComponent).toEqual(expect.any(Function));
     expect(route?.canActivate).toEqual([casesCreateCasefileFlowStateGuard]);
     expect(route?.canDeactivate).toEqual([casesCreateCasefileChildCanDeactivateGuard]);
-    expect(route?.data).toEqual({ title: CASES_CREATE_CASEFILE_ROUTING_TITLES.orderDetails });
+    expect(route?.data).toEqual({
+      title: CASES_CREATE_CASEFILE_ROUTING_TITLES.orderDetails,
+      refreshApplications: true,
+    });
     expect(route?.resolve).toEqual({
       title: TitleResolver,
       applications: fetchCasesCreateCasefileApplicationsResolver,

@@ -18,12 +18,12 @@ export class CasesCreateCasefileOrderTermsLoadService {
 
   public constructor(private readonly service: Pick<OpalMaintenanceService, 'getResults'>) {}
 
-  public load(): void {
+  public load(refresh = false): void {
     if (this.pending || this.disposed) return;
     this.pending = true;
     this.current.update((state) => ({ ...state, status: 'loading', correlationReference: null }));
     this.subscriptions.add(
-      defer(() => this.service.getResults({ order_term: true, active: true }))
+      defer(() => this.service.getResults({ order_term: true, active: true }, refresh))
         .pipe(
           take(1),
           throwIfEmpty(),

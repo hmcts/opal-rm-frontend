@@ -100,22 +100,31 @@ describe('saved inactive references in real amendment editors', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   }
-  async function flushReferences(savedDetails = false): Promise<void> {
+  const base = '/opal-maintenance-service/';
+  const applicationsUrl = base + 'maintenance-applications?application_group=Create%20Casefile';
+  const activeApplicationsUrl = applicationsUrl + '&active=true';
+  const activeCountriesUrl = base + 'countries?active=true';
+  const historicalCreditorsUrl = base + 'major-creditors?business_unit_id=44';
+  const detailUrl = base + 'results/TEST01';
+
+  async function flushHistoricalReferences(): Promise<void> {
+    await vi.waitFor(() =>
+      http.expectOne(applicationsUrl).flush({ refData: structuredClone(PERSISTED_CASEFILE_REFERENCES.applications) }),
+    );
+    http.expectOne(base + 'countries').flush({ refData: structuredClone(PERSISTED_CASEFILE_REFERENCES.countries) });
+    http.expectOne(historicalCreditorsUrl).flush({ refData: [] });
+    http.expectOne(detailUrl).flush(PERSISTED_CASEFILE_RESULT_DETAIL);
+  }
+
+  async function flushActiveReferences(): Promise<void> {
     await vi.waitFor(() =>
       http
-        .expectOne((request) => request.url === '/opal-maintenance-service/maintenance-applications')
+        .expectOne(activeApplicationsUrl)
         .flush({ refData: structuredClone(PERSISTED_CASEFILE_REFERENCES.applications) }),
     );
-    for (const request of http.match((request) => request.url === '/opal-maintenance-service/countries'))
-      request.flush({
-        refData: structuredClone(
-          savedDetails ? PERSISTED_CASEFILE_REFERENCES.countries : [PERSISTED_CASEFILE_REFERENCES.countries[1]],
-        ),
-      });
-    for (const request of http.match((request) => request.url === '/opal-maintenance-service/major-creditors'))
-      request.flush({ refData: [] });
-    if (savedDetails)
-      http.expectOne('/opal-maintenance-service/results/TEST01').flush(PERSISTED_CASEFILE_RESULT_DETAIL);
+    http
+      .expectOne(activeCountriesUrl)
+      .flush({ refData: structuredClone([PERSISTED_CASEFILE_REFERENCES.countries[1]]) });
   }
   async function openAmendmentReview(applicantCountryChanged = false): Promise<void> {
     fixture.detectChanges();
@@ -126,7 +135,7 @@ describe('saved inactive references in real amendment editors', () => {
       if (applicantCountryChanged) draft.casefile.applicant.party_details.address!.cjs_code = 101;
       http.expectOne(replacementUrl).flush(draft, { headers: { ETag: '"4"' } });
     });
-    await flushReferences(true);
+    await flushHistoricalReferences();
     await arrival;
     await settle();
     persisted = fixture.debugElement
@@ -136,7 +145,7 @@ describe('saved inactive references in real amendment editors', () => {
     respondent.firstNames = 'Corrected';
     store.setRespondentDetails(respondent);
     const review = router.navigateByUrl(reviewUrl);
-    await flushReferences();
+    await flushActiveReferences();
     await review;
     await settle();
   }

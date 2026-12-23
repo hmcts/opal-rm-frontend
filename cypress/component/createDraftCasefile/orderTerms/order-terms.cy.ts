@@ -30,7 +30,7 @@ describe('Order term selection', () => {
   it('AC1, AC2. should render pending controls after one resolver request', { tags: buildTags() }, () => {
     const response = new Subject<IOpalMaintenanceResultReferenceDataResponse>();
     setupOrderTerms({ source: response });
-    cy.get('@getResults').should('have.been.calledOnceWithExactly', { order_term: true, active: true });
+    cy.get('@getResults').should('have.been.calledOnceWithExactly', { order_term: true, active: true }, false);
     cy.get(S.orderTerms.select).should('be.disabled');
     cy.get(S.orderTerms.continueButton).should('be.disabled');
     cy.get(S.orderTerms.cancel).should('be.visible');
@@ -80,6 +80,9 @@ describe('Order term selection', () => {
     cy.get(S.orderTerms.back).click();
     cy.get(S.orderTerms.select).should('have.value', 'MAT');
     cy.get('@getResults').should('have.been.calledTwice');
+    cy.get('@getResults')
+      .its('secondCall.args')
+      .should('deep.equal', [{ order_term: true, active: true }, false]);
   });
 
   it('AC4. should cancel an unchanged selection without a warning', { tags: buildTags() }, () => {
@@ -186,6 +189,12 @@ describe('Order term selection', () => {
     cy.get(S.orderTerms.continueButton).should('be.disabled');
     cy.get(S.orderTerms.retry).focus().type('{enter}');
     cy.get('@getResults').should('have.been.calledThrice');
+    cy.get('@getResults')
+      .its('secondCall.args')
+      .should('deep.equal', [{ order_term: true, active: true }, false]);
+    cy.get('@getResults')
+      .its('thirdCall.args')
+      .should('deep.equal', [{ order_term: true, active: true }, true]);
     cy.get<CasesCreateCasefileOrderTermsLoadService>('@orderTermsOwner').then((owner) => owner.load());
     cy.get('@getResults').should('have.been.calledThrice');
     cy.get(S.orderTerms.retry).should('be.focused').and('have.attr', 'aria-disabled', 'true');

@@ -66,7 +66,7 @@ describe('fetchCasesCreateCasefileOrderTermResolver', () => {
     TestBed.configureTestingModule({
       providers: [
         CasesCreateCasefileStore,
-        { provide: OpalMaintenanceService, useValue: { getResult } },
+        { provide: OpalMaintenanceService, useValue: { getResult, evictResultIfCurrent: vi.fn() } },
         { provide: CasesCreateCasefileOrderTermLookupsService, useValue: { resolve: resolveLookups } },
         { provide: GlobalStore, useValue: { setBannerError } },
         provideRouter([

@@ -17,6 +17,7 @@ This is an [Angular SSR](https://angular.dev/guide/ssr) application. There are t
 - [Running Unit Tests](#running-unit-tests)
 - [Running End-to-End Tests](#running-end-to-end-tests)
 - [Accessibility Tests](#running-accessibility-tests)
+- [Maintenance reference data](#maintenance-reference-data)
 - [OpenAPI Reference Models](#openapi-reference-models)
 - [Switching Between Local and Published Common Libraries](#switching-between-local-and-published-common-libraries)
 
@@ -265,6 +266,34 @@ Master cards show elapsed time from the first Jenkins running status for the num
 If GitHub cannot confirm which master build is current, a verified failed build still goes to both master feeds. The card identifies the build number and directs readers to Jenkins for the latest result. A Teams webhook must return HTTP 2xx to count as accepted. A redirect fails the reporting step.
 
 After merging and configuring the secrets, check the reporting step for the next completed master and nightly builds, then confirm the RM card appeared in the expected Teams channel. If a webhook accepted the card but it did not appear, check the run history in Teams Workflows.
+
+## Maintenance reference data
+
+The Maintenance client shares a pending GET and reuses a usable response within one application instance.
+Each server render has its own cache. The browser keeps no copy in persistent storage.
+
+| Lookup | Values that identify a response |
+| --- | --- |
+| Countries | Active, inactive or all countries |
+| Major Creditors | Business unit and the central authority and active filters. Leaving out either filter differs from setting it to false. |
+| Applications | The Create Casefile group and the active filter |
+| Results | The order term and active filters, both true |
+| Result detail | The exact Result ID, including case and spaces |
+
+Countries and Applications default to active records. Passing `null` requests all records. The client keeps the
+provider's order and data. Each case adds its own saved options separately. Empty lists, unmatched creditor lists,
+missing or mismatched Results, failed requests and cancelled reads can be requested again. If a page rejects the
+title or parameters of a Result, the next attempt can fetch a corrected definition.
+
+Order Details requests fresh active Applications on every entry. Check case details reuses that list when
+available. Order term selection reuses Results until Retry requests a fresh list. Before replacing a rejected
+case, the application fetches fresh active Countries, Applications, Major Creditors for the draft's business unit
+and order term Results. It checks the selections before sending the replacement. A failed refresh leaves no
+earlier response to fall back on.
+
+The cache survives navigation through the dashboard. Signing out, gaining, losing or changing the authenticated
+active user, or destroying the service clears all five lookups. Account reads, the current Central Authorities
+for an account change, drafts, counts, permissions and writes always bypass this cache.
 
 ## OpenAPI reference models
 

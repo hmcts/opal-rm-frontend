@@ -407,6 +407,7 @@ describe('Order term input', () => {
       cy.get(S.orderTermsInput.amount).should('have.value', M.completeMat.amount);
       cy.get(S.orderTermsInput.arrears).should('have.value', '');
       cy.get(S.orderTermsInput.expiry).should('not.exist');
+      cy.get('@detail.all').should('have.length', 2);
       cy.get<OrderTermsStore>('@casesCreateCasefileStore').then((store) => {
         expect(store.orderTermDraft()?.values).to.deep.equal({ amount: M.completeMat.amount });
         expect(store.orderTerms()).to.deep.equal([]);
@@ -627,6 +628,12 @@ describe('Order term input regressions', () => {
     cy.wait('@resultDetail').its('request.method').should('eq', 'GET');
     cy.get(S.orderTerms.heading).should('have.text', `${M.mat.result_id} - ${M.mat.result_title}`);
     cy.get(S.orderTermsInput.amount).should('be.visible');
+    cy.get(S.orderTerms.back).click();
+    cy.get(S.orderTerms.select).should('have.value', 'MAT');
+    cy.get(S.orderTerms.continueButton).click();
+    cy.get(S.orderTerms.heading).should('have.text', `${M.mat.result_id} - ${M.mat.result_title}`);
+    cy.get(S.orderTermsInput.amount).should('be.visible');
+    cy.get('@resultDetail.all').should('have.length', 1);
   });
 
   it('AC2. should retain selection when the backend has no Result and allow retry', { tags: buildTags() }, () => {
@@ -644,6 +651,7 @@ describe('Order term input regressions', () => {
     );
     cy.get(S.orderTerms.continueButton).click();
     cy.wait('@availableResult');
+    cy.get('@availableResult.all').should('have.length', 1);
     cy.get(S.orderTermsInput.amount).should('be.visible');
   });
 

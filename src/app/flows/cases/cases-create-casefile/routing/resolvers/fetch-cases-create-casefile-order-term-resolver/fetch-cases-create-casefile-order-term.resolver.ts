@@ -7,12 +7,12 @@ import {
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
-import { catchError, defaultIfEmpty, defer, EMPTY, map, of, switchMap, take } from 'rxjs';
+import { catchError, defaultIfEmpty, defer, EMPTY, map, switchMap, take } from 'rxjs';
 import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { CASES_CREATE_CASEFILE_ORDER_DETAILS_PAYMENT_FREQUENCIES } from '../../../cases-create-casefile-order-details/constants/cases-create-casefile-order-details-payment-frequencies.constant';
 import type { ICasesCreateCasefileOrderTermPage } from '../../../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-page.interface';
 import { CasesCreateCasefileOrderTermLookupsService } from '../../../cases-create-casefile-order-terms-input/services/cases-create-casefile-order-term-lookups.service';
-import { mapOrderTermParameters } from '../../../cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-metadata';
+import { readOrderTermDefinition } from '../../../cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-definition';
 import { CasesCreateCasefileStore } from '../../../stores/cases-create-casefile.store';
 
 export const fetchCasesCreateCasefileOrderTermResolver: ResolveFn<ICasesCreateCasefileOrderTermPage> = (route) => {
@@ -25,21 +25,9 @@ export const fetchCasesCreateCasefileOrderTermResolver: ResolveFn<ICasesCreateCa
     throw new Error('Unusable order-term data');
   };
 
-  return defer(() => (resultId ? service.getResult(resultId) : of(null))).pipe(
-    take(1),
-    defaultIfEmpty(null),
-    switchMap((detail) => {
-      if (
-        detail?.result_id !== resultId ||
-        typeof detail.result_title !== 'string' ||
-        !detail.result_title.trim() ||
-        typeof detail.result_parameters !== 'string'
-      ) {
-        return reject();
-      }
-
+  return defer(() => (resultId ? readOrderTermDefinition(service, resultId) : reject())).pipe(
+    switchMap(({ title, fields, resultId }) => {
       const supportedFrequencies: readonly string[] = CASES_CREATE_CASEFILE_ORDER_DETAILS_PAYMENT_FREQUENCIES;
-      const fields = mapOrderTermParameters(detail.result_parameters);
       if (
         fields.some((field) => field.kind === 'readonly') &&
         !supportedFrequencies.includes(store.orderDetails()?.paymentFrequency ?? '')
@@ -57,7 +45,7 @@ export const fetchCasesCreateCasefileOrderTermResolver: ResolveFn<ICasesCreateCa
           ) {
             return reject();
           }
-          return { resultId: detail.result_id, title: detail.result_title.trim(), fields: resolved };
+          return { resultId, title, fields: resolved };
         }),
       );
     }),

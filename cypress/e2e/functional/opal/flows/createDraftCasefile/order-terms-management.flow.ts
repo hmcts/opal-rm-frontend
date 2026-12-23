@@ -34,9 +34,11 @@ export class OrderTermsManagementFlow {
   public continueSelectedInput(): void {
     this.actions.continueSelectedInput();
   }
-  /** Opens the observed MAT input from the summary. */
-  public openInput(): void {
-    this.actions.openInput();
+  /** Opens the observed MAT input from the summary.
+   * @param secondMat Whether the first term has already loaded MAT in this case.
+   */
+  public openInput(secondMat = false): void {
+    this.actions.openInput(secondMat);
   }
   /** Saves an amount and enters creditor selection, respecting lookup caching on replay.
    * @param amount Synthetic amount to enter or expect.
@@ -75,7 +77,9 @@ export class OrderTermsManagementFlow {
   public prepareTwo(): void {
     this.start();
     this.addApplicantTerm('10', 'firstTerm');
-    this.addApplicantTerm('20', 'secondTerm', false);
+    this.openInput(true);
+    this.completeInput('20', false);
+    this.acceptApplicant('secondTerm', '20');
     this.actions.assertCount(2);
   }
   /** Changes only the second term amount and preserves its applicant creditor. */

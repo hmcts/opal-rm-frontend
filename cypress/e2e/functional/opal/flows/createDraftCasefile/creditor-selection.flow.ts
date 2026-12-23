@@ -58,7 +58,7 @@ export class CreditorSelectionFlow {
   /** Creates a scenario-owned Organisation Minor and opens a second term using cached live reference data. */
   public prepareReuse(): void {
     this.minors.createAccepted('Organisation');
-    this.terms.openInput();
+    this.terms.openInput(true);
     this.terms.completeInput('20', false);
   }
   /** Captures the only scenario-owned Minor option value and selects it without assuming its sequence. */

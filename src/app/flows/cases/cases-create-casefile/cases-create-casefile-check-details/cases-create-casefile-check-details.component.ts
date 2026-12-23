@@ -484,12 +484,14 @@ export class CasesCreateCasefileCheckDetailsComponent {
   ): Promise<ICasesCreateCasefilePayloadReferences & { results: IOpalMaintenanceResultReferenceDataItem[] }> {
     const response = await firstValueFrom(
       forkJoin({
-        countries: this.maintenance.getCountries(true).pipe(take(1), defaultIfEmpty(null)),
-        applications: this.maintenance.getMaintenanceApplications(true).pipe(take(1), defaultIfEmpty(null)),
+        countries: this.maintenance.getCountries(true, true).pipe(take(1), defaultIfEmpty(null)),
+        applications: this.maintenance.getMaintenanceApplications(true, true).pipe(take(1), defaultIfEmpty(null)),
         majorCreditors: this.maintenance
-          .getMajorCreditors({ business_unit_id: expected.draft.business_unit_id, active: true })
+          .getMajorCreditors({ business_unit_id: expected.draft.business_unit_id, active: true }, true)
           .pipe(take(1), defaultIfEmpty(null)),
-        results: this.maintenance.getResults({ order_term: true, active: true }).pipe(take(1), defaultIfEmpty(null)),
+        results: this.maintenance
+          .getResults({ order_term: true, active: true }, true)
+          .pipe(take(1), defaultIfEmpty(null)),
       }).pipe(takeUntilDestroyed(this.destroyRef), defaultIfEmpty(null)),
     );
     if (!response?.countries || !response.applications || !response.majorCreditors || !response.results) {

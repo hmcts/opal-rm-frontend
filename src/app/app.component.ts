@@ -1,3 +1,4 @@
+import { OpalMaintenanceService } from './flows/services/opal-maintenance-service/opal-maintenance.service';
 import {
   APPLICANT_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
@@ -91,6 +92,7 @@ export class AppComponent implements OnInit, OnDestroy {
         event instanceof NavigationError,
     ),
   );
+  private readonly maintenance = inject(OpalMaintenanceService);
   private readonly POLL_INTERVAL = 60;
   private readonly dashboardRouteByType: Record<DashboardPageType, string[]> = {
     search: ['/', DASHBOARD_ROUTING_PATHS.root, DASHBOARD_ROUTING_PATHS.children.search],
@@ -399,6 +401,7 @@ export class AppComponent implements OnInit, OnDestroy {
    */
   public handleAuthentication(): void {
     if (this.globalStore.authenticated()) {
+      this.maintenance.clearAllCaches();
       this.handleRedirect(SSO_ENDPOINTS.logout);
     } else {
       this.handleRedirect(SSO_ENDPOINTS.login);

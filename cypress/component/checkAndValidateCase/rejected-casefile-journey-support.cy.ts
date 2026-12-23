@@ -120,6 +120,7 @@ function resubmitted(context: IRejectedCasefileContext, correction: string): IDr
 
 interface Faults {
   cachedSavedRead?: boolean;
+  repeatedReference?: 'results/MAT' | 'maintenance-applications';
   failedSavedRead?: boolean;
   requestAudit?: boolean;
   missingProvider?: boolean;
@@ -584,14 +585,20 @@ function harness(kind: RejectedAmendmentKind, faults: Faults = {}) {
         return { response: detailResponse };
       }
       if (alias === '@amendmentSavedDetail') {
-        // All three terms use MAT. Cached countries and creditors issue no requests on a warm visit.
-        const resources = ['results/MAT', 'maintenance-applications'];
-        if (!faults.cachedSavedRead) resources.push('countries', 'major-creditors');
-        pendingSavedPath = state.path;
-        state.path = state.path.includes('/review/') ? CHECKER : DASHBOARD;
-        pendingReferences = resources.length;
+        const cold = state.path.includes('/review/') || kind === 'stale';
+        const resources: string[] = [];
+        if (cold) resources.push('results/MAT', 'maintenance-applications', 'countries', 'major-creditors');
+        else if (faults.repeatedReference) resources.push(faults.repeatedReference);
+        else if (kind === 'retry') resources.push('major-creditors');
+        state.events.push('references:' + resources.join(','));
+        if (cold) {
+          pendingSavedPath = state.path;
+          state.path = state.path.includes('/review/') ? CHECKER : DASHBOARD;
+          pendingReferences = resources.length;
+        }
         for (const resource of resources)
           emit('GET', `/opal-maintenance-service/${resource}`, {}, undefined, { statusCode: 200 });
+        if (!cold) state.events.push('saved-references-ready');
         if (faults.cachedSavedRead) {
           awaitingCachedProof = true;
           state.events.push('cached-browser-read');
@@ -601,8 +608,9 @@ function harness(kind: RejectedAmendmentKind, faults: Faults = {}) {
       }
       if (alias.startsWith('@amendmentSavedReference-')) {
         const observed = collectionReceipts.get(alias.slice(1))?.shift();
-        if (!observed || !pendingSavedPath) throw new Error('Missing controlled saved reference');
-        if (--pendingReferences === 0) {
+        if (!observed) throw new Error('Missing controlled saved reference');
+        if (!pendingSavedPath) state.events.push('verified-uncached-creditor');
+        else if (--pendingReferences === 0) {
           state.path = pendingSavedPath;
           pendingSavedPath = undefined;
           state.events.push('saved-references-ready');
@@ -758,10 +766,27 @@ describe('PO-10623 real journey orchestration (controlled support only)', { retr
       flow.resubmit();
       flow.assertResubmitted();
       cy.then(() => {
+        expect(state.events.filter((event) => event.startsWith('references:'))).to.deep.equal([
+          'references:',
+          'references:results/MAT,maintenance-applications,countries,major-creditors',
+        ]);
         expect(state.events.filter((event) => event === 'cached-browser-read')).to.have.length(2);
         expect(state.events.filter((event) => event === 'independent-cached-proof')).to.have.length(2);
       });
     });
+    for (const repeatedReference of ['results/MAT', 'maintenance-applications'] as const) {
+      it(`AC1. should detect a repeated ${repeatedReference} read on inputter return`, { tags: tags() }, () => {
+        const state = harness('same-user', { repeatedReference });
+        const flow = new RejectedCasefileAmendmentFlow();
+        mustFail('no repeat historical Applications or saved Result reads', () =>
+          expect(state.events).to.include('inputter-saved-detail'),
+        );
+        flow.prepare('same-user');
+        flow.resubmit();
+        flow.assertResubmitted();
+        requireFailure();
+      });
+    }
     it('AC1, AC3. should propagate failed independent cached saved evidence', { tags: tags() }, () => {
       const state = harness('cross-user', { cachedSavedRead: true, failedSavedRead: true });
       const flow = new RejectedCasefileAmendmentFlow();
@@ -832,6 +857,8 @@ describe('PO-10623 real journey orchestration (controlled support only)', { retr
           if (['same-user', 'cross-user', 'retry'].includes(kind)) {
             expect(state.monitorRegistrations).to.equal(1);
             expect(state.submissions).to.equal(kind === 'retry' ? 2 : 1);
+            expect(state.events).to.include(kind === 'retry' ? 'references:major-creditors' : 'references:');
+            if (kind === 'retry') expect(state.events).to.include('verified-uncached-creditor');
           }
           if (kind === 'stale') {
             expect(state.events.filter((event) => event === 'saved-references-ready')).to.have.length(1);

@@ -3,7 +3,7 @@ import type {
   AccountNoteRequest,
 } from './interfaces/opal-maintenance-account-note-request.interface';
 import type { MinorCreditorAccountPatchRequest } from './interfaces/opal-maintenance-minor-creditor-patch.interface';
-import { isPositiveId, isNonBlankString } from './utils/opal-maintenance-response-guards';
+import { isPositiveId, isNonBlankString, isRecord } from './utils/opal-maintenance-response-guards';
 import type { RespondentCaseInformationPatch } from './types/opal-maintenance-respondent-case-information-patch.type';
 import type { AuthorityPatchRequest } from './interfaces/opal-maintenance-authority-patch-request.interface';
 import type { ApplicantAccountPatchRequest } from './interfaces/opal-maintenance-applicant-patch-request.interface';
@@ -58,9 +58,12 @@ import { decodeDraftCasefileCount, decodeDraftCasefileList } from './utils/opal-
 import type { IOpalMaintenanceDraftCasefileRequest } from './interfaces/opal-maintenance-draft-casefile-request.interface';
 import type { IOpalMaintenanceDraftCasefileResponse } from './interfaces/opal-maintenance-draft-casefile-response.interface';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, OnDestroy } from '@angular/core';
 import { withHttpRetry, withoutHttpRetry } from '@hmcts/opal-frontend-common/interceptors/http-retry';
-import { defer, map, of, Observable, shareReplay, tap } from 'rxjs';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { watchState } from '@ngrx/signals';
+import { OPAL_MAINTENANCE_CACHE_DEFAULTS } from './constants/opal-maintenance-cache-defaults.constant';
+import { defer, EMPTY, finalize, map, of, Observable, shareReplay, tap } from 'rxjs';
 import type {
   RespondentAccountAtAGlance,
   RespondentAccountHeaderSummary,
@@ -82,15 +85,21 @@ import type { IOpalMaintenanceResultParams } from './interfaces/opal-maintenance
 import type { IOpalMaintenanceResultReferenceDataResponse } from './interfaces/opal-maintenance-result-reference-data-response.interface';
 
 @Injectable({ providedIn: 'root' })
-export class OpalMaintenanceService {
+export class OpalMaintenanceService implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly countriesUrl = '/opal-maintenance-service/countries';
   private readonly majorCreditorsUrl = '/opal-maintenance-service/major-creditors';
-  private readonly countriesCache = new Map<boolean | null, Observable<IOpalMaintenanceCountryReferenceDataResponse>>();
-  private readonly majorCreditorsCache = new Map<
-    string,
-    Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>
-  >();
+  private cache = structuredClone(OPAL_MAINTENANCE_CACHE_DEFAULTS);
+  private destroyed = false;
+
+  public constructor() {
+    let previous: number | null | undefined;
+    watchState(inject(GlobalStore), ({ authenticated, userState }) => {
+      const identity = authenticated && userState?.status === 'active' ? (userState.user_id ?? null) : null;
+      if (previous !== undefined && previous !== identity) this.clearAllCaches();
+      previous = identity;
+    });
+  }
 
   private accountWriteOptions(businessUnitId: number, etag: string) {
     return {
@@ -169,32 +178,48 @@ export class OpalMaintenanceService {
     return query;
   }
 
-  private cacheRequest<TKey, TResponse extends { refData: unknown[] }>(
-    cache: Map<TKey, Observable<TResponse>>,
-    cacheKey: TKey,
-    source: Observable<TResponse>,
-  ): Observable<TResponse> {
-    let hasUsableResponse = false;
-    let request: Observable<TResponse>;
-    const evictIfCurrent = () => {
-      if (cache.get(cacheKey) === request) cache.delete(cacheKey);
-    };
+  private hasReferenceData(response: { refData: unknown[] }): boolean {
+    return isRecord(response) && Array.isArray(response.refData) && response.refData.length > 0;
+  }
 
-    request = source.pipe(
+  /** The handle stays stable even when a take(1) subscriber leaves before HTTP completes. */
+  private cacheRequest<TKey, TResponse>(
+    entries: () => Map<TKey, Observable<TResponse>>,
+    key: TKey,
+    refresh: boolean,
+    get: () => Observable<TResponse>,
+    retain: (response: TResponse) => boolean,
+  ): Observable<TResponse> {
+    const cache = entries();
+    const current = cache.get(key);
+    if (!refresh && current) return current;
+
+    let settled: { value: TResponse } | undefined;
+    const evictPending = () => {
+      if (!settled && cache.get(key) === handle) cache.delete(key);
+    };
+    const pending = defer(get).pipe(
       tap({
-        next: (response) => {
-          hasUsableResponse ||= response.refData.length > 0;
-          if (!hasUsableResponse) evictIfCurrent();
-          else if (cache.get(cacheKey) === request) cache.set(cacheKey, of(response));
+        next: (value) => {
+          if (cache.get(key) !== handle) return;
+          if (retain(value)) settled = { value };
+          else cache.delete(key);
         },
-        complete: () => {
-          if (!hasUsableResponse) evictIfCurrent();
-        },
+        error: evictPending,
+        complete: evictPending,
       }),
+      finalize(evictPending),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
-    cache.set(cacheKey, request);
-    return request;
+
+    const handle: Observable<TResponse> = defer(() => {
+      if (this.destroyed) return EMPTY;
+      // A retained handle can outlive a refresh, cancellation or even its session.
+      if (cache.get(key) !== handle) return this.cacheRequest(entries, key, false, get, retain);
+      return settled ? of(settled.value) : pending;
+    });
+    cache.set(key, handle);
+    return handle;
   }
 
   private readRespondentAccount<T>(
@@ -219,6 +244,26 @@ export class OpalMaintenanceService {
           return { body, etag: this.extractEtagVersion(headers) };
         }),
       );
+  }
+
+  public ngOnDestroy(): void {
+    this.destroyed = true;
+    this.clearAllCaches();
+  }
+
+  /** Detach pending reads as well as completed entries. Existing subscribers keep their source. */
+  public clearReferenceDataCaches(): void {
+    for (const entries of Object.values(this.cache)) entries.clear();
+    this.cache = structuredClone(OPAL_MAINTENANCE_CACHE_DEFAULTS);
+  }
+
+  public clearAllCaches(): void {
+    this.clearReferenceDataCaches();
+  }
+
+  /** Cases can reject a matching Result whose metadata it cannot interpret. */
+  public evictResultIfCurrent(resultId: string, rejectedHandle: Observable<IOpalMaintenanceResultDetail | null>): void {
+    if (this.cache.result.get(resultId) === rejectedHandle) this.cache.result.delete(resultId);
   }
 
   public addAccountNote(
@@ -483,42 +528,69 @@ export class OpalMaintenanceService {
 
   public getMaintenanceApplications(
     active: boolean | null = true,
+    refresh = false,
   ): Observable<IOpalMaintenanceApplicationReferenceDataResponse> {
+    const group = 'Create Casefile';
     const params: Record<string, string | boolean> =
-      active === null ? { application_group: 'Create Casefile' } : { application_group: 'Create Casefile', active };
-    return this.http.get<IOpalMaintenanceApplicationReferenceDataResponse>(
-      '/opal-maintenance-service/maintenance-applications',
-      {
-        params,
-        context: withoutHttpRetry(),
-      },
-    );
-  }
-
-  public getResults(params: IOpalMaintenanceResultParams): Observable<IOpalMaintenanceResultReferenceDataResponse> {
-    return this.http.get<IOpalMaintenanceResultReferenceDataResponse>('/opal-maintenance-service/results', {
-      params: { order_term: params.order_term, active: params.active },
-      context: withoutHttpRetry(),
-    });
-  }
-
-  public getResult(resultId: string): Observable<IOpalMaintenanceResultDetail | null> {
-    return this.http.get<IOpalMaintenanceResultDetail>(
-      `/opal-maintenance-service/results/${encodeURIComponent(resultId)}`,
-      { context: withoutHttpRetry() },
-    );
-  }
-
-  public getCountries(active: boolean | null = true): Observable<IOpalMaintenanceCountryReferenceDataResponse> {
-    const cached = this.countriesCache.get(active);
-    if (cached) return cached;
-
+      active === null ? { application_group: group } : { application_group: group, active };
     return this.cacheRequest(
-      this.countriesCache,
+      () => this.cache.applications,
+      JSON.stringify([group, active]),
+      refresh,
+      () =>
+        this.http.get<IOpalMaintenanceApplicationReferenceDataResponse>(
+          '/opal-maintenance-service/maintenance-applications',
+          { params, context: withoutHttpRetry() },
+        ),
+      this.hasReferenceData,
+    );
+  }
+
+  public getResults(
+    params: IOpalMaintenanceResultParams,
+    refresh = false,
+  ): Observable<IOpalMaintenanceResultReferenceDataResponse> {
+    const { order_term, active } = params;
+    return this.cacheRequest(
+      () => this.cache.results,
+      JSON.stringify([order_term, active]),
+      refresh,
+      () =>
+        this.http.get<IOpalMaintenanceResultReferenceDataResponse>('/opal-maintenance-service/results', {
+          params: { order_term, active },
+          context: withoutHttpRetry(),
+        }),
+      this.hasReferenceData,
+    );
+  }
+
+  public getResult(resultId: string, refresh = false): Observable<IOpalMaintenanceResultDetail | null> {
+    return this.cacheRequest(
+      () => this.cache.result,
+      resultId,
+      refresh,
+      () =>
+        this.http.get<IOpalMaintenanceResultDetail>(
+          `/opal-maintenance-service/results/${encodeURIComponent(resultId)}`,
+          { context: withoutHttpRetry() },
+        ),
+      (response) => isRecord(response) && response.result_id === resultId,
+    );
+  }
+
+  public getCountries(
+    active: boolean | null = true,
+    refresh = false,
+  ): Observable<IOpalMaintenanceCountryReferenceDataResponse> {
+    return this.cacheRequest(
+      () => this.cache.countries,
       active,
-      this.http.get<IOpalMaintenanceCountryReferenceDataResponse>(this.countriesUrl, {
-        params: active === null ? {} : { active },
-      }),
+      refresh,
+      () =>
+        this.http.get<IOpalMaintenanceCountryReferenceDataResponse>(this.countriesUrl, {
+          params: active === null ? {} : { active },
+        }),
+      this.hasReferenceData,
     );
   }
 
@@ -534,49 +606,28 @@ export class OpalMaintenanceService {
 
   public getMajorCreditors(
     params: IOpalMaintenanceMajorCreditorParams,
+    refresh = false,
   ): Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse> {
-    const cacheKey = JSON.stringify({
-      business_unit_id: params.business_unit_id,
-      central_authority: params.central_authority ?? null,
-      active: params.active ?? null,
-    });
-    const cached = this.majorCreditorsCache.get(cacheKey);
-    if (cached) return cached;
-
-    let emitted = false;
-    let request: Observable<IOpalMaintenanceMajorCreditorReferenceDataResponse>;
-    const evictIfCurrent = () => {
-      if (this.majorCreditorsCache.get(cacheKey) === request) this.majorCreditorsCache.delete(cacheKey);
-    };
-
-    request = defer(() =>
-      this.http.get<IOpalMaintenanceMajorCreditorReferenceDataResponse>(this.majorCreditorsUrl, {
-        params: this.majorCreditorParams(params),
-      }),
-    ).pipe(
-      tap({
-        next: (response) => {
-          emitted = true;
-          if (this.majorCreditorsCache.get(cacheKey) !== request) return;
-          const hasUsableRecord = response.refData.some(
-            (record) =>
-              record.business_unit_id === params.business_unit_id &&
-              (params.active === undefined || record.active === params.active) &&
-              (params.central_authority === undefined || record.central_authority === params.central_authority) &&
-              Number.isInteger(record.major_creditor_id) &&
-              record.major_creditor_id > 0,
-          );
-          if (hasUsableRecord) this.majorCreditorsCache.set(cacheKey, of(response));
-          else this.majorCreditorsCache.delete(cacheKey);
-        },
-        error: evictIfCurrent,
-        complete: () => {
-          if (!emitted) evictIfCurrent();
-        },
-      }),
-      shareReplay({ bufferSize: 1, refCount: true }),
+    const { business_unit_id, central_authority, active } = params;
+    return this.cacheRequest(
+      () => this.cache.majorCreditors,
+      JSON.stringify([business_unit_id, central_authority ?? null, active ?? null]),
+      refresh,
+      () =>
+        this.http.get<IOpalMaintenanceMajorCreditorReferenceDataResponse>(this.majorCreditorsUrl, {
+          params: this.majorCreditorParams({ business_unit_id, central_authority, active }),
+        }),
+      (response) =>
+        this.hasReferenceData(response) &&
+        response.refData.some(
+          (record) =>
+            isRecord(record) &&
+            record.business_unit_id === business_unit_id &&
+            (active === undefined || record.active === active) &&
+            (central_authority === undefined || record.central_authority === central_authority) &&
+            Number.isInteger(record.major_creditor_id) &&
+            record.major_creditor_id > 0,
+        ),
     );
-    this.majorCreditorsCache.set(cacheKey, request);
-    return request;
   }
 }

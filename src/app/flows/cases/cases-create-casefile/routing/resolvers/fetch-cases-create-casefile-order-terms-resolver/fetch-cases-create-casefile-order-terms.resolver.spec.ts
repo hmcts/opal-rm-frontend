@@ -31,7 +31,7 @@ describe('Order terms resolver activation lifecycle', () => {
     });
     const harness = await RouterTestingHarness.create('/start');
     await harness.navigateByUrl('/selection');
-    expect(getResults).toHaveBeenCalledExactlyOnceWith({ order_term: true, active: true });
+    expect(getResults).toHaveBeenCalledExactlyOnceWith({ order_term: true, active: true }, false);
     expect(teardown).toHaveBeenCalledTimes(1);
   });
 

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
@@ -28,8 +28,6 @@ import {
 class DeniedPage {}
 
 describe('authorised amendment route lifecycle', () => {
-  const user = signal(structuredClone(OPAL_USER_STATE_MOCK));
-  const authenticated = signal(true);
   let http: HttpTestingController;
   let store: InstanceType<typeof CasesCreateCasefileStore>;
   const entry = (id = 17) => '/cases/create-casefile/task-list/' + id;
@@ -45,8 +43,10 @@ describe('authorised amendment route lifecycle', () => {
         permissions: [{ permission_id: 21, permission_name: 'Create' }],
       },
     ];
-    user.set(current);
-    authenticated.set(true);
+    const globalStore = new GlobalStore();
+    globalStore.setAuthenticated(true);
+    globalStore.setUserState(current);
+    globalStore.setFeatureFlags({ 'release-1c-rm-create-case-files': true });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -56,17 +56,9 @@ describe('authorised amendment route lifecycle', () => {
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { checkAuthenticated: () => of(authenticated()) } },
-        { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(user()) } },
-        {
-          provide: GlobalStore,
-          useValue: {
-            userState: user,
-            authenticated,
-            featureFlags: signal({ 'release-1c-rm-create-case-files': true }),
-            setBannerError: vi.fn(),
-          },
-        },
+        { provide: AuthService, useValue: { checkAuthenticated: () => of(globalStore.authenticated()) } },
+        { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(globalStore.userState()) } },
+        { provide: GlobalStore, useValue: globalStore },
         {
           provide: LaunchDarklyService,
           useValue: { initializeLaunchDarklyFlags: vi.fn().mockResolvedValue(undefined) },
@@ -88,21 +80,25 @@ describe('authorised amendment route lifecycle', () => {
     });
     return request;
   }
-  async function references(): Promise<void> {
-    for (const request of http.match((request) => request.url.endsWith('/maintenance-applications')))
-      request.flush({ refData: PERSISTED_CASEFILE_REFERENCES.applications });
-    for (const request of http.match((request) => request.url.endsWith('/countries')))
-      request.flush({ refData: PERSISTED_CASEFILE_REFERENCES.countries });
-    http.expectOne((request) => request.url.endsWith('/major-creditors')).flush({ refData: [] });
-    http.expectOne('/opal-maintenance-service/results/TEST01').flush(PERSISTED_CASEFILE_RESULT_DETAIL);
-  }
-  async function flush(id = 17, submittedBy = 'BUU-OTHER'): Promise<void> {
+  async function flush(id = 17, submittedBy = 'BUU-OTHER', warm = false): Promise<void> {
     const draft = createPersistedCasefileDetail();
     draft.draft_casefile_id = id;
     draft.casefile_status = 'REJECTED';
     draft.submitted_by = submittedBy;
     (await getRequest(id)).flush(draft, { headers: { ETag: '"9007199254740993"' } });
-    await references();
+    http.expectOne('/opal-maintenance-service/major-creditors?business_unit_id=44').flush({ refData: [] });
+    const applications = '/opal-maintenance-service/maintenance-applications?application_group=Create%20Casefile';
+    const countries = '/opal-maintenance-service/countries';
+    const result = '/opal-maintenance-service/results/TEST01';
+    if (warm) {
+      http.expectNone(applications);
+      http.expectNone(countries);
+      http.expectNone(result);
+    } else {
+      http.expectOne(applications).flush({ refData: PERSISTED_CASEFILE_REFERENCES.applications });
+      http.expectOne(countries).flush({ refData: PERSISTED_CASEFILE_REFERENCES.countries });
+      http.expectOne(result).flush(PERSISTED_CASEFILE_RESULT_DETAIL);
+    }
   }
   function persisted(harness: RouterTestingHarness) {
     return harness.fixture.debugElement
@@ -154,7 +150,7 @@ describe('authorised amendment route lifecycle', () => {
     const saved = persisted(harness);
     vi.spyOn(window, 'confirm').mockReturnValue(decision);
     const arrival = harness.navigateByUrl(entry(18));
-    if (decision) await flush(18);
+    if (decision) await flush(18, 'BUU-OTHER', true);
     await arrival;
     expect(saved.draft()?.draft_casefile_id).toBe(decision ? 18 : 17);
     if (!decision) expect(getState(store)).toEqual(before);

@@ -54,6 +54,7 @@ describe('casesDraftCasefileResolver', () => {
     getMaintenanceApplications: vi.fn(),
     getMajorCreditors: vi.fn(),
     getResult: vi.fn(),
+    evictResultIfCurrent: vi.fn(),
   };
   const lookups = { resolve: vi.fn() };
   const setBannerError = vi.fn();

@@ -1,3 +1,4 @@
+import { OpalMaintenanceService } from './flows/services/opal-maintenance-service/opal-maintenance.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
 import { AppComponent } from './app.component';
@@ -189,6 +190,7 @@ describe('AppComponent - browser', () => {
 
     const fixture = TestBed.createComponent(AppComponent);
     const component = fixture.componentInstance;
+    const clear = vi.spyOn(TestBed.inject(OpalMaintenanceService), 'clearAllCaches');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const spy = vi.spyOn<any, any>(component, 'handleRedirect').mockImplementation(() => {
       mockDocumentLocation.location.href = SSO_ENDPOINTS.logout;
@@ -197,6 +199,8 @@ describe('AppComponent - browser', () => {
     component.handleAuthentication();
 
     expect(spy).toHaveBeenCalled();
+    expect(clear).toHaveBeenCalledOnce();
+    expect(clear).toHaveBeenCalledBefore(spy);
     expect(mockDocumentLocation.location.href).toBe(SSO_ENDPOINTS.logout);
   });
 

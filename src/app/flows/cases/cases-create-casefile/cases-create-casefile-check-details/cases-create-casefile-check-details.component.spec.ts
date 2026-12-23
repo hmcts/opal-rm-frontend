@@ -1305,6 +1305,10 @@ describe('CasesCreateCasefileCheckDetailsComponent', () => {
     router.navigateByUrl.mockResolvedValueOnce(false);
     await fixture.componentInstance.handleSubmit();
     expect(maintenance.replaceDraftCasefile).toHaveBeenCalledOnce();
+    expect(maintenance.getCountries).toHaveBeenCalledExactlyOnceWith(true, true);
+    expect(maintenance.getMaintenanceApplications).toHaveBeenCalledExactlyOnceWith(true, true);
+    expect(maintenance.getMajorCreditors).toHaveBeenCalledExactlyOnceWith({ business_unit_id: 44, active: true }, true);
+    expect(maintenance.getResults).toHaveBeenCalledExactlyOnceWith({ order_term: true, active: true }, true);
     expect(saved.draft()).toBeNull();
     expect(saved.identity()).toBeNull();
     expect(store.submissionSucceeded()).toBe(false);

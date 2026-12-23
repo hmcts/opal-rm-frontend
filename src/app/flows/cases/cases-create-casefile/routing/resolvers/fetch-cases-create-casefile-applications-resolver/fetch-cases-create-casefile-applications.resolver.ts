@@ -14,7 +14,7 @@ import { OpalMaintenanceService } from '../../../../../services/opal-maintenance
 
 export const fetchCasesCreateCasefileApplicationsResolver: ResolveFn<
   IOpalMaintenanceApplicationReferenceDataResponse
-> = (): Observable<IOpalMaintenanceApplicationReferenceDataResponse> => {
+> = (route): Observable<IOpalMaintenanceApplicationReferenceDataResponse> => {
   const globalStore = inject(GlobalStore);
   const editable = inject(CasesCreateCasefileStore, { optional: true });
   const persisted = inject(CasesDraftCasefileStore, { optional: true });
@@ -25,7 +25,7 @@ export const fetchCasesCreateCasefileApplicationsResolver: ResolveFn<
       : null;
 
   return inject(OpalMaintenanceService)
-    .getMaintenanceApplications()
+    .getMaintenanceApplications(true, route.data['refreshApplications'] === true)
     .pipe(
       map((response) =>
         saved && !response.refData.some((item) => item.application_id === saved.application_id)

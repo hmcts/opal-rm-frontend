@@ -10,7 +10,7 @@ import {
   PERSISTED_CASEFILE_RESULT_DETAIL,
 } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import type { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NavigationCancel, NavigationCancellationCode, provideRouter, ResolveStart, Router } from '@angular/router';
@@ -54,17 +54,15 @@ const permittedUser = (): IOpalUserState => ({
 });
 
 describe('checker production route boundaries', () => {
-  const bannerError = signal({ ...GLOBAL_ERROR_STATE });
-  const userState = signal(permittedUser());
-  const featureFlags = signal<Record<string, boolean>>({ [key]: true });
-  const authenticated = signal(true);
+  let globalStore: InstanceType<typeof GlobalStore>;
   const initializeFlags = vi.fn().mockResolvedValue(undefined);
   let http: HttpTestingController;
   beforeEach(() => {
-    bannerError.set({ ...GLOBAL_ERROR_STATE });
-    userState.set(permittedUser());
-    featureFlags.set({ [key]: true });
-    authenticated.set(true);
+    globalStore = new GlobalStore();
+    vi.spyOn(globalStore, 'setBannerError');
+    globalStore.setUserState(permittedUser());
+    globalStore.setFeatureFlags({ [key]: true });
+    globalStore.setAuthenticated(true);
     initializeFlags.mockClear();
     TestBed.configureTestingModule({
       providers: [
@@ -79,23 +77,12 @@ describe('checker production route boundaries', () => {
         appConfig.providers[2],
         { provide: AppInsightsService, useValue: { logException: vi.fn() } },
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { checkAuthenticated: () => of(authenticated()) } },
+        { provide: AuthService, useValue: { checkAuthenticated: () => of(globalStore.authenticated()) } },
         {
           provide: OpalUserService,
-          useValue: { getLoggedInUserState: () => of(userState()), clearUserStateCache: vi.fn() },
+          useValue: { getLoggedInUserState: () => of(globalStore.userState()), clearUserStateCache: vi.fn() },
         },
-        {
-          provide: GlobalStore,
-          useValue: {
-            userState,
-            featureFlags,
-            authenticated,
-            ssoEnabled: () => false,
-            bannerError,
-            setBannerError: vi.fn((value: Parameters<typeof bannerError.set>[0]) => bannerError.set(value)),
-            resetBannerError: vi.fn(() => bannerError.set({ ...GLOBAL_ERROR_STATE })),
-          },
-        },
+        { provide: GlobalStore, useValue: globalStore },
         { provide: LaunchDarklyService, useValue: { initializeLaunchDarklyFlags: initializeFlags } },
       ],
     });
@@ -107,6 +94,7 @@ describe('checker production route boundaries', () => {
     status: 'SUBMITTED' | 'RESUBMITTED' | 'DELETED' = 'SUBMITTED',
     reason?: string | null,
     etag = '"0"',
+    warm = false,
   ) {
     await vi.waitFor(() => {
       const draft = createPersistedCasefileDetail();
@@ -116,15 +104,20 @@ describe('checker production route boundaries', () => {
       http.expectOne('/opal-maintenance-service/draft-casefiles/' + id).flush(draft, { headers: { ETag: etag } });
     });
     await vi.waitFor(() =>
-      http
-        .expectOne((request) => request.url === '/opal-maintenance-service/maintenance-applications')
-        .flush({ refData: PERSISTED_CASEFILE_REFERENCES.applications }),
+      http.expectOne('/opal-maintenance-service/major-creditors?business_unit_id=44').flush({ refData: [] }),
     );
-    for (const request of http.match((request) => request.url === '/opal-maintenance-service/countries'))
-      request.flush({ refData: PERSISTED_CASEFILE_REFERENCES.countries });
-    for (const request of http.match((request) => request.url === '/opal-maintenance-service/major-creditors'))
-      request.flush({ refData: [] });
-    http.expectOne('/opal-maintenance-service/results/TEST01').flush(PERSISTED_CASEFILE_RESULT_DETAIL);
+    const applications = '/opal-maintenance-service/maintenance-applications?application_group=Create%20Casefile';
+    const countries = '/opal-maintenance-service/countries';
+    const result = '/opal-maintenance-service/results/TEST01';
+    if (warm) {
+      http.expectNone(applications);
+      http.expectNone(countries);
+      http.expectNone(result);
+    } else {
+      http.expectOne(applications).flush({ refData: PERSISTED_CASEFILE_REFERENCES.applications });
+      http.expectOne(countries).flush({ refData: PERSISTED_CASEFILE_REFERENCES.countries });
+      http.expectOne(result).flush(PERSISTED_CASEFILE_RESULT_DETAIL);
+    }
   }
   async function openPersisted(url = details, id = 123) {
     const arrival = RouterTestingHarness.create(url);
@@ -176,7 +169,7 @@ describe('checker production route boundaries', () => {
       expect(harness.fixture.debugElement.query(By.directive(CasesDraftDeleteComponent))).toBeNull();
     } else {
       expect(page.form.controls.create_casefile_delete_reason.value).toBe('Synthetic retained reason');
-      expect(bannerError().message).toBe('Synthetic failure detail');
+      expect(globalStore.bannerError().message).toBe('Synthetic failure detail');
       expect(page.submitting()).toBe(false);
       expect(page.form.controls.create_casefile_delete_reason.enabled).toBe(true);
       const requiresReload = status !== 400 && status !== 422;
@@ -222,8 +215,8 @@ describe('checker production route boundaries', () => {
       expect(page.deleted()).toBe(false);
       expect(page.form.controls.create_casefile_delete_reason.value).toBe(reason);
       expect(page.form.controls.create_casefile_delete_reason.enabled).toBe(true);
-      expect(bannerError().error).toBe(true);
-      if (failure === 'conflict') expect(bannerError().message).toBe('Synthetic conflict detail');
+      expect(globalStore.bannerError().error).toBe(true);
+      if (failure === 'conflict') expect(globalStore.bannerError().message).toBe('Synthetic conflict detail');
       expect(
         harness.routeNativeElement?.querySelector<HTMLButtonElement>('#create_casefile_delete_submit')?.disabled,
       ).toBe(true);
@@ -236,14 +229,14 @@ describe('checker production route boundaries', () => {
       expect(navigation.consumeCheckerDecision()).toBeNull();
 
       const cancellation = page.handleCancel();
-      await flushPersisted(123, 'RESUBMITTED', undefined, '"saved-version-b"');
+      await flushPersisted(123, 'RESUBMITTED', undefined, '"saved-version-b"', true);
       await cancellation;
       await settle(harness);
       expect(router.url).toBe('/cases/draft/check-and-validate/review/123#to-review');
       expect(saved.requiresReload()).toBe(false);
       expect(saved.etag()).toBe('"saved-version-b"');
       const reentry = router.navigateByUrl(deleteUrl);
-      await flushPersisted(123, 'RESUBMITTED', undefined, '"saved-version-c"');
+      await flushPersisted(123, 'RESUBMITTED', undefined, '"saved-version-c"', true);
       await reentry;
       await settle(harness);
       const retryPage = harness.fixture.debugElement.query(By.directive(CasesDraftDeleteComponent))
@@ -305,7 +298,7 @@ describe('checker production route boundaries', () => {
     expect(saved.requiresReload()).toBe(true);
     expect(page.navigating()).toBe(false);
     expect(page.form.controls.create_casefile_delete_reason.value).toBe('Synthetic retained reason');
-    expect(bannerError().message).toBe('Synthetic reload detail');
+    expect(globalStore.bannerError().message).toBe('Synthetic reload detail');
     expect(harness.routeNativeElement?.querySelector('#create_casefile_delete_recovery')).not.toBeNull();
     expect(
       harness.routeNativeElement?.querySelector<HTMLButtonElement>('#create_casefile_delete_submit')?.disabled,
@@ -327,7 +320,7 @@ describe('checker production route boundaries', () => {
     patch.error(new ProgressEvent('error'));
     await deletion;
     const cancellation = page.handleCancel();
-    await flushPersisted(123, 'DELETED', undefined, '"committed-version-b"');
+    await flushPersisted(123, 'DELETED', undefined, '"committed-version-b"', true);
     await cancellation;
     await settle(harness);
     expect(router.url).toBe('/cases/draft/check-and-validate/review/123#to-review');
@@ -472,7 +465,7 @@ describe('checker production route boundaries', () => {
     await operation;
     await settle(harness);
     expect(router.url).toBe(deleteUrl);
-    expect(bannerError()).toEqual(
+    expect(globalStore.bannerError()).toEqual(
       expect.objectContaining({
         error: true,
         title: 'Synthetic return failure',
@@ -523,7 +516,7 @@ describe('checker production route boundaries', () => {
     await deletion;
     await settle(harness);
     expect(router.url).toBe(deleteUrl);
-    expect(bannerError().message).toBe('Synthetic return detail');
+    expect(globalStore.bannerError().message).toBe('Synthetic return detail');
     expect(navigation.consumeCheckerDecision()).toBeNull();
     expect(page.deleted()).toBe(true);
     expect(page.submitting()).toBe(false);
@@ -606,7 +599,7 @@ describe('checker production route boundaries', () => {
       message: 'Synthetic selected detail',
       operationId: 'SYNTHETIC-SELECTED',
     });
-    expect(bannerError()).toEqual(expectedBanner);
+    expect(globalStore.bannerError()).toEqual(expectedBanner);
     expect(setBannerError).toHaveBeenCalledExactlyOnceWith(expectedBanner);
     expect(page.navigating()).toBe(false);
     expect(navigation.consumeCheckerDecision()).toBeNull();
@@ -715,7 +708,7 @@ describe('checker production route boundaries', () => {
     expect(saved.draft()).toBeNull();
     expect(harness.fixture.debugElement.query(By.directive(CasesDraftDeleteComponent))).toBeNull();
     const returning = router.navigateByUrl(deleteUrl);
-    await flushPersisted();
+    await flushPersisted(123, 'SUBMITTED', undefined, '"0"', true);
     await returning;
     await settle(harness);
     expect(router.url).toBe(deleteUrl);
@@ -755,7 +748,7 @@ describe('checker production route boundaries', () => {
     const deleteLink = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a#create_casefile_review_delete')!;
     expect(deleteLink.getAttribute('href')).toBe(deleteUrl);
     deleteLink.click();
-    await flushPersisted();
+    await flushPersisted(123, 'SUBMITTED', undefined, '"0"', true);
     await settle(harness);
     expect(TestBed.inject(Router).url).toBe(deleteUrl);
     expect(harness.fixture.debugElement.query(By.directive(CasesCreateCasefileComponent)).componentInstance).toBe(
@@ -763,7 +756,7 @@ describe('checker production route boundaries', () => {
     );
     expect(getState(store)).toEqual(before);
     harness.routeNativeElement!.querySelector<HTMLAnchorElement>('opal-lib-govuk-cancel-link a')!.click();
-    await flushPersisted();
+    await flushPersisted(123, 'SUBMITTED', undefined, '"0"', true);
     await settle(harness);
     expect(TestBed.inject(Router).url).toBe('/cases/draft/check-and-validate/review/123#to-review');
     expect(store.draft()?.draft_casefile_id).toBe(123);
@@ -776,7 +769,7 @@ describe('checker production route boundaries', () => {
       if (condition === '21-only') {
         const user = permittedUser();
         user.business_unit_users[0].permissions = [{ permission_id: 21, permission_name: 'Create' }];
-        userState.set(user);
+        globalStore.setUserState(user);
       }
       const arrival = RouterTestingHarness.create(deleteUrl);
       await vi.waitFor(() => {
@@ -801,7 +794,7 @@ describe('checker production route boundaries', () => {
     const user = permittedUser();
     if (condition === 'cross BU') user.business_unit_users[0].business_unit_id = 45;
     else user.business_unit_users[0].permissions = [];
-    userState.set(user);
+    globalStore.setUserState(user);
     await RouterTestingHarness.create(deleteUrl);
     expect(TestBed.inject(Router).url).toBe('/access-denied');
     http.expectNone((request) => request.url.startsWith('/opal-maintenance-service/'));
@@ -815,7 +808,7 @@ describe('checker production route boundaries', () => {
     const harness = await openPersisted(deleteUrl);
     const user = permittedUser();
     user.business_unit_users[0].permissions = [{ permission_id: 21, permission_name: 'Create' }];
-    userState.set(user);
+    globalStore.setUserState(user);
     await settle(harness);
     expect(harness.routeNativeElement?.textContent).toContain('Denied');
     expect(harness.routeNativeElement?.querySelector('#create_casefile_delete_submit')).toBeNull();
@@ -827,7 +820,7 @@ describe('checker production route boundaries', () => {
   it.each([dashboard])('denies inputter-only %s without traffic', async (url) => {
     const user = permittedUser();
     user.business_unit_users[0].permissions[0].permission_id = 21;
-    userState.set(user);
+    globalStore.setUserState(user);
     await RouterTestingHarness.create(url);
     expect(TestBed.inject(Router).url).toBe('/access-denied');
     http.expectNone((request) => request.url.includes('/draft-casefiles'));
@@ -842,7 +835,7 @@ describe('checker production route boundaries', () => {
         business_unit_user_id: 'BUU-OTHER',
         permissions: [{ permission_id: 22, permission_name: 'Check' }],
       });
-      userState.set(user);
+      globalStore.setUserState(user);
       await RouterTestingHarness.create(url);
       expect(TestBed.inject(Router).url).toBe('/access-denied');
       http.expectNone((request) => request.url.includes('/draft-casefiles'));
@@ -899,7 +892,7 @@ describe('checker production route boundaries', () => {
     async (kind) => {
       const user = permittedUser();
       user.business_unit_users[0].permissions = [{ permission_id: 21, permission_name: 'Create' }];
-      userState.set(user);
+      globalStore.setUserState(user);
       const harness = await openPersisted('/cases/draft/check-and-validate/' + kind + '/123');
       expect(harness.routeNativeElement?.textContent).toContain('Test Country One');
       expect(harness.routeNativeElement?.querySelector('#create_casefile_review_submit')).toBeNull();
@@ -917,9 +910,9 @@ describe('checker production route boundaries', () => {
       if (condition === 'blank') user.business_unit_users[0].business_unit_user_id = ' ';
       if (condition === 'inactive') user.status = 'suspended';
       if (condition === 'other BU') user.business_unit_users[0].business_unit_id = 45;
-      if (condition === 'flag') featureFlags.set({ [key]: false });
-      if (condition === 'authentication') authenticated.set(false);
-      userState.set(user);
+      if (condition === 'flag') globalStore.setFeatureFlags({ [key]: false });
+      if (condition === 'authentication') globalStore.setAuthenticated(false);
+      globalStore.setUserState(user);
       await RouterTestingHarness.create('/cases/draft/check-and-validate/review/123');
       let destination = '/access-denied';
       if (condition === 'authentication') destination = '/sign-in';
@@ -966,7 +959,7 @@ describe('checker production route boundaries', () => {
   ] as const)('fetches fresh %s rows on Back and clamps page retaining sort', async (tab, status, shell) => {
     const dualUser = permittedUser();
     dualUser.business_unit_users[0].permissions.push({ permission_id: 21, permission_name: 'Create' });
-    userState.set(dualUser);
+    globalStore.setUserState(dualUser);
     const pending = RouterTestingHarness.create(dashboard + '#' + tab);
     await vi.waitFor(() => flushList(status, 26));
     const harness = await pending;
@@ -1088,7 +1081,7 @@ describe('checker production route boundaries', () => {
   it('uses exact BU exclusion for both roles without altering inputter creation origin', async () => {
     const user = permittedUser();
     user.business_unit_users[0].permissions.push({ permission_id: 21, permission_name: 'Create' });
-    userState.set(user);
+    globalStore.setUserState(user);
     const arrival = RouterTestingHarness.create(dashboard);
     let list: ReturnType<HttpTestingController['expectOne']> | undefined;
     await vi.waitFor(() => {
@@ -1140,11 +1133,11 @@ describe('checker production route boundaries', () => {
     await settle(harness);
     const pending = http.match((request) => request.url.includes('/draft-casefiles'));
     expect(pending.length).toBeGreaterThan(0);
-    if (condition === 'flag') featureFlags.set({ [key]: false });
+    if (condition === 'flag') globalStore.setFeatureFlags({ [key]: false });
     else {
       const user = permittedUser();
       user.business_unit_users[0].permissions = [];
-      userState.set(user);
+      globalStore.setUserState(user);
     }
     await settle(harness);
     expect(pending.every((request) => request.cancelled)).toBe(true);
@@ -1283,7 +1276,7 @@ describe('checker production route boundaries', () => {
       await settle(harness);
       if (retriable) {
         expect(TestBed.inject(Router).url).toBe(reviewUrl);
-        expect(bannerError().message).toBe('Synthetic failure detail');
+        expect(globalStore.bannerError().message).toBe('Synthetic failure detail');
         expect(page.submissionPending()).toBe(false);
         expect(page.decisionLocked()).toBe(status !== 400);
       } else {
@@ -1350,7 +1343,7 @@ describe('checker production route boundaries', () => {
     expect(
       harness.fixture.debugElement.query(By.directive(CasesCreateCasefileCheckDetailsComponent)).componentInstance,
     ).toBe(page);
-    expect(bannerError()).toEqual(expectedBanner);
+    expect(globalStore.bannerError()).toEqual(expectedBanner);
     expect(setBannerError).toHaveBeenCalledExactlyOnceWith(expectedBanner);
     expect(page.submissionPending()).toBe(false);
     expect(page.decisionLocked()).toBe(true);

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import type { AccountNoteLink } from '../../../utils/account-note-link';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CustomAccessibleMonetaryComponent } from '@hmcts/opal-frontend-common/components/custom/custom-accessible-monetary';
 import { CustomPageHeaderComponent } from '@hmcts/opal-frontend-common/components/custom/custom-page-header';
@@ -7,7 +8,6 @@ import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common
 import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item/custom-summary-metric-bar-item-label';
 import { GovukTagComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-tag';
 import type { MinorCreditorAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
-import { MINOR_CREDITOR_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';
 import { minorCreditorAccountDisplayName } from '../../utils/minor-creditor-account-display';
 
 @Component({
@@ -25,11 +25,8 @@ import { minorCreditorAccountDisplayName } from '../../utils/minor-creditor-acco
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MinorCreditorAccountHeaderComponent {
-  protected readonly minorCreditorRoute = MINOR_CREDITOR_ACCOUNT_ROUTE;
   protected readonly name = minorCreditorAccountDisplayName;
-  protected readonly noteNavigation = computed(() => ({ returnTab: this.returnTab() }));
 
   readonly header = input.required<MinorCreditorAccountHeaderSummary | undefined>();
-  readonly showActions = input.required<boolean>();
-  readonly returnTab = input<'creditor'>();
+  readonly noteLink = input.required<AccountNoteLink | null>();
 }

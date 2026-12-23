@@ -436,6 +436,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
         permission_id: PERMISSIONS['account-maintenance'],
         permission_name: 'Account Maintenance',
       });
+      user.business_unit_users[0].permissions.push({ permission_id: 32, permission_name: 'Notes' });
       global.setUserState(user);
       await harness.navigateByUrl(details + '#respondent');
       http.expectOne(reads + '/respondent-account-party').flush(RESPONDENT_ACCOUNT_PARTY_MOCK);
@@ -443,6 +444,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       const changes = () => harness.routeNativeElement!.querySelectorAll('app-cases-account-respondent-tab a');
       expect(changes()).toHaveLength(5);
 
+      expect(harness.routeNativeElement!.querySelector('#respondent-account-add-note')).not.toBeNull();
       global.setFeatureFlags(enabled === undefined ? {} : { 'release-1c-rm-account-details': enabled });
       TestBed.tick();
       expect(changes()).toHaveLength(0);

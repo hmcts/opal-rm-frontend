@@ -32,6 +32,7 @@ export const approvedPath = `/${CASES_DRAFT_ROUTING_PATHS.root}/${CASES_DRAFT_RO
 interface RespondentTabSetup {
   view?: boolean;
   unit?: number;
+  notes?: number | null;
   maintenance?: 'owning' | 'elsewhere';
 }
 
@@ -76,6 +77,13 @@ export function setupRespondentOverview(
       permissions: [maintenancePermission],
     });
   }
+  const noteUnit = tabSetup.notes;
+  if (noteUnit != null)
+    user.business_unit_users.push({
+      ...user.business_unit_users[0],
+      business_unit_id: noteUnit,
+      permissions: [{ permission_id: PERMISSIONS['rm-add-account-notes'], permission_name: 'RM Add Account Notes' }],
+    });
   globalStore.setUserState(user);
   globalStore.setAuthenticated(true);
   globalStore.setFeatureFlags({

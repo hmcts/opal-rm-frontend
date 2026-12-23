@@ -36,7 +36,7 @@ describe('PO-11755 Respondent tab', () => {
   it('opens directly with the Header relationship ID and shows the five populated cards', { tags: buildTags() }, () => {
     interceptAccountRead('header-summary', { body: header, headers: { ETag: '"v1"' } });
     cy.intercept({ method: 'GET', pathname: partyUrl }, { body: party, headers: { ETag: '"v1"' } }).as('party');
-    setupRespondentOverview(tabUrl, true, { view: true, maintenance: 'owning' });
+    setupRespondentOverview(tabUrl, true, { view: true, maintenance: 'owning', notes: 44 });
     cy.wait(['@accountHeader', '@party']);
     cy.get('@party').its('request.query').should('deep.equal', {});
     cy.get(S.accountNumber).should('contain.text', header.accountNumber);
@@ -182,9 +182,11 @@ describe('PO-11755 Respondent tab', () => {
     interceptAccountRead('header-summary', { body: header });
     cy.intercept({ method: 'GET', pathname: partyUrl }, { body: sparseParty }).as('party');
     interceptAccountRead('at-a-glance', { body: summary });
-    setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'elsewhere' });
+    setupRespondentOverview(detailsPath, true, { view: true, maintenance: 'elsewhere', notes: 45 });
     cy.wait('@accountSummary');
-    cy.get(S.addNote).click();
+    cy.get(S.addNote)
+      .should('have.attr', 'href', accountPath + '/note/add/permission-denied')
+      .click();
     cy.contains('h1', 'You do not have permission for this');
     cy.contains('a', 'Go back').click();
     cy.get('@respondentRouter').its('url').should('eq', detailsPath);

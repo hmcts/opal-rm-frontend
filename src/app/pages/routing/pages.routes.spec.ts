@@ -37,6 +37,12 @@ describe('page routes', () => {
     const applicant = route?.children?.find(({ path }) => path === 'applicant/:applicantAccountId');
     const minorCreditor = route?.children?.find(({ path }) => path === 'minor-creditor/:creditorAccountId');
     const majorCreditor = route?.children?.find(({ path }) => path === 'major-creditor/:creditorAccountId');
+    for (const owner of [respondent, applicant, minorCreditor]) {
+      const note = owner?.children?.find(({ path }) => path === 'note/add');
+      expect(note?.children?.map(({ path }) => path)).toEqual(['', 'permission-denied']);
+      expect(note?.children?.[0]).toMatchObject({ pathMatch: 'full', data: { title: 'Add account note' } });
+      expect(note?.children?.[1].data?.['title']).toBe('Permission denied');
+    }
     expect(majorCreditor?.children?.map(({ path }) => path)).toEqual(['details']);
     expect(minorCreditor?.children?.map(({ path }) => path)).toEqual(['details', 'creditor/change', 'note/add']);
     expect(minorCreditor?.children?.find(({ path }) => path === 'details')?.data?.['hidePrimaryNav']).toBeUndefined();

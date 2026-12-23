@@ -1,3 +1,5 @@
+import { accountNoteProviders, accountNoteRoute } from '../../routing/account-note-add.routes';
+import { applicantNote } from './applicant-account-note.config';
 import { ApplicantAccountChangeStore } from '../stores/applicant-account-change.store';
 import { ApplicantAccountChangeMapperService } from '../services/applicant-account-change-mapper.service';
 import { applicantAccountChangeResolver } from './applicant-account-change.resolver';
@@ -96,18 +98,18 @@ const applicantAccountPages: Routes = [
       },
     ],
   },
-  {
-    path: 'note/add',
-    loadComponent: loadApplicant,
-    data: { ...PRIMARY_NAV_HIDDEN_ROUTE_DATA, title: 'Add account note', note: true },
-    resolve: { title: TitleResolver },
-  },
+  accountNoteRoute(applicantNote, loadChange, { kind: 'creditor', returnLinkId: 'applicant-account-note-return' }),
 ];
 
 export const casesAccountApplicantRoutes: Routes = [
   {
     path: `applicant/:${APPLICANT_ACCOUNT_ID_PARAM}`,
-    providers: [ApplicantAccountChangeStore, ApplicantAccountChangeMapperService, AccountDetailsReadService],
+    providers: [
+      ...accountNoteProviders(applicantNote),
+      ApplicantAccountChangeStore,
+      ApplicantAccountChangeMapperService,
+      AccountDetailsReadService,
+    ],
     canActivate: [authGuard, accountGuard],
     canActivateChild: [applicantAccountGuard],
     children: applicantAccountPages,

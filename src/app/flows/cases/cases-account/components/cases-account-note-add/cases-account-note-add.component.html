@@ -1,0 +1,27 @@
+<app-account-editor-shell
+  [state]="state"
+  [opening]="routeReads.opening()"
+  heading="Add account note"
+  activityLabel="note"
+  returnLabel="At a glance"
+  alertId="account-note-error"
+  savedPrefix="account-note-saved"
+  [savedMessage]="savedMessage"
+  [returnPath]="returnPath"
+  [formTemplate]="formTemplate"
+  (returnToAccount)="returnToAccount($event)"
+>
+  <ng-template #formTemplate>
+    <app-cases-account-note-add-form
+      [account]="note.context()!"
+      [returnPath]="returnPath"
+      [pending]="state.pending()"
+      [refreshing]="note.refreshing()"
+      [stale]="note.stale()"
+      (refresh)="submit({ formData: { kind: 'refresh' } })"
+      (formSubmit)="submit({ formData: { kind: 'save', text: $event.formData.note } })"
+      (unsavedChanges)="state.setDirty($event)"
+      (cancelEdit)="returnToAccount($event)"
+    />
+  </ng-template>
+</app-account-editor-shell>

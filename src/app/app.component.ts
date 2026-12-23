@@ -1,6 +1,8 @@
 import {
   APPLICANT_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
+  ACCOUNT_NOTE_PATH,
+  ACCOUNT_NOTE_DENIED_PATH,
   CASES_ACCOUNT_DETAILS_ROOT,
 } from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from './flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
@@ -333,8 +335,18 @@ export class AppComponent implements OnInit, OnDestroy {
           .join('/'),
       );
     const hiddenAccountAction =
-      accountAction(APPLICANT_ACCOUNT_ROUTE, ['note/add', 'applicant/change', 'applicant/change/permission-denied']) ||
-      accountAction(MINOR_CREDITOR_ACCOUNT_ROUTE, ['note/add', 'creditor/change', 'creditor/change/permission-denied']);
+      accountAction(APPLICANT_ACCOUNT_ROUTE, [
+        ACCOUNT_NOTE_PATH,
+        ACCOUNT_NOTE_DENIED_PATH,
+        'applicant/change',
+        'applicant/change/permission-denied',
+      ]) ||
+      accountAction(MINOR_CREDITOR_ACCOUNT_ROUTE, [
+        ACCOUNT_NOTE_PATH,
+        ACCOUNT_NOTE_DENIED_PATH,
+        'creditor/change',
+        'creditor/change/permission-denied',
+      ]);
 
     const checkerRoot = `/${CASES_DRAFT_CHECKER_ROUTING_PATHS.root}`;
     const checkerShells = [

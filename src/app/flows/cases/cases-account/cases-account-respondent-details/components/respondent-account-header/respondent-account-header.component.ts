@@ -1,3 +1,4 @@
+import type { AccountNoteLink } from '../../../utils/account-note-link';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CustomPageHeaderComponent } from '@hmcts/opal-frontend-common/components/custom/custom-page-header';
@@ -49,18 +50,12 @@ export class RespondentAccountHeaderComponent {
       return { ...row, backgroundColour: style?.background ?? '', textColour: style?.text ?? '' };
     });
   });
-  protected readonly actionLinks = computed(() => {
-    const id = this.header()?.respondentAccountId;
-    if (this.actionsDenied()) {
-      const denied = (entity: string) => [RESPONDENT_ACCOUNT_ROUTE, id, entity, 'change', 'permission-denied'];
-      return { note: denied('respondent'), caseType: denied(CASE_TYPE_SEGMENT) };
-    }
-    return {
-      note: [RESPONDENT_ACCOUNT_ROUTE, id, 'note', 'add'],
-      caseType: [RESPONDENT_ACCOUNT_ROUTE, id, CASE_TYPE_SEGMENT, 'change'],
-    };
+  protected readonly caseTypeLink = computed(() => {
+    const commands = [RESPONDENT_ACCOUNT_ROUTE, this.header()?.respondentAccountId, CASE_TYPE_SEGMENT, 'change'];
+    if (this.actionsDenied()) commands.push('permission-denied');
+    return commands;
   });
-
+  public readonly noteLink = input.required<AccountNoteLink | null>();
   public readonly header = input.required<RespondentAccountHeaderSummary | null>();
   public readonly showActions = input.required<boolean>();
   public readonly actionsDenied = input(false);

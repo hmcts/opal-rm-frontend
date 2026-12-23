@@ -71,7 +71,7 @@ describe('PO-11762 Minor Creditor tab', () => {
     () => {
       interceptDetails(creditorEditorDetails);
       interceptCountries();
-      setupMinorCreditorOverview(path);
+      setupMinorCreditorOverview(path, true, 44, true, undefined, 44);
       cy.get(S.creditorCard).should('be.visible');
       cy.get(S.accountHeading).should('be.focused');
       cy.press(Cypress.Keyboard.Keys.TAB);
@@ -195,7 +195,7 @@ describe('PO-11762 Minor Creditor tab', () => {
     it('AC3, AC4. keeps a legacy Header usable without party ' + String(partyId), { tags: buildTags() }, () => {
       interceptDetails(details, '"v1"', { ...header, partyId });
       cy.intercept({ method: 'GET', pathname: root }, cy.spy().as('fullReads'));
-      setupMinorCreditorOverview(path);
+      setupMinorCreditorOverview(path, true, 44, true, undefined, 44);
       cy.get(S.accountHeading).should('contain.text', 'Synthetic EXAMPLE');
       cy.get(S.creditorError).should('contain.text', 'There was a problem');
       cy.get(S.creditorCard).should('not.exist');
@@ -575,7 +575,7 @@ describe('PO-11762 Minor Creditor tab', () => {
           };
         }),
     );
-    setupMinorCreditorOverview(path);
+    setupMinorCreditorOverview(path, true, 44, true, undefined, 44);
     cy.get(S.accountHeading).should('be.focused');
     cy.press(Cypress.Keyboard.Keys.TAB);
     cy.get(S.addNote).should('be.focused');
@@ -757,7 +757,7 @@ describe('PO-11762 Minor Creditor tab', () => {
             : ok(header),
         ),
       );
-      setupMinorCreditorOverview(path);
+      setupMinorCreditorOverview(path, true, 44, true, undefined, 44);
       cy.wait('@details');
       cy.get(S.creditorCard).should('be.visible');
       cy.get(S.accountHeading).should('be.focused');

@@ -6,3 +6,5 @@ export const MINOR_CREDITOR_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_DETAILS_ROOT}/mino
 export const MINOR_CREDITOR_ACCOUNT_ID_PARAM = 'creditorAccountId';
 export const MINOR_CREDITOR_ACCOUNT_TAB = 'creditor';
 export const ACCOUNT_DETAILS_FLAG = 'release-1c-rm-account-details';
+export const ACCOUNT_NOTE_PATH = 'note/add';
+export const ACCOUNT_NOTE_DENIED_PATH = ACCOUNT_NOTE_PATH + '/permission-denied';

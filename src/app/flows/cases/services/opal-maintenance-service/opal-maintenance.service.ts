@@ -1,3 +1,7 @@
+import type {
+  AccountNoteContext,
+  AccountNoteRequest,
+} from './interfaces/opal-maintenance-account-note-request.interface';
 import type { MinorCreditorAccountPatchRequest } from './interfaces/opal-maintenance-minor-creditor-patch.interface';
 import { isPositiveId, isNonBlankString } from './utils/opal-maintenance-response-guards';
 import type { RespondentCaseInformationPatch } from './types/opal-maintenance-respondent-case-information-patch.type';
@@ -216,6 +220,23 @@ export class OpalMaintenanceService {
           return { body, etag: this.extractEtagVersion(headers) };
         }),
       );
+  }
+
+  public addAccountNote(
+    { accountId, recordType, businessUnitId, etag }: AccountNoteContext,
+    text: string,
+  ): Observable<HttpResponse<unknown>> {
+    if (!isPositiveId(accountId) || !isPositiveId(businessUnitId) || !isNonBlankString(etag)) {
+      throw new Error('Invalid account note context');
+    }
+    const body: AccountNoteRequest = {
+      note: { record_type: recordType, record_id: String(accountId), note_type: 'NT', note_text: text },
+    };
+    return this.http.post<unknown>(
+      '/opal-maintenance-service/notes',
+      body,
+      this.accountWriteOptions(businessUnitId, etag),
+    );
   }
 
   /** Replaces the saved aggregate once using its opaque GET version. */

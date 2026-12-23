@@ -1,5 +1,4 @@
-import { ApplicantAccountChangeStore } from '../stores/applicant-account-change.store';
-import { ApplicantAccountChangeMapperService } from '../services/applicant-account-change-mapper.service';
+import { Location } from '@angular/common';
 import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
 import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import { APPLICANT_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
@@ -8,14 +7,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideLocationMocks } from '@angular/common/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import {
-  ActivatedRoute,
-  convertToParamMap,
-  NavigationEnd,
-  provideRouter,
-  Router,
-  withRouterConfig,
-} from '@angular/router';
+import { ActivatedRoute, NavigationEnd, provideRouter, Router, withRouterConfig } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { contentDigestInterceptor } from '@hmcts/opal-frontend-common/interceptors/content-digest';
 import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
@@ -25,9 +17,11 @@ import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import { BehaviorSubject, filter, firstValueFrom, of, Subject } from 'rxjs';
+import { filter, firstValueFrom, of, Subject } from 'rxjs';
+import type { AccountEditorRouteLoad } from '../../interfaces/account-editor-route-load.interface';
+import type { AccountNoteAddEntry } from '../../interfaces/account-note-add-entry.interface';
+import type { AccountNoteHeader } from '../../interfaces/account-note-config.interface';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
-import { CasesAccountApplicantDetailsComponent } from '../cases-account-applicant-details.component';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
@@ -46,6 +40,7 @@ describe('Applicant account navigation and display', () => {
     url: string,
     options: {
       enabled?: boolean;
+      notes?: number;
       search?: boolean;
       unit?: number;
       preload?: (http: HttpTestingController) => Promise<void> | void;
@@ -68,6 +63,12 @@ describe('Applicant account navigation and display', () => {
         permissions: [{ permission_id: 7, permission_name: 'Account Maintenance' }],
       },
     ];
+    if (options.notes)
+      user.business_unit_users.push({
+        ...baseUnit,
+        business_unit_id: options.notes,
+        permissions: [{ permission_id: 32, permission_name: 'Notes' }],
+      });
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -152,6 +153,9 @@ describe('Applicant account navigation and display', () => {
   });
 
   it.each([
+    [account + '/note/add', { search: false }, '/error/permission-denied'],
+    [account.replace('11749', 'invalid') + '/note/add', {}, '/error/internal-server'],
+    [account.replace('11749', '9007199254740992') + '/note/add/permission-denied', {}, '/error/internal-server'],
     [details, { enabled: false }, '/access-denied'],
     [details, { search: false }, '/error/permission-denied'],
     [details.replace('11749', 'invalid'), {}, '/error/internal-server'],
@@ -162,32 +166,17 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
-  it('waits for a reused component to receive an Applicant ID and keeps actions hidden until user state loads', () => {
-    const paramMap = new BehaviorSubject(convertToParamMap({}));
-    TestBed.configureTestingModule({
-      imports: [CasesAccountApplicantDetailsComponent],
-      providers: [
-        provideRouter([]),
-        ApplicantAccountChangeStore,
-        ApplicantAccountChangeMapperService,
-        AccountDetailsReadService,
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        {
-          provide: ActivatedRoute,
-          useValue: { paramMap, fragment: of(null), snapshot: { data: { note: true }, fragment: null } },
-        },
-      ],
-    });
-    const fixture = TestBed.createComponent(CasesAccountApplicantDetailsComponent);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Add account note');
-    const http = TestBed.inject(HttpTestingController);
-    http.verify();
-    paramMap.next(convertToParamMap({ applicantAccountId: String(header.applicantAccountId) }));
-    http.expectOne(root + '/header-summary').flush(header);
-    TestBed.tick();
-    expect(fixture.nativeElement.querySelector('#applicant-account-add-note')).toBeNull();
+  it('keeps maintenance-only notes hidden and admits a notes-only owner', async () => {
+    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http) });
+    const page = harness.routeNativeElement!;
+    const link = () => page.querySelector<HTMLAnchorElement>('#applicant-account-add-note');
+    expect(link()).toBeNull();
+    const global = TestBed.inject(GlobalStore);
+    const user = structuredClone(global.userState());
+    user.business_unit_users[1].permissions = [{ permission_id: 32, permission_name: 'Notes' }];
+    global.setUserState(user);
+    harness.detectChanges();
+    expect(link()?.getAttribute('href')).toBe(account + '/note/add');
     http.verify();
   });
 
@@ -219,7 +208,8 @@ describe('Applicant account navigation and display', () => {
 
   it('carries the active Applicant tab through note denial and history restoration', async () => {
     const { harness, http, router } = await navigate(details + '#applicant', {
-      unit: 45,
+      unit: 44,
+      notes: 45,
       preload: async (http) => {
         (await pendingHeader(http)).flush(header);
         http.expectNone(root + '/at-a-glance');
@@ -231,28 +221,85 @@ describe('Applicant account navigation and display', () => {
     page.querySelector<HTMLAnchorElement>('#applicant-account-add-note')!.click();
     expect(pendingDetails.cancelled).toBe(true);
     await navigation;
-    http.expectOne(root + '/header-summary').flush(header);
     harness.detectChanges();
-    expect(harness.routeNativeElement?.querySelector('a')?.getAttribute('href')).toBe(details + '#applicant');
-
+    const denied = account + '/note/add/permission-denied';
+    const back = () => harness.routeNativeElement?.querySelector('a')?.getAttribute('href');
+    expect(router.url).toBe(denied);
+    expect(back()).toBe(details + '#applicant');
+    http.expectNone(root + '/header-summary');
+    router.setUpLocationChangeListener();
+    const location = TestBed.inject(Location);
+    location.back();
+    (await pendingHeader(http)).flush(header);
+    await vi.waitFor(() => expect(router.url).toBe(details + '#applicant'));
+    harness.detectChanges();
+    http.expectOne(root).flush(fullDetails);
+    location.forward();
+    await vi.waitFor(() => expect(router.url).toBe(denied));
+    harness.detectChanges();
+    expect(back()).toBe(details + '#applicant');
     await navigateWithPreload(router, details, () => enterOverview(http));
-    await router.navigateByUrl(account + '/note/add', { state: { returnTab: 'applicant' } });
-    http.expectOne(root + '/header-summary').flush(header);
+    await router.navigateByUrl(denied, { state: { returnTab: 'applicant' }, info: { returnTab: 'invalid' } });
     harness.detectChanges();
-    expect(harness.routeNativeElement?.querySelector('a')?.getAttribute('href')).toBe(details + '#applicant');
+    expect(back()).toBe(details);
     http.verify();
   });
 
-  it('shows the note permission decision against the returned owning unit', async () => {
+  it.each([
+    [{ ...header, isCreditor: false, awaitingPayout: undefined }, 'Ms Synthetic EXAMPLE'],
+    [{ ...header, kind: 'organisation', name: { organisationName: 'Example Ltd' } }, 'Example Ltd'],
+  ] as const)('prepares a note from one Header for case %#', async (body, displayName) => {
     const { harness, http } = await navigate(account + '/note/add', {
-      unit: 45,
+      notes: 44,
+      preload: async (http) => (await pendingHeader(http)).flush(body, { headers: { ETag: '"7"' } }),
     });
-    http.expectOne(root + '/header-summary').flush(header);
-    TestBed.tick();
+    const route = harness.routeDebugElement!.injector.get(ActivatedRoute);
+    const load: AccountEditorRouteLoad<AccountNoteHeader, AccountNoteAddEntry> = route.snapshot.data['accountNoteAdd'];
+    expect(await firstValueFrom(load.reads(false))).toEqual({
+      status: 'ready',
+      entry: {
+        accountId: 11749,
+        recordType: 'applicant account',
+        businessUnitId: 44,
+        etag: '"7"',
+        accountNumber: body.accountNumber,
+        displayName,
+        returnTab: undefined,
+      },
+    });
+    http.verify();
+  });
+
+  it('opens a fresh empty note using only the owning Header', async () => {
+    const { harness, http } = await navigate(account + '/note/add', {
+      notes: 44,
+      preload: async (http) => {
+        (await pendingHeader(http)).flush(header, { headers: { ETag: '"7"' } });
+      },
+    });
+    expect(harness.routeNativeElement?.querySelector('textarea')?.value).toBe('');
+    expect(harness.routeNativeElement?.querySelector('#cancel-note')?.getAttribute('href')).toBe(details);
+    expect(harness.routeNativeElement?.textContent).toContain(header.accountNumber);
+    expect(document.title).toBe('OPAL - Add account note');
+    http.verify();
+  });
+  it('shows the note permission decision against the returned owning unit', async () => {
+    const { harness, http, router } = await navigate(account + '/note/add', {
+      notes: 45,
+      preload: async (http) => (await pendingHeader(http)).flush(header),
+    });
+    expect(router.url).toBe(account + '/note/add/permission-denied');
     const page = harness.routeNativeElement!;
-    expect(page.querySelector('h1')?.textContent).toContain('You do not have permission');
+    expect(page.querySelector('h1')?.textContent).toContain('You do not have permission for this');
     expect(page.querySelector('a')?.textContent).toContain('Go back');
     expect(page.querySelector('a')?.getAttribute('href')).toBe(details);
+    expect(page.querySelector('textarea')).toBeNull();
+    expect(page.textContent).not.toContain(header.accountNumber);
+    http.verify();
+  });
+  it.each(['note/add', 'note/add/permission-denied'])('stops disabled %s before account reads', async (path) => {
+    const { router, http } = await navigate(account + '/' + path, { enabled: false });
+    expect(router.url).toBe('/access-denied');
     http.verify();
   });
 
@@ -512,41 +559,72 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
-  it('removes the note navigation link immediately on terminal denial', async () => {
-    let finishErrorLoad!: (component: typeof ErrorPage) => void;
-    const { harness, http, router } = await navigate(account + '/note/add', {
+  it('removes the initiating note link while admission fails terminally', async () => {
+    let finish!: (component: typeof ErrorPage) => void;
+    const { harness, http, router } = await navigate(details, {
+      notes: 44,
+      preload: (http) => enterOverview(http),
       loadPermissionDenied: () =>
         new Promise((resolve) => {
-          finishErrorLoad = resolve;
+          finish = resolve;
         }),
     });
-    harness.detectChanges();
     const page = harness.routeNativeElement!;
-    const back = page.querySelector<HTMLAnchorElement>('a')!;
-    back.focus();
-    const redirected = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
-    http.expectOne(root + '/header-summary').flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
-    expect(back.isConnected).toBe(false);
-    expect(page.querySelector('a')).toBeNull();
-    TestBed.tick();
-    expect(document.activeElement).toBe(document.body);
-    await vi.waitFor(() => expect(finishErrorLoad).toBeDefined());
-    finishErrorLoad(ErrorPage);
-    await redirected;
-    expect(router.url).toBe('/error/permission-denied');
+    const note = page.querySelector<HTMLAnchorElement>('#applicant-account-add-note')!;
+    note.focus();
+    note.click();
+    const held = await pendingHeader(http);
+    harness.detectChanges();
+    expect(note.isConnected).toBe(false);
+    expect(page.querySelector('textarea')).toBeNull();
+    held.flush({ retriable: false }, { status: 403, statusText: 'Forbidden' });
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    note.click();
+    finish(ErrorPage);
+    await vi.waitFor(() => expect(router.url).toBe('/error/permission-denied'));
     http.verify();
   });
 
-  it('keeps the note error message but offers no Retry button', async () => {
-    const { harness, http } = await navigate(account + '/note/add');
-    http.expectOne(root + '/header-summary').flush({});
-    TestBed.tick();
-    const page = harness.routeNativeElement!;
-    const banner = page.querySelector('#applicant-account-read-error-header');
-    expect(banner?.textContent).toContain('There was a problem');
-    expect(banner?.querySelector('button, a')).toBeNull();
-    expect(page.querySelector('a')?.getAttribute('href')).toBe(details);
+  it('cancels malformed direct admission and restores the shared error without Retry', async () => {
+    const { harness, http } = await navigate(account + '/note/add', {
+      notes: 44,
+      preload: async (http) => (await pendingHeader(http)).flush({}),
+    });
+    expect(harness.routeNativeElement).toBeNull();
+    expect(TestBed.inject(GlobalStore).bannerError()).toMatchObject({ error: true, title: 'There was a problem' });
     http.verify();
+  });
+
+  it.each([false, true])('restores a failed admission and respects moved focus (%s)', async (moved) => {
+    const { harness, http, router } = await navigate(details, { notes: 44, preload: (http) => enterOverview(http) });
+    const page = harness.routeNativeElement!;
+    const note = () => page.querySelector<HTMLAnchorElement>('#applicant-account-add-note')!;
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    try {
+      note().focus();
+      note().click();
+      const request = await pendingHeader(http);
+      if (moved) outside.focus();
+      const fail = { status: 503, statusText: 'Unavailable' };
+      const problem = { retriable: true, operation_id: 'READ-123', title: 'Read failed', detail: 'Try again' };
+      request.flush(problem, fail);
+      (await pendingHeader(http)).flush(problem, fail);
+      await vi.waitFor(() => expect(router.currentNavigation()).toBeNull());
+      harness.detectChanges();
+      TestBed.tick();
+      expect(router.url).toBe(details);
+      expect(TestBed.inject(GlobalStore).bannerError()).toMatchObject({ operationId: 'READ-123', error: true });
+      expect(document.activeElement).toBe(moved ? outside : note());
+      note().click();
+      (await pendingHeader(http)).flush(header, { headers: { ETag: '"8"' } });
+      await vi.waitFor(() => expect(router.url).toBe(account + '/note/add'));
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('textarea')?.value).toBe('');
+      http.verify();
+    } finally {
+      outside.remove();
+    }
   });
 
   it('refreshes Header and full Applicant details through the real tab reader', async () => {
@@ -591,7 +669,7 @@ describe('Applicant account navigation and display', () => {
   });
 
   it('reloads both reads and dismisses a matching refresh confirmation', async () => {
-    const { harness, http } = await navigate(details, { preload: (http) => enterOverview(http, '"v2"') });
+    const { harness, http } = await navigate(details, { notes: 44, preload: (http) => enterOverview(http, '"v2"') });
     const page = harness.routeNativeElement!;
     page.querySelector<HTMLButtonElement>('#applicant-account-refresh')!.click();
     const note = page.querySelector<HTMLAnchorElement>('#applicant-account-add-note')!;

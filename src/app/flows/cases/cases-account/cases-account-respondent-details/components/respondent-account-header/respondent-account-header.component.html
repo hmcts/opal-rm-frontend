@@ -31,15 +31,17 @@
       </h1>
     </ng-container>
     <ng-container pageHeaderButtons>
-      @if (showActions()) {
+      @if (noteLink(); as note) {
         <a
           id="respondent-account-add-note"
           class="govuk-button govuk-button--secondary"
-          [routerLink]="actionLinks().note"
-          [info]="actionInfo()"
-          [state]="actionInfo()"
+          [routerLink]="note.commands"
+          [info]="note.origin"
+          [state]="note.origin"
           >Add account note</a
         >
+      }
+      @if (showActions()) {
         <opal-lib-moj-button-menu
           id="respondent-account-more-actions"
           menuId="respondent-account-more-action-options"
@@ -49,7 +51,7 @@
             <a
               class="moj-button-menu__item"
               id="respondent-account-change-case-type"
-              [routerLink]="actionLinks().caseType"
+              [routerLink]="caseTypeLink()"
               [info]="actionInfo()"
               [state]="actionInfo()"
               >Change case type</a

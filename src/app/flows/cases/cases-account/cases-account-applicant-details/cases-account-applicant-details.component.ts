@@ -7,12 +7,11 @@ import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/component
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
-import { APPLICANT_ACCOUNT_ROUTE, APPLICANT_ACCOUNT_TAB } from '../routing/cases-account-details-root.constant';
+import { APPLICANT_ACCOUNT_TAB } from '../routing/cases-account-details-root.constant';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
 import { ApplicantAccountHeaderComponent } from './components/applicant-account-header/applicant-account-header.component';
 import { ApplicantAccountDetailsStore } from './stores/applicant-account-details.store';
-import { applicantRouteId } from './routing/applicant-route-context';
 import { AccountDetailsBaseComponent } from '../components/abstract/account-details-base/account-details-base.component';
 import type {
   ApplicantAccountHeaderSummary,
@@ -39,17 +38,14 @@ export class CasesAccountApplicantDetailsComponent extends AccountDetailsBaseCom
   ApplicantAccountHeaderSummary,
   ApplicantAccountAtAGlance
 > {
-  protected readonly savedMessage = ACCOUNT_DETAILS_BANNER_MESSAGES.applicantUpdated;
-
-  protected readonly accountRoute = APPLICANT_ACCOUNT_ROUTE;
   protected readonly applicantTabKey = APPLICANT_ACCOUNT_TAB;
   constructor() {
     super(
       inject(ApplicantAccountDetailsStore),
       'applicant',
       APPLICANT_ACCOUNT_TAB,
-      applicantRouteId,
       inject(ApplicantAccountChangeStore),
+      ACCOUNT_DETAILS_BANNER_MESSAGES.applicantUpdated,
     );
   }
 }

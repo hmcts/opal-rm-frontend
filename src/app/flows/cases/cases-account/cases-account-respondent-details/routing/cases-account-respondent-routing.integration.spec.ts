@@ -8,6 +8,7 @@ import { Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import {
+  ActivatedRoute,
   type ActivatedRouteSnapshot,
   convertToParamMap,
   GuardsCheckStart,
@@ -32,6 +33,9 @@ import {
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { AccountEditorRouteLoad } from '../../interfaces/account-editor-route-load.interface';
+import type { AccountNoteAddEntry } from '../../interfaces/account-note-add-entry.interface';
+import type { AccountNoteHeader } from '../../interfaces/account-note-config.interface';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { respondentChangePermissionGuard, respondentAccountDetailsGuard } from './respondent-account-details.guard';
 
@@ -50,6 +54,7 @@ describe('Respondent account routes', () => {
   const destinations = [
     'details',
     'note/add',
+    'note/add/permission-denied',
     'case-type/change',
     'case-type/change/permission-denied',
     'comment/change',
@@ -73,6 +78,7 @@ describe('Respondent account routes', () => {
         permissions: [
           { permission_id: PERMISSIONS['search-and-view-accounts'] },
           { permission_id: PERMISSIONS['account-maintenance'] },
+          { permission_id: 32 },
         ],
       },
     ],
@@ -189,8 +195,8 @@ describe('Respondent account routes', () => {
     TestBed.overrideProvider(PLATFORM_ID, { useValue: 'server' });
     flags.set({ [key]: enabled });
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(root + '/note/add');
-    expect(TestBed.inject(Router).url).toBe(enabled ? root + '/note/add' : '/access-denied');
+    await harness.navigateByUrl(root + '/note/add/permission-denied');
+    expect(TestBed.inject(Router).url).toBe(enabled ? root + '/note/add/permission-denied' : '/access-denied');
     expect(initializeFlags).not.toHaveBeenCalled();
     expect(initializeClient).not.toHaveBeenCalled();
     expectNoAccountReads();
@@ -241,6 +247,27 @@ describe('Respondent account routes', () => {
     expectNoAccountReads();
   });
 
+  it.each([
+    [[], false, false],
+    [[7], true, false],
+    [[32], false, true],
+    [[7, 32], true, true],
+  ] as const)('controls the menu and note action independently for %j', async (grants, change, note) => {
+    flags.set({ [key]: true });
+    const unit = currentUser().business_unit_users[0];
+    currentUser.set({
+      ...currentUser(),
+      business_unit_users: [
+        { ...unit, permissions: [6, ...grants].map((permission_id) => ({ permission_id, permission_name: 'Test' })) },
+      ],
+    });
+    const harness = await RouterTestingHarness.create(root + '/details');
+    const page = harness.routeNativeElement!;
+    expect(!!page.querySelector('#respondent-account-add-note')).toBe(note);
+    expect(!!page.querySelector('#respondent-account-more-actions')).toBe(change);
+    expect(!!page.querySelector('#respondent-account-change-case-type')).toBe(change);
+  });
+
   it('checks the owning unit for header actions when entering the Respondent tab with a retained Header', async () => {
     flags.set({ [key]: true });
     TestBed.overrideProvider(GlobalStore, {
@@ -253,7 +280,7 @@ describe('Respondent account routes', () => {
             { permissions: [{ permission_id: PERMISSIONS['search-and-view-accounts'] }] },
             {
               business_unit_id: RESPONDENT_ACCOUNT_HEADER_MOCK.businessUnitId + 1,
-              permissions: [{ permission_id: PERMISSIONS['account-maintenance'] }],
+              permissions: [{ permission_id: PERMISSIONS['account-maintenance'] }, { permission_id: 32 }],
             },
           ],
         }),
@@ -263,7 +290,7 @@ describe('Respondent account routes', () => {
     await harness.navigateByUrl(root + '/details#respondent');
     const page = harness.routeNativeElement!;
     expect(page.querySelector('#respondent-account-add-note')?.getAttribute('href')).toBe(
-      root + '/respondent/change/permission-denied',
+      root + '/note/add/permission-denied',
     );
     expect(page.querySelector('#respondent-account-change-case-type')?.getAttribute('href')).toBe(
       root + '/case-type/change/permission-denied',
@@ -536,11 +563,11 @@ describe('Respondent account routes', () => {
     expect(harness.routeNativeElement?.querySelector('textarea')?.value).toBe('');
   });
 
-  it('opens an action and builds Cancel from the account and validated origin', async () => {
+  it('opens a denial and builds Go back from the account and validated origin', async () => {
     flags.set({ [key]: true });
     const harness = await RouterTestingHarness.create();
     const router = TestBed.inject(Router);
-    await router.navigateByUrl(root + '/note/add', { info: { returnTab: 'authority' } });
+    await router.navigateByUrl(root + '/note/add/permission-denied', { info: { returnTab: 'authority' } });
     harness.detectChanges();
     await harness.fixture.whenStable();
     const cancel = () => harness.routeNativeElement?.querySelector('#respondent-account-placeholder-cancel');
@@ -557,7 +584,7 @@ describe('Respondent account routes', () => {
   });
 
   it.each([
-    ['note/add', '#authority', '#respondent-account-add-note', 'Add account note'],
+    ['note/add/permission-denied', '#authority', '#respondent-account-add-note', 'You do not have permission for this'],
     [
       'case-type/change/permission-denied',
       '#authority',
@@ -567,7 +594,7 @@ describe('Respondent account routes', () => {
     ['comment/change', '', '#respondent-account-change-comment', 'Comment'],
   ])('restores the action context on browser Back and Forward for %s', async (child, origin, link, heading) => {
     flags.set({ [key]: true });
-    if (child === 'case-type/change/permission-denied') {
+    if (child.endsWith('/permission-denied')) {
       getHeader.mockReturnValue(
         of({ body: { ...RESPONDENT_ACCOUNT_HEADER_MOCK, businessUnitId: 9 }, etag: RESPONDENT_ACCOUNT_ETAG }),
       );
@@ -616,9 +643,7 @@ describe('Respondent account routes', () => {
     flags.set({ [key]: true });
     getSummary.mockReturnValueOnce(of({ body: RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK, etag }));
     const harness = await RouterTestingHarness.create(root + '/note/add');
-    const cancel = harness.routeNativeElement!.querySelector<HTMLAnchorElement>(
-      '#respondent-account-placeholder-cancel',
-    )!;
+    const cancel = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('#cancel-note')!;
     cancel.focus();
     expect(document.activeElement).toBe(cancel);
 
@@ -741,7 +766,7 @@ describe('Respondent account routes', () => {
 
   it('uses the bare details URL on initial navigation with an existing browser history state', async () => {
     flags.set({ [key]: true });
-    const actionUrl = root + '/note/add';
+    const actionUrl = root + '/note/add/permission-denied';
     TestBed.inject(Location).replaceState(actionUrl, '', { returnTab: 'authority' });
     const harness = await RouterTestingHarness.create();
     const router = TestBed.inject(Router);
@@ -751,18 +776,55 @@ describe('Respondent account routes', () => {
 
     const cancel = harness.routeNativeElement?.querySelector('#respondent-account-placeholder-cancel');
     expect(cancel?.getAttribute('href')).toBe(root + '/details');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Add account note');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('You do not have permission for this');
     expectNoAccountReads();
   });
 
-  it('uses the current account ID when reusing an action route', async () => {
+  it('prepares a Respondent note from one Header with the formatted name', async () => {
     flags.set({ [key]: true });
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(root + '/note/add');
+    const harness = await RouterTestingHarness.create(root + '/note/add');
+    const route = harness.routeDebugElement!.injector.get(ActivatedRoute);
+    const load: AccountEditorRouteLoad<AccountNoteHeader, AccountNoteAddEntry> = route.snapshot.data['accountNoteAdd'];
+    expect(await firstValueFrom(load.reads(false))).toEqual({
+      status: 'ready',
+      entry: {
+        accountId: 11748,
+        recordType: 'respondent account',
+        businessUnitId: 44,
+        etag: RESPONDENT_ACCOUNT_ETAG,
+        accountNumber: RESPONDENT_ACCOUNT_HEADER_MOCK.accountNumber,
+        displayName: 'Ms Alex TEST',
+        returnTab: undefined,
+      },
+    });
+    expect(getHeader.mock.calls).toEqual([[11748]]);
+    expect(getSummary).not.toHaveBeenCalled();
+  });
+
+  it('reads only the Header, preserves the field on fragments and resets on account reuse', async () => {
+    flags.set({ [key]: true });
+    const harness = await RouterTestingHarness.create(root + '/note/add');
+    const field = harness.routeNativeElement!.querySelector('textarea')!;
+    expect(field.value).toBe('');
+    expect(document.title).toBe('OPAL - Add account note');
+    await harness.navigateByUrl(root + '/note/add#field');
+    expect(harness.routeNativeElement?.querySelector('textarea')).toBe(field);
+    expect(getHeader).toHaveBeenCalledTimes(1);
+    getHeader.mockReturnValueOnce(
+      of({
+        body: { ...RESPONDENT_ACCOUNT_HEADER_MOCK, respondentAccountId: 11749, accountNumber: 'UPDATED' },
+        etag: '"9"',
+      }),
+    );
     await harness.navigateByUrl('/cases/account/respondent/11749/note/add');
-    const cancel = harness.routeNativeElement?.querySelector('#respondent-account-placeholder-cancel');
-    expect(cancel?.getAttribute('href')).toBe('/cases/account/respondent/11749/details');
-    expectNoAccountReads();
+    expect(harness.routeNativeElement?.querySelector('#cancel-note')?.getAttribute('href')).toBe(
+      '/cases/account/respondent/11749/details',
+    );
+    expect(harness.routeNativeElement?.textContent).toContain('UPDATED');
+    expect(harness.routeNativeElement?.querySelector('textarea')).not.toBe(field);
+    expect(getHeader).toHaveBeenCalledTimes(2);
+    expect(getSummary).not.toHaveBeenCalled();
+    expect(getParty).not.toHaveBeenCalled();
   });
 
   it('opens the fresh comment under a fixed title regardless of stale action history', async () => {

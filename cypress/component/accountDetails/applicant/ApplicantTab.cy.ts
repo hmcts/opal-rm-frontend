@@ -27,7 +27,7 @@ describe('PO-11757 Applicant tab', () => {
     () => {
       interceptDetails();
       cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, cy.spy().as('summaryReads'));
-      setupApplicantOverview(path);
+      setupApplicantOverview(path, true, 44, true, 44);
       cy.wait('@header').its('request.query').should('deep.equal', {});
       cy.wait('@details').its('request.query').should('deep.equal', {});
       cy.get('@summaryReads').should('not.have.been.called');

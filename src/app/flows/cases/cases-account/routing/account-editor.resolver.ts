@@ -55,6 +55,7 @@ export function createAccountEditorResolver<Header extends { businessUnitId: num
     const accountId = accountChangeRouteId(route, config.admission.idParam);
     return readAccountChangeContext(config.admission, route).pipe(
       switchMap((context) => {
+        if (context instanceof RedirectCommand) return of(context);
         if (context instanceof UrlTree) return of(new RedirectCommand(context));
         if (!context) return EMPTY;
         return of({

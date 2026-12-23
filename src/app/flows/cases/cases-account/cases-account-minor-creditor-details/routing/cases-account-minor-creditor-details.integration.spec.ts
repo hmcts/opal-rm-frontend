@@ -1,3 +1,5 @@
+import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
 import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as fullDetails } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -7,6 +9,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRoute,
   convertToParamMap,
+  GuardsCheckStart,
   NavigationEnd,
   provideRouter,
   Router,
@@ -20,8 +23,11 @@ import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-ins
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
+import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { BehaviorSubject, filter, firstValueFrom, of, Subject } from 'rxjs';
+import { MinorCreditorAccountChangeStore } from '../stores/minor-creditor-account-change.store';
+import { MinorCreditorAccountChangeMapperService } from '../services/minor-creditor-account-change-mapper.service';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { CasesAccountMinorCreditorDetailsComponent } from '../cases-account-minor-creditor-details.component';
 import { casesAccountDetailsRoutes } from '../../routing/cases-account-details.routes';
@@ -178,6 +184,9 @@ describe('Minor Creditor account navigation and display', () => {
       imports: [CasesAccountMinorCreditorDetailsComponent],
       providers: [
         provideRouter([]),
+        MinorCreditorAccountChangeStore,
+        MinorCreditorAccountChangeMapperService,
+        AccountDetailsReadService,
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -596,18 +605,168 @@ describe('Minor Creditor account navigation and display', () => {
     },
   );
 
-  it('opens the real guarded Change placeholder with a fixed same-tab Cancel destination', async () => {
-    const { harness, http, router } = await navigate(account + '/creditor/change', {
-      preload: async (http) => (await pendingHeader(http)).flush(header),
+  const change = account + '/creditor/change';
+  const editorDetails = {
+    ...fullDetails,
+    address: { ...fullDetails.address, countryId: 826, country: 'United Kingdom' },
+  };
+  const countryUrl = '/opal-maintenance-service/countries?active=true';
+  const cancel = '#create_casefile_minor_creditor_cancel a';
+  const startChange = () =>
+    navigate(change, {
+      preload: async (http) => {
+        const request = await pendingHeader(http);
+        http.expectNone(root);
+        http.expectNone(countryUrl);
+        request.flush(header);
+      },
     });
-    expect(router.url).toBe(account + '/creditor/change');
-    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain('Change Minor creditor details');
-    expect(
-      harness.routeNativeElement!.querySelector('#minor-creditor-account-change-return')?.getAttribute('href'),
-    ).toBe(details + '#creditor');
+
+  function finishChange(http: HttpTestingController, harness: RouterTestingHarness) {
+    http.expectOne(root).flush(editorDetails, { headers: { ETag: '"7"' } });
+    http.expectOne(countryUrl).flush(countries);
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector<HTMLInputElement>('#' + F.firstNames)?.value).toBe('Synthetic');
+  }
+
+  it('fails closed before Details when the Header cannot identify the party', async () => {
+    const { harness, http } = await navigate(change, {
+      preload: async (http) => (await pendingHeader(http)).flush({ ...header, partyId: null }),
+    });
     http.expectNone(root);
+    http.expectOne(countryUrl).flush(countries);
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+    expect(harness.routeNativeElement!.textContent).toContain('There was a problem');
     http.verify();
   });
+
+  it.each([
+    { grant: null, editable: false },
+    { grant: 45, editable: false },
+    { grant: 44, editable: true },
+  ])(
+    'allows setup for explicit None only with a current grant in the owning unit (grant $grant)',
+    async ({ grant, editable }) => {
+      const { harness, http } = await startChange();
+      const global = TestBed.inject(GlobalStore);
+      const user = global.userState();
+      const bankRole = {
+        ...user.business_unit_users[0],
+        business_unit_id: grant ?? 44,
+        permissions: [
+          { permission_id: PERMISSIONS['view-creditor-bank-details'], permission_name: 'View Creditor Bank Details' },
+        ],
+      };
+      global.setUserState({ ...user, business_unit_users: grant ? [...user.business_unit_users, bankRole] : [] });
+      http
+        .expectOne(root)
+        .flush({ ...editorDetails, bank: { type: 'None or not applicable' } }, { headers: { ETag: '"7"' } });
+      http.expectOne(countryUrl).flush(countries);
+      harness.detectChanges();
+      const page = harness.routeNativeElement!;
+      expect(page.textContent?.includes('You do not have permission to view bank details')).toBe(!editable);
+      expect(!!page.querySelector('#' + F.bankType + '-uk')).toBe(editable);
+      http.verify();
+    },
+  );
+
+  async function submitChange() {
+    const { harness, http, router } = await startChange();
+    finishChange(http, harness);
+    const page = harness.routeNativeElement!;
+    const field = page.querySelector<HTMLInputElement>('#' + F.firstNames)!;
+    field.value = 'Updated';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    harness.detectChanges();
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness.detectChanges();
+    const request = await vi.waitFor(() => http.expectOne({ method: 'PATCH', url: root }));
+    return { harness, http, router, request, field };
+  }
+
+  it('waits for a successful pending save before continuing a chosen navigation without a second write', async () => {
+    const { http, router, request } = await submitChange();
+    const started = firstValueFrom(router.events.pipe(filter((event) => event instanceof GuardsCheckStart)));
+    const leaving = router.navigateByUrl('/access-denied');
+    await started;
+    TestBed.tick();
+    expect(router.url).toBe(change);
+    expect(request.cancelled).toBe(false);
+    request.flush({});
+    expect(await leaving).toBe(true);
+    expect(router.url).toBe('/access-denied');
+    http.verify();
+  });
+
+  it.each(['retryable conflict', 'network timeout'])(
+    'keeps the draft, ETag and unload protection after a %s',
+    async (failure) => {
+      const { harness, http, request, field } = await submitChange();
+      if (failure === 'network timeout') request.error(new ProgressEvent('timeout'));
+      else request.flush({ retriable: true, operation_id: 'EDIT' }, { status: 409, statusText: 'Conflict' });
+      harness.detectChanges();
+      expect(field.value).toBe('Updated');
+      expect(harness.routeNativeElement!.querySelector('form')!.hasAttribute('inert')).toBe(false);
+      const unload = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(unload);
+      expect(unload.defaultPrevented).toBe(true);
+      http.expectNone(root);
+      harness
+        .routeNativeElement!.querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      const retry = await vi.waitFor(() => http.expectOne({ method: 'PATCH', url: root }));
+      expect(retry.request.headers.get('If-Match')).toBe('"7"');
+      retry.flush({ retriable: true }, { status: 503, statusText: 'Unavailable' });
+      http.verify();
+    },
+  );
+
+  it('admits through one Header, displays loading until both reads settle and returns to Creditor on clean Cancel', async () => {
+    const { harness, http, router } = await startChange();
+    const page = harness.routeNativeElement!;
+    expect(router.url).toBe(change);
+    expect(page.querySelector('output')?.textContent).toContain('Loading Minor creditor details');
+    http.expectNone(root + '/at-a-glance');
+    finishChange(http, harness);
+    const returned = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    page.querySelector<HTMLAnchorElement>(cancel)!.click();
+    (await pendingHeader(http)).flush(header);
+    await returned;
+    expect(router.url).toBe(details + '#creditor');
+    harness.detectChanges();
+    http.expectOne(root).flush(fullDetails);
+    http.verify();
+  });
+
+  it('recovers interrupted editor setup after a rejected navigation', async () => {
+    const { harness, http, router } = await startChange();
+    const pending = http.expectOne(root);
+    const reference = http.expectOne(countryUrl);
+    expect(await router.navigateByUrl('/blocked')).toBe(false);
+    expect(pending.cancelled).toBe(true);
+    if (!reference.cancelled) reference.flush(countries);
+    else http.expectOne(countryUrl).flush(countries);
+    http.expectOne(root).flush(editorDetails, { headers: { ETag: '"7"' } });
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('form')).not.toBeNull();
+    http.verify();
+  });
+
+  it.each(['identity', 'version', 'countries'])(
+    'refuses editor setup on invalid %s without a write',
+    async (failure) => {
+      const { harness, http } = await startChange();
+      http.expectOne(root).flush(failure === 'identity' ? { ...editorDetails, partyId: 123 } : editorDetails, {
+        headers: { ETag: failure === 'version' ? '' : '"7"' },
+      });
+      http.expectOne(countryUrl).flush(failure === 'countries' ? { count: 0, refData: [] } : countries);
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+      expect(harness.routeNativeElement!.textContent).toContain('There was a problem');
+      http.verify();
+    },
+  );
 
   it('renders the real action-denial page and returns to Creditor after direct entry', async () => {
     const { harness, http, router } = await navigate(account + '/creditor/change/permission-denied', { unit: 45 });
@@ -698,7 +857,7 @@ describe('Minor Creditor account navigation and display', () => {
       (await pendingHeader(http)).flush(header);
       expect(await recovered).toBe(true);
       harness.detectChanges();
-      expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toContain('Change Minor creditor details');
+      finishChange(http, harness);
       http.verify();
     },
   );
@@ -731,24 +890,83 @@ describe('Minor Creditor account navigation and display', () => {
     http.verify();
   });
 
-  it.each(['', '/permission-denied'])(
-    'keeps the Change return ID current when the %s route is reused',
-    async (suffix) => {
-      const { harness, http, router } = await navigate(account + '/creditor/change' + suffix, {
-        preload: suffix ? undefined : async (http) => (await pendingHeader(http)).flush(header),
-      });
-      const nextAccount = account.replace('11751', '11752');
-      const next = router.navigateByUrl(nextAccount + '/creditor/change' + suffix);
-      if (!suffix)
-        (await pendingHeader(http, root.replace('11751', '11752'))).flush({ ...header, creditorAccountId: 11752 });
-      await next;
+  it('keeps Go back current on the reused permission-denied route', async () => {
+    const suffix = '/creditor/change/permission-denied';
+    const { harness, http, router } = await navigate(account + suffix);
+    const next = account.replace('11751', '11752');
+    await router.navigateByUrl(next + suffix);
+    harness.detectChanges();
+    expect(
+      harness.routeNativeElement!.querySelector('#minor-creditor-account-change-return')?.getAttribute('href'),
+    ).toBe(next + '/details#creditor');
+    http.verify();
+  });
+
+  it.each(['UK bank account', 'Non-UK bank account'])(
+    'never carries a previous None into the PATCH for a reused account with withheld %s details',
+    async (type) => {
+      const { harness, http, router } = await startChange();
+      http
+        .expectOne(root)
+        .flush({ ...editorDetails, bank: { type: 'None or not applicable' } }, { headers: { ETag: '"7"' } });
+      http.expectOne(countryUrl).flush(countries);
       harness.detectChanges();
-      expect(
-        harness.routeNativeElement!.querySelector('#minor-creditor-account-change-return')?.getAttribute('href'),
-      ).toBe(nextAccount + '/details#creditor');
+      expect(harness.routeNativeElement!.textContent).toContain('None or not applicable');
+
+      const api = root.replace('11751', '11752');
+      const identity = { creditorAccountId: 11752, partyId: 117520 };
+      const navigation = router.navigateByUrl(change.replace('11751', '11752'));
+      (await pendingHeader(http, api)).flush({ ...header, ...identity });
+      await navigation;
+      harness.detectChanges();
+      http.expectOne(api).flush({ ...editorDetails, ...identity, bank: { type } }, { headers: { ETag: '"9"' } });
+      harness.detectChanges();
+      const page = harness.routeNativeElement!;
+      expect(page.textContent).toContain(type);
+      expect(page.textContent).not.toContain('None or not applicable');
+      const line = page.querySelector<HTMLInputElement>('#' + F.addressLine1)!;
+      line.value = 'New address';
+      line.dispatchEvent(new Event('input', { bubbles: true }));
+      page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      const request = await vi.waitFor(() => http.expectOne({ method: 'PATCH', url: api }));
+      const { minor_creditor_details: amendment } = JSON.parse(request.request.body);
+      expect(amendment).toMatchObject({ party_id: '117520', address_details: { address_line_1: 'New address' } });
+      expect(amendment).not.toHaveProperty('bank_account_details');
+      expect(request.request.headers.get('If-Match')).toBe('"9"');
+      request.flush({ retriable: true }, { status: 503, statusText: 'Unavailable' });
       http.verify();
     },
   );
+
+  it('removes the previous editor and returns to the current account after reuse', async () => {
+    const { harness, http, router } = await startChange();
+    finishChange(http, harness);
+    const next = account.replace('11751', '11752');
+    const api = root.replace('11751', '11752');
+    const navigation = router.navigateByUrl(next + '/creditor/change');
+    const identity = { creditorAccountId: 11752, partyId: 117520 };
+    const nextHeader = { ...header, ...identity };
+    (await pendingHeader(http, api)).flush(nextHeader);
+    await navigation;
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
+    http
+      .expectOne(api)
+      .flush(
+        { ...editorDetails, ...identity, name: { forenames: 'Next', surname: 'Example' } },
+        { headers: { ETag: '"9"' } },
+      );
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector<HTMLInputElement>('#' + F.firstNames)?.value).toBe('Next');
+    const returned = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    harness.routeNativeElement!.querySelector<HTMLAnchorElement>(cancel)!.click();
+    (await pendingHeader(http, api)).flush(nextHeader);
+    await returned;
+    expect(router.url).toBe(next + '/details#creditor');
+    harness.detectChanges();
+    http.expectOne(api).flush({ ...fullDetails, ...identity });
+    http.verify();
+  });
 
   it('keeps forward Refresh access when rejected navigation resumes a slow entry read', async () => {
     const { harness, http, router } = await navigate(details + '#creditor', {

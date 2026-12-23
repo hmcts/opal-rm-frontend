@@ -1,9 +1,9 @@
 import type { IAbstractFormBaseFieldErrors } from '@hmcts/opal-frontend-common/components/abstract/abstract-form-base/interfaces';
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as F } from './cases-create-casefile-minor-creditor-field-names.constant';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from './cases-minor-creditor-field-names.constant';
 
 const error = (message: string, priority: number) => ({ message, priority });
 
-export const CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_ERRORS: IAbstractFormBaseFieldErrors = {
+export const CASES_MINOR_CREDITOR_FIELD_ERRORS: IAbstractFormBaseFieldErrors = {
   [F.creditorType]: {
     required: error('Select minor creditor type', 1),
     invalidSelection: error('Select minor creditor type', 2),

@@ -1,4 +1,4 @@
-import { CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES as MINOR_FIELDS } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-minor-creditor-details/constants/cases-create-casefile-minor-creditor-field-names.constant';
+import { CASES_MINOR_CREDITOR_FIELD_NAMES as MINOR_FIELDS } from 'src/app/flows/cases/components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
 import { CASES_CREATE_CASEFILE_ORDER_DETAILS_FIELD_NAMES as ORDER_FIELDS } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-details/constants/cases-create-casefile-order-details-field-names.constant';
 import { CASES_CREATE_CASEFILE_CASE_TYPE_FIELD_NAMES } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-case-type/constants/cases-create-casefile-case-type-field-names.constant';
 import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES } from 'src/app/flows/cases/components/cases-central-authority-form/constants/cases-central-authority-field-names.constant';

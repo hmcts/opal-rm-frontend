@@ -1,3 +1,4 @@
+import { creditorEditorDetails, interceptCountries } from './minor-creditor-change.setup';
 import type { Router } from '@angular/router';
 import { MinorCreditorAccountDetailsSelectors as S } from '../../../shared/selectors/minor-creditor-account-details.selectors';
 import { setupMinorCreditorOverview } from './minor-creditor-overview.setup';
@@ -24,6 +25,12 @@ function interceptDetails(body: MinorCreditorAccountDetails = details, etag = '"
   cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, ok(accountHeader)).as('header');
   cy.intercept({ method: 'GET', pathname: root }, ok(body, etag)).as('details');
   cy.intercept({ method: 'GET', pathname: root + '/at-a-glance' }, ok(summary)).as('summary');
+}
+
+function expectEditor() {
+  cy.wait('@details');
+  cy.get(S.field('first_names')).should('be.visible').and('have.value', 'Synthetic');
+  cy.get('#primaryNavigation').should('not.exist');
 }
 
 describe('PO-11762 Minor Creditor tab', () => {
@@ -62,7 +69,8 @@ describe('PO-11762 Minor Creditor tab', () => {
     'AC5, AC6. reaches Change with native Tab and Enter, hides primary navigation and returns with Cancel',
     { tags: buildTags() },
     () => {
-      interceptDetails();
+      interceptDetails(creditorEditorDetails);
+      interceptCountries();
       setupMinorCreditorOverview(path);
       cy.get(S.creditorCard).should('be.visible');
       cy.get(S.accountHeading).should('be.focused');
@@ -75,9 +83,8 @@ describe('PO-11762 Minor Creditor tab', () => {
       cy.press(Cypress.Keyboard.Keys.TAB);
       cy.get(S.creditorChange).should('be.focused');
       cy.press(Cypress.Keyboard.Keys.ENTER);
-      cy.contains('h1', 'Change Minor creditor details');
-      cy.get('#primaryNavigation').should('not.exist');
-      cy.get(S.changeReturn).should('have.attr', 'href', path).and('contain.text', 'Cancel').click();
+      expectEditor();
+      cy.get(S.editCancel).should('contain.text', 'Cancel').click();
       route().should('eq', path);
       cy.get(S.creditorCard).should('be.visible');
       cy.get('#primaryNavigation').should('be.visible');
@@ -231,15 +238,17 @@ describe('PO-11762 Minor Creditor tab', () => {
   );
 
   for (const destination of [
-    { url: change, heading: 'Change Minor creditor details' },
+    { url: change, heading: 'Minor creditor details' },
     { url: change + '/permission-denied', heading: 'You do not have permission for this' },
   ]) {
     it('AC3, AC6. hides primary navigation on direct entry to ' + destination.url, { tags: buildTags() }, () => {
-      interceptDetails();
+      interceptDetails(creditorEditorDetails);
+      interceptCountries();
       setupMinorCreditorOverview(destination.url);
       cy.contains('h1', destination.heading);
       cy.get('#primaryNavigation').should('not.exist');
-      cy.get(S.changeReturn).should('have.attr', 'href', path);
+      if (destination.url === change) expectEditor();
+      else cy.get(S.changeReturn).should('have.attr', 'href', path);
     });
   }
 
@@ -305,7 +314,8 @@ describe('PO-11762 Minor Creditor tab', () => {
     'AC3, AC4. retains the card and operation code after failed Change setup and recovers on reselection',
     { tags: buildTags() },
     () => {
-      interceptDetails();
+      interceptDetails(creditorEditorDetails);
+      interceptCountries();
       let reads = 0;
       cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, (request) =>
         request.reply(
@@ -315,12 +325,15 @@ describe('PO-11762 Minor Creditor tab', () => {
         ),
       );
       setupMinorCreditorOverview(path);
+      cy.wait('@details');
       cy.get(S.creditorChange).click();
       cy.contains('Error code: CREDITOR-CHANGE');
       route().should('eq', path);
       cy.get(S.creditorCard).should('be.visible');
       cy.get(S.creditorChange).click();
-      cy.contains('h1', 'Change Minor creditor details');
+      expectEditor();
+      cy.get('body').should('not.contain.text', 'CREDITOR-CHANGE');
+      cy.get('@details.all').should('have.length', 2);
     },
   );
 
@@ -518,10 +531,12 @@ describe('PO-11762 Minor Creditor tab', () => {
       'AC3, AC6. returns to the current account after reusing ' + (denied ? 'Go back' : 'Cancel'),
       { tags: buildTags() },
       () => {
-        interceptDetails();
+        interceptDetails(creditorEditorDetails);
+        interceptCountries();
         const suffix = '/creditor/change' + (denied ? '/permission-denied' : '');
         setupMinorCreditorOverview(base + suffix, true, denied ? 45 : 44);
-        cy.get(S.changeReturn).should('have.attr', 'href', path);
+        if (denied) cy.get(S.changeReturn).should('have.attr', 'href', path);
+        else expectEditor();
         const nextBase = base.replace('11751', '11752');
         cy.intercept(
           { method: 'GET', pathname: root.replace('11751', '11752') + '/header-summary' },
@@ -529,13 +544,18 @@ describe('PO-11762 Minor Creditor tab', () => {
         ).as('nextAccountHeader');
         cy.intercept(
           { method: 'GET', pathname: root.replace('11751', '11752') },
-          ok({ ...details, creditorAccountId: 11752 }),
+          ok({ ...creditorEditorDetails, creditorAccountId: 11752, name: { forenames: 'Next', surname: 'Example' } }),
         );
         cy.get<Router>('@minorCreditorRouter').then((router) => router.navigateByUrl(nextBase + suffix));
         route().should('eq', nextBase + suffix);
-        cy.get(S.changeReturn)
-          .should('have.attr', 'href', nextBase + '/details#creditor')
-          .click();
+        if (denied)
+          cy.get(S.changeReturn)
+            .should('have.attr', 'href', nextBase + '/details#creditor')
+            .click();
+        else {
+          cy.get(S.field('first_names')).should('have.value', 'Next');
+          cy.get(S.editCancel).click();
+        }
         route().should('eq', nextBase + '/details#creditor');
         cy.get(S.creditorCard).should('be.visible');
       },
@@ -727,7 +747,8 @@ describe('PO-11762 Minor Creditor tab', () => {
     'AC3, AC4, AC5. restores keyboard focus to Change after its setup fails and allows reselection',
     { tags: buildTags() },
     () => {
-      interceptDetails();
+      interceptDetails(creditorEditorDetails);
+      interceptCountries();
       let reads = 0;
       cy.intercept({ method: 'GET', pathname: root + '/header-summary' }, (request) =>
         request.reply(
@@ -737,6 +758,7 @@ describe('PO-11762 Minor Creditor tab', () => {
         ),
       );
       setupMinorCreditorOverview(path);
+      cy.wait('@details');
       cy.get(S.creditorCard).should('be.visible');
       cy.get(S.accountHeading).should('be.focused');
       for (let step = 0; step < 4; step++) cy.press(Cypress.Keyboard.Keys.TAB);
@@ -746,7 +768,9 @@ describe('PO-11762 Minor Creditor tab', () => {
       route().should('eq', path);
       cy.get(S.creditorChange).should('be.visible').and('be.focused');
       cy.press(Cypress.Keyboard.Keys.ENTER);
-      cy.contains('h1', 'Change Minor creditor details');
+      expectEditor();
+      cy.get('body').should('not.contain.text', 'CREDITOR-KEYBOARD-CHANGE');
+      cy.get('@details.all').should('have.length', 2);
     },
   );
 });

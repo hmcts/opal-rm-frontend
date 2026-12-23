@@ -1,4 +1,4 @@
-export const CASES_CREATE_CASEFILE_MINOR_CREDITOR_FIELD_NAMES = {
+export const CASES_MINOR_CREDITOR_FIELD_NAMES = {
   creditorType: 'create_casefile_minor_creditor_type',
   title: 'create_casefile_minor_creditor_title',
   firstNames: 'create_casefile_minor_creditor_first_names',

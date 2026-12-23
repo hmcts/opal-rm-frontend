@@ -7,7 +7,7 @@ import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/c
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { canViewAccountDetails } from '../utils/account-details-access';
-import { ACCOUNT_DETAILS_FLAG } from './cases-account-details-root.constant';
+import { ACCOUNT_DETAILS_FLAG, MINOR_CREDITOR_ACCOUNT_ID_PARAM } from './cases-account-details-root.constant';
 
 export const creditorAccountGuard: CanActivateFn = async (route, state) => {
   const router = inject(Router);
@@ -21,7 +21,7 @@ export const creditorAccountGuard: CanActivateFn = async (route, state) => {
   if (server && enabled === undefined) return false;
   if (enabled !== true) return router.createUrlTree([PAGES_ROUTING_PATHS.children.accessDenied]);
 
-  if (!creditorRouteId(route.paramMap.get('creditorAccountId'))) {
+  if (!creditorRouteId(route.paramMap.get(MINOR_CREDITOR_ACCOUNT_ID_PARAM))) {
     return router.createUrlTree([PAGES_ROUTING_PATHS.children.internalServerError]);
   }
 

@@ -363,6 +363,31 @@ describe('Respondent account routes', () => {
     },
   );
 
+  it('selects and reloads At a glance on empty fragment entry and return from Respondent', async () => {
+    flags.set({ [key]: true });
+    const details = root + '/details';
+    const harness = await RouterTestingHarness.create(details + '#');
+    const router = TestBed.inject(Router);
+    const currentTab = () => harness.routeNativeElement?.querySelector('a[aria-current="page"]')?.textContent?.trim();
+    expect(router.routerState.snapshot.root.fragment).toBe('');
+    expect(currentTab()).toBe('At a glance');
+    expect(getSummary).toHaveBeenCalledExactlyOnceWith(11748);
+    expect(getParty).not.toHaveBeenCalled();
+    expect(getAuthority).not.toHaveBeenCalled();
+
+    await harness.navigateByUrl(details + '#respondent');
+    expect(currentTab()).toBe('Respondent');
+    expect(getParty).toHaveBeenCalledOnce();
+    expect(getSummary).toHaveBeenCalledOnce();
+
+    await harness.navigateByUrl(details + '#');
+    expect(router.routerState.snapshot.root.fragment).toBe('');
+    expect(currentTab()).toBe('At a glance');
+    expect(getSummary.mock.calls).toEqual([[11748], [11748]]);
+    expect(getParty).toHaveBeenCalledOnce();
+    expect(getAuthority).not.toHaveBeenCalled();
+  });
+
   it('reloads At a glance on re-entry and compares its version against the retained Header', async () => {
     const updatedComment = 'Updated synthetic account comment.';
     const returningSummary = new Subject<{ body: typeof RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK; etag: string }>();

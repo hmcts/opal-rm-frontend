@@ -232,7 +232,9 @@ describe('Maintenance reference data', () => {
         const error = vi.fn();
         pending.subscribe({ next, error });
         const late = expectRead();
+        const clear = vi.spyOn(client, 'clearAllCaches');
         client.ngOnDestroy();
+        expect(clear).toHaveBeenCalledOnce();
         if (outcome === 'success') {
           late.flush(body);
           expect(next).toHaveBeenCalledExactlyOnceWith(body);

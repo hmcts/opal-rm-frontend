@@ -126,6 +126,31 @@ describe('Major Creditor account navigation and display', () => {
     http.verify();
   });
 
+  it('keeps At a glance read-only on direct entry with #creditor', async () => {
+    const { harness, http, router } = await navigate(details + '#creditor', {
+      preload: async (http) => {
+        const global = TestBed.inject(GlobalStore);
+        const user = structuredClone(global.userState());
+        user.business_unit_users[0].permissions.push(
+          { permission_id: 7, permission_name: 'Account Maintenance' },
+          { permission_id: 32, permission_name: 'Notes' },
+        );
+        global.setUserState(user);
+        await enterOverview(http);
+      },
+    });
+    const page = harness.routeNativeElement!;
+    expect(router.routerState.snapshot.root.fragment).toBe('creditor');
+    expect(page.querySelector('#major-creditor-account-tabs [aria-current="page"]')?.textContent?.trim()).toBe(
+      'At a glance',
+    );
+    expect(page.querySelector('#major-creditor-payment-method')?.textContent).toContain(summary.paymentMethod);
+    expect(page.textContent).not.toContain('Change');
+    expect(page.textContent).not.toContain('Add account note');
+    http.expectNone(root);
+    http.verify();
+  });
+
   it('requires Header before opening Details and shows loading while Summary is pending', async () => {
     const { harness, http } = await navigate(details, {
       preload: async (http) => {

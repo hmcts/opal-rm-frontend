@@ -415,6 +415,29 @@ describe('Applicant account navigation and display', () => {
     http.verify();
   });
 
+  it('selects and reloads At a glance on empty fragment entry and return from Applicant', async () => {
+    const { harness, http, router } = await navigate(details + '#', { preload: enterOverview });
+    const currentTab = () =>
+      harness.routeNativeElement?.querySelector('#applicant-account-tabs [aria-current="page"]')?.textContent?.trim();
+    expect(router.routerState.snapshot.root.fragment).toBe('');
+    expect(currentTab()).toBe('At a glance');
+    http.expectNone(root);
+
+    await harness.navigateByUrl(details + '#applicant');
+    http.expectOne(root).flush(fullDetails);
+    harness.detectChanges();
+    expect(currentTab()).toBe('Applicant');
+    http.expectNone(root + '/at-a-glance');
+
+    await harness.navigateByUrl(details + '#');
+    http.expectOne(root + '/at-a-glance').flush(summary);
+    harness.detectChanges();
+    expect(router.routerState.snapshot.root.fragment).toBe('');
+    expect(currentTab()).toBe('At a glance');
+    http.expectNone(root);
+    http.verify();
+  });
+
   it('cancels the re-entry Summary when leaving the tab and reads it again on return', async () => {
     const { harness, http, router } = await navigate(details, { preload: enterOverview });
     await router.navigateByUrl(details + '#applicant');

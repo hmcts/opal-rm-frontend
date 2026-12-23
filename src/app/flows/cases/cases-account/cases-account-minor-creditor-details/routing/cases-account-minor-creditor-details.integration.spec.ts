@@ -395,6 +395,31 @@ describe('Minor Creditor account navigation and display', () => {
     http.verify();
   });
 
+  it('selects and reloads At a glance on empty fragment entry and return from Creditor', async () => {
+    const { harness, http, router } = await navigate(details + '#', { preload: enterOverview });
+    const currentTab = () =>
+      harness.routeNativeElement
+        ?.querySelector('#minor-creditor-account-tabs [aria-current="page"]')
+        ?.textContent?.trim();
+    expect(router.routerState.snapshot.root.fragment).toBe('');
+    expect(currentTab()).toBe('At a glance');
+    http.expectNone(root);
+
+    await harness.navigateByUrl(details + '#creditor');
+    http.expectOne(root).flush(fullDetails);
+    harness.detectChanges();
+    expect(currentTab()).toBe('Creditor');
+    http.expectNone(root + '/at-a-glance');
+
+    await harness.navigateByUrl(details + '#');
+    http.expectOne(root + '/at-a-glance').flush(summary);
+    harness.detectChanges();
+    expect(router.routerState.snapshot.root.fragment).toBe('');
+    expect(currentTab()).toBe('At a glance');
+    http.expectNone(root);
+    http.verify();
+  });
+
   it('cancels the re-entry Summary when leaving the tab and reads it again on return', async () => {
     const { harness, http, router } = await navigate(details, { preload: enterOverview });
     await router.navigateByUrl(details + '#creditor');

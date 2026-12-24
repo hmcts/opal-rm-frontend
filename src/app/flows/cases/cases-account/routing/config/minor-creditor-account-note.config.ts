@@ -2,7 +2,7 @@ import { map } from 'rxjs';
 import type { AccountNoteConfig } from '../interfaces/account-note-config.interface';
 import { noteHeader } from '../resolvers/account-note-add.resolver';
 import {
-  MINOR_CREDITOR_ACCOUNT_ID_PARAM,
+  CREDITOR_ACCOUNT_ID_PARAM,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_TAB,
 } from '../constants/cases-account-routing-paths.constant';
@@ -12,7 +12,7 @@ export const minorCreditorNote: AccountNoteConfig = {
   action: 'note',
   entity: 'note',
   recordType: 'minor creditor account',
-  idParam: MINOR_CREDITOR_ACCOUNT_ID_PARAM,
+  idParam: CREDITOR_ACCOUNT_ID_PARAM,
   accountRoute: MINOR_CREDITOR_ACCOUNT_ROUTE,
   tabs: [MINOR_CREDITOR_ACCOUNT_TAB],
   navigationInfo: {},

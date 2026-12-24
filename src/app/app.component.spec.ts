@@ -4,7 +4,7 @@ import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
 import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-service';
 import { SessionService } from '@hmcts/opal-frontend-common/services/session-service';
 import { CasesAccountComponent } from './flows/cases/cases-account/cases-account.component';
-import { casesAccountDetailsRoutes } from './flows/cases/cases-account/routing/cases-account-details.routes';
+import { casesAccountRoute } from '@routing/pages/pages.routes';
 import {
   RESPONDENT_ACCOUNT_HEADER_MOCK as respondentHeader,
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as respondentSummary,
@@ -129,7 +129,7 @@ describe('AppComponent account routing', () => {
     const version = { headers: { ETag: '"current"' } };
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([...casesAccountDetailsRoutes, { path: 'dashboard', component: DummyDashboardRouteComponent }]),
+        provideRouter([casesAccountRoute, { path: 'dashboard', component: DummyDashboardRouteComponent }]),
         provideLocationMocks(),
         provideHttpClient(),
         provideHttpClientTesting(),

@@ -25,7 +25,7 @@ import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_HEADER_MOCK,
 } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { casesAccountDetailsRoutes } from './cases-account-details.routes';
+import { casesAccountRoute } from '@routing/pages/pages.routes';
 import { respondentAccountDenialRecoveryRoutes } from '../../../../pages/routing/respondent-account-denial-recovery.routes';
 
 @Component({ selector: 'app-test-respondent-permission-denied', template: '<h1>Permission denied</h1>' })
@@ -67,7 +67,7 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
         provideRouter(
           [
             ...respondentAccountDenialRecoveryRoutes,
-            ...casesAccountDetailsRoutes,
+            casesAccountRoute,
             ...approvedPaths.map((path) => ({ path, component: ApprovedCasesPage })),
             { path: 'error/permission-denied', loadComponent: loadError },
             { path: 'destination', component: PermissionDeniedPage, canActivate: [destinationGuard] },

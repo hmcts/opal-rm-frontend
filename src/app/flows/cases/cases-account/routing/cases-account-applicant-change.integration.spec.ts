@@ -19,7 +19,7 @@ import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-
 import { APPLICANT_EDIT_DETAILS_MOCK as details } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
 import { APPLICANT_EDIT_COUNTRIES_MOCK as countries } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import type { ApplicantAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
-import { casesAccountDetailsRoutes } from './cases-account-details.routes';
+import { casesAccountRoute } from '@routing/pages/pages.routes';
 
 @Component({ template: '<h1>Destination</h1>' })
 class DestinationPage {}
@@ -37,7 +37,7 @@ describe('Applicant Change through real routes and HTTP errors', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([
-          ...casesAccountDetailsRoutes,
+          casesAccountRoute,
           ...commonRouting,
           { path: 'destination', component: DestinationPage, canActivate: [() => destination] },
         ]),

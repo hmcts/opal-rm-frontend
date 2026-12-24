@@ -26,7 +26,7 @@ import {
 } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { RESPONDENT_AUTHORITY_MOCKS as authorities } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
-import { casesAccountDetailsRoutes } from './routing/cases-account-details.routes';
+import { casesAccountRoute } from '@routing/pages/pages.routes';
 import { CasesAccountComponent } from './cases-account.component';
 
 @Component({ template: '' })
@@ -160,7 +160,7 @@ describe.each(editors)('$role $path ($field) through the account outlet', (edito
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
-        provideRouter([...casesAccountDetailsRoutes, ...commonRouting]),
+        provideRouter([casesAccountRoute, ...commonRouting]),
         provideHttpClient(withInterceptors([httpErrorInterceptor])),
         provideHttpClientTesting(),
         { provide: AppInsightsService, useValue: { logException: vi.fn() } },

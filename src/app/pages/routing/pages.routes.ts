@@ -1,4 +1,4 @@
-import { casesAccountDetailsRoutes } from '@app/flows/cases/cases-account/routing/cases-account-details.routes';
+import { CASES_ACCOUNT_DETAILS_ROOT } from '@app/flows/cases/cases-account/routing/constants/cases-account-routing-paths.constant';
 import { CasesDraftCasefileStore } from '@app/flows/cases/cases-draft/stores/cases-draft-casefile.store';
 import { inject } from '@angular/core';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
@@ -14,7 +14,7 @@ import { release1cRmCreateCaseFilesFeatureFlagGuard } from '@app/flows/cases/uti
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import { casesDraftAccessGuard } from '@app/flows/cases/cases-draft/routing/guards/cases-draft-access.guard';
 import { CASES_DRAFT_ROUTING_PATHS } from '@app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
-import { Routes } from '@angular/router';
+import type { Route, Routes } from '@angular/router';
 import { PAGES_ROUTING_PATHS } from './constants/routing-paths.constant';
 import { DASHBOARD_ROUTING_PATHS } from '../dashboard/constants/dashboard-routing-paths.constant';
 import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
@@ -26,6 +26,14 @@ import { canDeactivateGuard } from '@hmcts/opal-frontend-common/guards/can-deact
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from '@app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { routing as casesCreateCasefileRouting } from '@app/flows/cases/cases-create-casefile/routing/cases-create-casefile.routes';
+
+export const casesAccountRoute: Route = {
+  path: CASES_ACCOUNT_DETAILS_ROOT,
+  loadComponent: () =>
+    import('../../flows/cases/cases-account/cases-account.component').then((m) => m.CasesAccountComponent),
+  loadChildren: () => import('../../flows/cases/cases-account/routing/cases-account.routes').then((m) => m.routing),
+  data: { sectionKey: 'cases' },
+};
 
 export const routing: Routes = [
   { path: '', redirectTo: PAGES_ROUTING_PATHS.children.dashboard, pathMatch: 'full' },
@@ -41,7 +49,7 @@ export const routing: Routes = [
     canActivate: [authGuard, accountGuard, dashboardTypeGuard, dashboardSectionPermissionsGuard],
   },
   ...casesDraftCheckerRouting,
-  ...casesAccountDetailsRoutes,
+  casesAccountRoute,
   {
     path: CASES_DRAFT_ROUTING_PATHS.root,
     loadChildren: () =>

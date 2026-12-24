@@ -21,7 +21,7 @@ import {
       [returnRoute]="details()"
       [returnFragment]="returnFragment"
       [returnInfo]="cancelInfo"
-      [linkText]="cancelText"
+      [linkText]="linkText"
     />
   `,
 })
@@ -32,9 +32,9 @@ export class CasesAccountRespondentPermissionDeniedComponent {
     { initialValue: this.route.parent!.snapshot.paramMap.get('respondentAccountId') },
   );
   protected readonly cancelInfo = RESPONDENT_ACTION_CANCEL_INFO;
-  readonly heading = this.route.snapshot.data['actionHeading'] as string;
+  readonly heading = this.route.snapshot.data['heading'] as string;
   readonly details = computed(() => [RESPONDENT_ACCOUNT_ROUTE, this.accountId(), 'details']);
-  readonly cancelText = this.route.snapshot.data['cancelText'] ?? 'Cancel';
+  readonly linkText = this.route.snapshot.data['linkText'] as string;
   readonly returnFragment = respondentAccountReturnFragment(
     respondentAccountTab(this.route.snapshot.data['returnTab']),
   );

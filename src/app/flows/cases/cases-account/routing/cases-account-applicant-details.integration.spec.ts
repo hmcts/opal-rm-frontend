@@ -25,7 +25,7 @@ import type { AccountEditorRouteLoad } from './interfaces/account-editor-route-l
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
 import type { AccountNoteHeader } from './interfaces/account-note-header.interface';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
-import { casesAccountDetailsRoutes } from './cases-account-details.routes';
+import { casesAccountRoute } from '@routing/pages/pages.routes';
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   APPLICANT_ACCOUNT_HEADER_MOCK as header,
@@ -78,7 +78,7 @@ describe('Applicant account navigation and display', () => {
         provideLocationMocks(),
         provideRouter(
           [
-            ...casesAccountDetailsRoutes,
+            casesAccountRoute,
             { path: 'blocked', canActivate: [() => false], component: ErrorPage },
             { path: 'access-denied', component: ErrorPage },
             { path: 'error/internal-server', component: ErrorPage },

@@ -7,7 +7,7 @@ import type { MinorCreditorAccountHeaderSummary } from '../../../../services/opa
 import type { MinorCreditorAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
 import { createAccountEditorResolver, readEditorCountries } from './account-editor.resolver';
 import {
-  MINOR_CREDITOR_ACCOUNT_ID_PARAM,
+  CREDITOR_ACCOUNT_ID_PARAM,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
 } from '../constants/cases-account-routing-paths.constant';
 import { MinorCreditorAccountChangeMapperService } from '../../cases-account-minor-creditor-details/services/minor-creditor-account-change-mapper.service';
@@ -24,7 +24,7 @@ export const minorCreditorAccountChangeResolver = createAccountEditorResolver<
   const global = inject(GlobalStore);
   return {
     admission: {
-      idParam: MINOR_CREDITOR_ACCOUNT_ID_PARAM,
+      idParam: CREDITOR_ACCOUNT_ID_PARAM,
       accountRoute: MINOR_CREDITOR_ACCOUNT_ROUTE,
       entity: 'creditor',
       header: (maintenance, id) => maintenance.getMinorCreditorAccountHeaderSummary(id),

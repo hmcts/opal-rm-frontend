@@ -14,7 +14,7 @@ import { OpalUserService } from '@hmcts/opal-frontend-common/services/opal-user-
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { of } from 'rxjs';
-import { casesAccountDetailsRoutes } from './cases-account-details.routes';
+import { casesAccountRoute } from '@routing/pages/pages.routes';
 import {
   MAJOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   MAJOR_CREDITOR_ACCOUNT_HEADER_MOCK as header,
@@ -54,7 +54,7 @@ describe('Major Creditor account navigation and display', () => {
         provideLocationMocks(),
         provideRouter(
           [
-            ...casesAccountDetailsRoutes,
+            casesAccountRoute,
             { path: 'origin', component: ErrorPage },
             { path: 'access-denied', component: ErrorPage },
             { path: 'rejected-navigation', canActivate: [() => false], component: ErrorPage },

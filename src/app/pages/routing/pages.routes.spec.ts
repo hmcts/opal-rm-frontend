@@ -30,13 +30,15 @@ describe('page routes', () => {
       useFactory: expect.any(Function),
     });
   });
-  it('keeps primary navigation on Applicant Details and hides it for account actions', () => {
+  it('keeps primary navigation on Applicant Details and hides it for account actions', async () => {
     const route = routing.find((candidate) => candidate.path === 'cases/account');
     expect(route?.data).toEqual({ sectionKey: 'cases' });
-    const respondent = route?.children?.find(({ path }) => path === 'respondent/:respondentAccountId');
-    const applicant = route?.children?.find(({ path }) => path === 'applicant/:applicantAccountId');
-    const minorCreditor = route?.children?.find(({ path }) => path === 'minor-creditor/:creditorAccountId');
-    const majorCreditor = route?.children?.find(({ path }) => path === 'major-creditor/:creditorAccountId');
+    const { routing: accounts } = await import('@app/flows/cases/cases-account/routing/cases-account.routes');
+    expect(await route?.loadChildren?.()).toBe(accounts);
+    const respondent = accounts.find(({ path }) => path === 'respondent/:respondentAccountId');
+    const applicant = accounts.find(({ path }) => path === 'applicant/:applicantAccountId');
+    const minorCreditor = accounts.find(({ path }) => path === 'minor-creditor/:creditorAccountId');
+    const majorCreditor = accounts.find(({ path }) => path === 'major-creditor/:creditorAccountId');
     for (const owner of [respondent, applicant, minorCreditor]) {
       const note = owner?.children?.find(({ path }) => path === 'note/add');
       expect(note?.children?.map(({ path }) => path)).toEqual(['', 'permission-denied']);

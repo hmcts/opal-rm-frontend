@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PERMISSIONS } from '@app/constants/permissions.constant';
 import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
-import { casesAccountDetailsRoutes } from '../routing/cases-account-details.routes';
+import { casesAccountRoute } from '@routing/pages/pages.routes';
 
 @Component({ template: '<h1>Destination</h1>' })
 class DestinationPage {}
@@ -36,7 +36,7 @@ describe('Respondent Change routed editor', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          ...casesAccountDetailsRoutes,
+          casesAccountRoute,
           ...commonRouting,
           { path: 'destination', component: DestinationPage, canActivate: [() => destinationGuard] },
           {

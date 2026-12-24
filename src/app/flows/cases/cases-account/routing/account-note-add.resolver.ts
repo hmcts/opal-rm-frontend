@@ -1,5 +1,5 @@
 import { inject, InjectionToken } from '@angular/core';
-import { Router } from '@angular/router';
+import { accountActionOrigin } from './account-change-context';
 import {
   isNonBlankString,
   isPositiveId,
@@ -18,14 +18,6 @@ export function noteHeader<Header extends { businessUnitId: number; accountNumbe
 ): AccountDetailsRead<AccountNoteHeader> {
   const { businessUnitId, accountNumber } = read.body;
   return { body: { businessUnitId, accountId, accountNumber, displayName }, etag: read.etag };
-}
-
-export function accountNoteOrigin(config: AccountNoteConfig) {
-  const navigation = inject(Router).currentNavigation();
-  const info = navigation?.trigger === 'popstate' ? navigation.extras.state : navigation?.extras.info;
-  if (!info || typeof info !== 'object' || !('returnTab' in info)) return undefined;
-  const tab = info.returnTab;
-  return typeof tab === 'string' && config.tabs.includes(tab) ? tab : undefined;
 }
 
 export function prepareAccountNote(
@@ -48,7 +40,7 @@ export function prepareAccountNote(
 export const accountNoteAddResolver = createAccountEditorResolver<AccountNoteHeader, never, AccountNoteAddEntry, never>(
   () => {
     const admission = inject(ACCOUNT_NOTE_CONFIG);
-    const tab = accountNoteOrigin(admission);
+    const tab = accountActionOrigin(admission.tabs);
     return {
       admission: { ...admission, noteOrigin: tab ? { returnTab: tab } : undefined },
       prepareHeader: (id, read) => prepareAccountNote(admission, id, read, tab),

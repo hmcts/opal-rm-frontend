@@ -666,6 +666,21 @@ describe('Respondent account routes', () => {
     harness.detectChanges();
     expect(cancel()?.getAttribute('href')).toBe(detailsUrl);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(heading);
+
+    // Recreate the account shell on history navigation from a different section.
+    await harness.navigateByUrl('/account-created');
+    expect(router.url).toBe('/account-created');
+    location.back();
+    await vi.waitFor(() => expect(router.url).toBe(actionUrl));
+    harness.detectChanges();
+    expect(cancel()?.getAttribute('href')).toBe(detailsUrl);
+    location.forward();
+    await vi.waitFor(() => expect(router.url).toBe('/account-created'));
+    location.back();
+    await vi.waitFor(() => expect(router.url).toBe(actionUrl));
+    harness.detectChanges();
+    cancel()!.click();
+    await vi.waitFor(() => expect(router.url).toBe(detailsUrl));
   });
 
   it.each([

@@ -3,7 +3,7 @@ import type { AccountNoteConfig } from '../../interfaces/account-note-config.int
 import { noteHeader } from '../../routing/account-note-add.resolver';
 import { accountDisplayName } from '../utils/respondent-account-display';
 import {
-  AUTHORITY_TAB,
+  RESPONDENT_ACTION_TABS,
   RESPONDENT_ACCOUNT_ID_PARAM,
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACTION_CANCEL_INFO,
@@ -15,7 +15,7 @@ export const respondentNote: AccountNoteConfig = {
   recordType: 'respondent account',
   idParam: RESPONDENT_ACCOUNT_ID_PARAM,
   accountRoute: RESPONDENT_ACCOUNT_ROUTE,
-  tabs: ['respondent', AUTHORITY_TAB],
+  tabs: RESPONDENT_ACTION_TABS,
   navigationInfo: RESPONDENT_ACTION_CANCEL_INFO,
   header: (service, id) =>
     service

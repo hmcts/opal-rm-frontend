@@ -4,6 +4,7 @@ export const RESPONDENT_ACCOUNT_ID_PARAM = 'respondentAccountId';
 export const CASE_TYPE_SEGMENT = 'case-type';
 export const COMMENT_SEGMENT = 'comment';
 export const AUTHORITY_TAB = 'authority';
+export const RESPONDENT_ACTION_TABS = ['respondent', AUTHORITY_TAB] as const;
 export const RESPONDENT_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_RESPONDENT_ROUTING_PATHS.root}`;
 export const RESPONDENT_ACCOUNT_DETAILS_FLAG = 'release-1c-rm-account-details';
 export const RESPONDENT_ACTION_CANCEL_INFO = Object.freeze({ restoreAccountFocus: true });

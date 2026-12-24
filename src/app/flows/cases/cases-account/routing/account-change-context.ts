@@ -78,6 +78,15 @@ export function readAccountChangeContext<Header extends { businessUnitId: number
   );
 }
 
+// Only a history traversal may restore state. Fresh loads can also carry stale browser state.
+export function accountActionOrigin(tabs: readonly string[]): string | undefined {
+  const navigation = inject(Router).currentNavigation();
+  const info = navigation?.trigger === 'popstate' ? navigation.extras.state : navigation?.extras.info;
+  if (!info || typeof info !== 'object' || !('returnTab' in info)) return undefined;
+  const tab = info.returnTab;
+  return typeof tab === 'string' && tabs.includes(tab) ? tab : undefined;
+}
+
 export function accountChangeRouteId(route: ActivatedRouteSnapshot, idParam: string): number {
   let accountRoute: ActivatedRouteSnapshot | null = route;
   while (accountRoute && !accountRoute.paramMap.has(idParam)) accountRoute = accountRoute.parent;

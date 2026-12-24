@@ -1,3 +1,4 @@
+import { accountActionOrigin } from '../../routing/account-change-context';
 import { accountNoteProviders, accountNoteRoute } from '../../routing/account-note-add.routes';
 import { respondentNote } from './respondent-account-note.config';
 import { CommentChangeStore } from '../stores/comment-change.store';
@@ -15,6 +16,7 @@ import { RespondentAccountChangeMapperService } from '../services/respondent-acc
 import { respondentAccountChangeCanDeactivateGuard } from './respondent-account-change-can-deactivate.guard';
 import {
   AUTHORITY_TAB,
+  RESPONDENT_ACTION_TABS,
   CASE_TYPE_SEGMENT,
   COMMENT_SEGMENT,
   RESPONDENT_ACCOUNT_ID_PARAM,
@@ -150,7 +152,7 @@ export const casesAccountRespondentRoutes: Routes = [
           actionHeading: 'You do not have permission for this',
           cancelText: 'Go back',
         },
-        resolve: { title: TitleResolver },
+        resolve: { title: TitleResolver, returnTab: () => accountActionOrigin(RESPONDENT_ACTION_TABS) },
       },
       {
         path: `${COMMENT_SEGMENT}/change`,

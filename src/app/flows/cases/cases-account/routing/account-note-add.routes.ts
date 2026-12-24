@@ -4,9 +4,9 @@ import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import type { AccountNoteConfig } from '../interfaces/account-note-config.interface';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { AccountNoteAddStore } from '../stores/account-note-add.store';
-import { accountChangeRouteId } from './account-change-context';
+import { accountActionOrigin, accountChangeRouteId } from './account-change-context';
 import { accountNoteAddCanDeactivateGuard } from './account-note-add-can-deactivate.guard';
-import { ACCOUNT_NOTE_CONFIG, accountNoteAddResolver, accountNoteOrigin } from './account-note-add.resolver';
+import { ACCOUNT_NOTE_CONFIG, accountNoteAddResolver } from './account-note-add.resolver';
 import { ACCOUNT_NOTE_PATH } from './cases-account-details-root.constant';
 
 export function accountNoteProviders(config: AccountNoteConfig) {
@@ -45,7 +45,7 @@ export function accountNoteRoute(
         path: 'permission-denied',
         loadComponent: loadDenied,
         data: { title: 'Permission denied', ...denial },
-        resolve: { title: TitleResolver, returnTab: () => accountNoteOrigin(config) },
+        resolve: { title: TitleResolver, returnTab: () => accountActionOrigin(config.tabs) },
       },
     ],
   };

@@ -25,7 +25,7 @@ describe('Submission confirmation', () => {
   [1280, 320].forEach((width) => {
     it(
       `AC1, AC2, AC3, AC5. should render confirmation and operate Create a new case at ${width}px`,
-      { tags: buildTags() },
+      { tags: buildTags('PO-9819') },
       () => {
         cy.viewport(width, 800);
         setupReview({ confirmation: true });
@@ -64,7 +64,7 @@ describe('Submission confirmation', () => {
   ['cancelled', 'rejected'].forEach((failure) => {
     it(
       `AC2, AC3, AC5. should preserve the confirmation marker and focus the error after ${failure} new-case navigation`,
-      { tags: buildTags() },
+      { tags: buildTags('PO-9819') },
       () => {
         setupReview({ confirmation: true, failNavigation: true });
         if (failure === 'rejected') {
@@ -99,7 +99,7 @@ describe('Submission confirmation', () => {
 
   it(
     'AC2, AC3. should prevent repeated new-case navigation while the first attempt is pending',
-    { tags: buildTags() },
+    { tags: buildTags('PO-9819') },
     () => {
       let finishNavigation!: (success: boolean) => void;
       const pending = new Cypress.Promise<boolean>((resolve) => {

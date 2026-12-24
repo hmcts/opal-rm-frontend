@@ -9,27 +9,12 @@ import {
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { asapScheduler, catchError, defer, EMPTY, filter, map, of, share, switchMap, timer } from 'rxjs';
-import type {
-  RespondentAccountAtAGlance,
-  RespondentAccountHeaderSummary,
-  RespondentAccountRead,
-} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-import { RESPONDENT_ACCOUNT_ID_PARAM, respondentAccountTab } from '../cases-account-respondent-navigation';
-import { type AccountDetailsReadResult, AccountDetailsReadService } from '../../services/account-details-read.service';
-import {
-  type ApprovedOrigin,
-  RespondentAccountDenialRecoveryService,
-} from '../../services/respondent-account-denial-recovery.service';
-
-export type ResolvedRespondentRead<T> = Exclude<AccountDetailsReadResult<T>, { status: 'unavailable' }>;
-
-export interface ResolvedRespondentAccountDetails {
-  accountId: number;
-  header: RespondentAccountRead<RespondentAccountHeaderSummary>;
-  summary?: ResolvedRespondentRead<RespondentAccountAtAGlance>;
-  approvedOrigin: ApprovedOrigin | null;
-}
+import { RESPONDENT_ACCOUNT_ID_PARAM } from '../constants/cases-account-routing-paths.constant';
+import { respondentAccountTab } from '../cases-account-respondent-navigation';
+import { AccountDetailsReadService } from '../../services/account-details-read.service';
+import { RespondentAccountDenialRecoveryService } from '../../services/respondent-account-denial-recovery.service';
+import type { ResolvedRespondentAccountDetails } from '../interfaces/resolved-respondent-account-details.interface';
 
 export const respondentAccountDetailsResolver: ResolveFn<ResolvedRespondentAccountDetails | null> = (route) => {
   // Keep account reads on the authenticated browser path, including when the flag is resolved on the server.

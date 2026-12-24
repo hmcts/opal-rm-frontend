@@ -10,21 +10,17 @@ import type {
   RespondentAccountParty,
 } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-import { AUTHORITY_TAB, type RespondentAccountTab } from '../../routing/cases-account-respondent-navigation';
-import {
-  type ApprovedOrigin,
-  RespondentAccountDenialRecoveryService,
-} from '../../services/respondent-account-denial-recovery.service';
-import type {
-  ResolvedRespondentAccountDetails,
-  ResolvedRespondentRead,
-} from '../../routing/resolvers/respondent-account-details.resolver';
+import { AUTHORITY_TAB } from '../../routing/constants/respondent-account-tabs.constant';
+import type { RespondentAccountTab } from '../../routing/types/respondent-account-tab.type';
+import type { ApprovedOrigin } from '../../routing/interfaces/approved-origin.interface';
+import { RespondentAccountDenialRecoveryService } from '../../services/respondent-account-denial-recovery.service';
+import type { ResolvedRespondentAccountDetails } from '../../routing/interfaces/resolved-respondent-account-details.interface';
+import type { ResolvedRespondentRead } from '../../routing/types/resolved-respondent-read.type';
 import {
   type AccountDetailsReadError,
   type AccountDetailsReadResult,
   AccountDetailsReadService,
 } from '../../services/account-details-read.service';
-
 import {
   type AccountDetailsFreshness,
   comparableAccountTag,

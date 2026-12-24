@@ -1,19 +1,8 @@
 import { inject } from '@angular/core';
 import type { ResolveFn } from '@angular/router';
-import { resolveAccountDetails, type AccountDetailsRouteLoad } from '../account-details-route-reads';
-import type {
-  MajorCreditorAccountAtAGlance,
-  MajorCreditorAccountHeaderSummary,
-} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-account.interface';
+import { resolveAccountDetails } from '../account-details-route-reads';
 import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-import type { ResolvedAccountDetails } from '../../services/account-details-read.service';
-
-export type ResolvedMajorCreditorAccount = ResolvedAccountDetails<
-  MajorCreditorAccountHeaderSummary,
-  MajorCreditorAccountAtAGlance
->;
-
-export type MajorCreditorAccountLoad = AccountDetailsRouteLoad<ResolvedMajorCreditorAccount>;
+import type { MajorCreditorAccountLoad } from '../types/major-creditor-account-load.type';
 
 export const majorCreditorAccountDetailsResolver: ResolveFn<MajorCreditorAccountLoad> = (route) => {
   // The Major Creditor route guard validates this ID before resolution.

@@ -21,7 +21,7 @@ import { AccountDetailsReadService } from '../../services/account-details-read.s
 import { RespondentAccountChangeMapperService } from '../services/respondent-account-change-mapper.service';
 import { RespondentAccountChangeStore } from './respondent-account-change.store';
 import { respondentAccountChangeResolver } from '../../routing/resolvers/respondent-account-change.resolver';
-import type { AccountDetailsRouteLoad } from '../../routing/account-details-route-reads';
+import type { AccountDetailsRouteLoad } from '../../routing/interfaces/account-details-route-load.interface';
 import type { AccountEditorSetupResult } from '../../types/account-editor-setup-result.type';
 import type { RespondentAccountChangeEntry } from '../interfaces/respondent-account-change-entry.interface';
 

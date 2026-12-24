@@ -1,10 +1,19 @@
 export const CASES_ACCOUNT_DETAILS_ROOT = 'cases/account';
-export const APPLICANT_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_DETAILS_ROOT}/applicant`;
+export const ACCOUNT_ROLE_PATHS = {
+  applicant: 'applicant',
+  respondent: 'respondent',
+  majorCreditor: 'major-creditor',
+  minorCreditor: 'minor-creditor',
+} as const;
+export const RESPONDENT_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_DETAILS_ROOT}/${ACCOUNT_ROLE_PATHS.respondent}`;
+export const RESPONDENT_ACCOUNT_ID_PARAM = 'respondentAccountId';
+export const CASE_TYPE_SEGMENT = 'case-type';
+export const COMMENT_SEGMENT = 'comment';
+export const APPLICANT_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_DETAILS_ROOT}/${ACCOUNT_ROLE_PATHS.applicant}`;
 export const APPLICANT_ACCOUNT_TAB = 'applicant';
 export const APPLICANT_ACCOUNT_ID_PARAM = 'applicantAccountId';
-export const MINOR_CREDITOR_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_DETAILS_ROOT}/minor-creditor`;
+export const MINOR_CREDITOR_ACCOUNT_ROUTE = `/${CASES_ACCOUNT_DETAILS_ROOT}/${ACCOUNT_ROLE_PATHS.minorCreditor}`;
 export const MINOR_CREDITOR_ACCOUNT_ID_PARAM = 'creditorAccountId';
 export const MINOR_CREDITOR_ACCOUNT_TAB = 'creditor';
-export const ACCOUNT_DETAILS_FLAG = 'release-1c-rm-account-details';
 export const ACCOUNT_NOTE_PATH = 'note/add';
 export const ACCOUNT_NOTE_DENIED_PATH = ACCOUNT_NOTE_PATH + '/permission-denied';

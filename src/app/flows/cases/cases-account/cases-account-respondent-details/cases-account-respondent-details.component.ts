@@ -49,17 +49,16 @@ import { CasesAccountRespondentDetailsRespondentTabComponent } from './cases-acc
 import { canViewAccountDetails, getAccountMaintenanceAccess } from '../utils/account-details-access';
 import { merge } from 'rxjs';
 import { CasesAccountRespondentDetailsAtAGlanceTabComponent } from './cases-account-respondent-details-at-a-glance-tab/cases-account-respondent-details-at-a-glance-tab.component';
+import { CASE_TYPE_SEGMENT, RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
+import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from '../../constants/release-1c-rm-account-details-feature-flag.constant';
 import {
-  CASE_TYPE_SEGMENT,
-  RESPONDENT_ACCOUNT_ROUTE,
-  RESPONDENT_ACCOUNT_DETAILS_FLAG,
   RESPONDENT_ACTION_CANCEL_INFO,
-  type RespondentAccountActionInfo,
   respondentAccountReturnFragment,
-  AUTHORITY_TAB,
   respondentAccountTab,
 } from '../routing/cases-account-respondent-navigation';
-import type { ResolvedRespondentAccountDetails } from '../routing/resolvers/respondent-account-details.resolver';
+import type { RespondentAccountActionInfo } from '../routing/interfaces/respondent-account-action-info.interface';
+import { AUTHORITY_TAB } from '../routing/constants/respondent-account-tabs.constant';
+import type { ResolvedRespondentAccountDetails } from '../routing/interfaces/resolved-respondent-account-details.interface';
 import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
 
 const metricStyles = new Map([
@@ -133,7 +132,7 @@ export class CasesAccountRespondentDetailsComponent {
   protected readonly loadedSummary = computed(() => this.state.summary().data?.body ?? null);
   protected readonly showActions = computed(() => {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
-    return this.loadedHeader() !== null && flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
+    return this.loadedHeader() !== null && flags[RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG] === true;
   });
   protected readonly noteLink = computed(() => {
     const header = this.loadedHeader();

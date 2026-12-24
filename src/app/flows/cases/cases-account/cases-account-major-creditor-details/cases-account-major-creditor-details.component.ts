@@ -11,7 +11,7 @@ import { AccountDetailsReadErrorComponent } from '../components/account-details-
 import { AccountDetailsFocus } from '../utils/account-details-focus';
 import { CasesAccountMajorCreditorDetailsAtAGlanceTabComponent } from './cases-account-major-creditor-details-at-a-glance-tab/cases-account-major-creditor-details-at-a-glance-tab.component';
 import { MajorCreditorAccountDetailsStore } from './stores/major-creditor-account-details.store';
-import type { MajorCreditorAccountLoad } from '../routing/resolvers/major-creditor-account-details.resolver';
+import type { MajorCreditorAccountLoad } from '../routing/types/major-creditor-account-load.type';
 
 @Component({
   selector: 'app-cases-account-major-creditor-details',

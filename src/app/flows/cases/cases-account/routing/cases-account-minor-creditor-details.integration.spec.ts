@@ -31,7 +31,7 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { filter, firstValueFrom, of, Subject } from 'rxjs';
 import type { AccountEditorRouteLoad } from './interfaces/account-editor-route-load.interface';
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
-import type { AccountNoteHeader } from './interfaces/account-note-config.interface';
+import type { AccountNoteHeader } from './interfaces/account-note-header.interface';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { casesAccountDetailsRoutes } from './cases-account-details.routes';
 import {

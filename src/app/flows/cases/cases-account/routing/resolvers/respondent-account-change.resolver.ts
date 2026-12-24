@@ -1,7 +1,11 @@
 import { inject } from '@angular/core';
 import { createAccountEditorResolver, readEditorCountries } from './account-editor.resolver';
 import { RespondentAccountChangeMapperService } from '../../cases-account-respondent-details/services/respondent-account-change-mapper.service';
-import { RESPONDENT_ACCOUNT_ID_PARAM, RESPONDENT_ACCOUNT_ROUTE } from '../cases-account-respondent-navigation';
+import {
+  RESPONDENT_ACCOUNT_ID_PARAM,
+  RESPONDENT_ACCOUNT_ROUTE,
+} from '../constants/cases-account-routing-paths.constant';
+
 export const respondentAccountChangeResolver = createAccountEditorResolver(() => {
   const mapper = inject(RespondentAccountChangeMapperService);
   return {

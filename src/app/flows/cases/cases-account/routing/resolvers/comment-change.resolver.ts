@@ -10,7 +10,7 @@ import {
   COMMENT_SEGMENT,
   RESPONDENT_ACCOUNT_ID_PARAM,
   RESPONDENT_ACCOUNT_ROUTE,
-} from '../cases-account-respondent-navigation';
+} from '../constants/cases-account-routing-paths.constant';
 
 export function prepareCommentChange(
   id: number,

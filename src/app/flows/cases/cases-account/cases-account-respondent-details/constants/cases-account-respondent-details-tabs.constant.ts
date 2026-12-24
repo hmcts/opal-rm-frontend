@@ -1,4 +1,4 @@
-import { AUTHORITY_TAB } from '../../routing/cases-account-respondent-navigation';
+import { AUTHORITY_TAB } from '../../routing/constants/respondent-account-tabs.constant';
 
 export const CASES_ACCOUNT_RESPONDENT_DETAILS_TABS = [
   { key: 'at-a-glance', label: 'At a glance' },

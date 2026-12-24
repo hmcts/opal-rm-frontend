@@ -14,7 +14,8 @@ import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as minor } from '../../../../service
 import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { AccountEditorRouteLoad } from '../interfaces/account-editor-route-load.interface';
 import type { AccountNoteAddEntry } from '../../interfaces/account-note-add-entry.interface';
-import type { AccountNoteConfig, AccountNoteHeader } from '../interfaces/account-note-config.interface';
+import type { AccountNoteConfig } from '../interfaces/account-note-config.interface';
+import type { AccountNoteHeader } from '../interfaces/account-note-header.interface';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { ACCOUNT_NOTE_CONFIG, accountNoteAddResolver, noteHeader } from './account-note-add.resolver';
 

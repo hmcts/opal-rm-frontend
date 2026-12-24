@@ -4,7 +4,8 @@ import {
   isNonBlankString,
   isPositiveId,
 } from '../../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
-import type { AccountNoteConfig, AccountNoteHeader } from '../interfaces/account-note-config.interface';
+import type { AccountNoteConfig } from '../interfaces/account-note-config.interface';
+import type { AccountNoteHeader } from '../interfaces/account-note-header.interface';
 import type { AccountNoteAddEntry } from '../../interfaces/account-note-add-entry.interface';
 import type { AccountDetailsRead } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import { createAccountEditorResolver } from './account-editor.resolver';

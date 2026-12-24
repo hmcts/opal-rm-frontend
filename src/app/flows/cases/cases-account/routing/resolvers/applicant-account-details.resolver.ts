@@ -1,16 +1,9 @@
 import { inject } from '@angular/core';
 import type { ResolveFn } from '@angular/router';
-import { resolveAccountDetails, type AccountDetailsRouteLoad } from '../account-details-route-reads';
+import { resolveAccountDetails } from '../account-details-route-reads';
 import { APPLICANT_ACCOUNT_ID_PARAM } from '../constants/cases-account-routing-paths.constant';
-import type { ResolvedAccountDetails } from '../../services/account-details-read.service';
-import type {
-  ApplicantAccountHeaderSummary,
-  ApplicantAccountAtAGlance,
-} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
 import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-
-export type ResolvedApplicantAccount = ResolvedAccountDetails<ApplicantAccountHeaderSummary, ApplicantAccountAtAGlance>;
-export type ApplicantAccountLoad = AccountDetailsRouteLoad<ResolvedApplicantAccount>;
+import type { ApplicantAccountLoad } from '../types/applicant-account-load.type';
 
 export const applicantAccountDetailsResolver: ResolveFn<ApplicantAccountLoad> = (route) => {
   // The account route guard validates this ID before resolution.

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { MojBadgeComponent } from '@hmcts/opal-frontend-common/components/moj/moj-badge';
 import type { ApplicantAccountAtAGlance } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
-import { RESPONDENT_ACCOUNT_ROUTE } from '../../routing/cases-account-respondent-navigation';
+import { RESPONDENT_ACCOUNT_ROUTE } from '../../routing/constants/cases-account-routing-paths.constant';
 import { applicantAccountDisplayName } from '../utils/applicant-account-display';
 
 @Component({

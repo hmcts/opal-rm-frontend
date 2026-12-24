@@ -3,10 +3,8 @@ import { AccountEditorBaseComponent } from '../components/abstract/account-edito
 import { AccountEditorShellComponent } from '../components/account-editor-shell/account-editor-shell.component';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import type { CommentChangeEntry } from '../cases-account-respondent-details/interfaces/comment-change-entry.interface';
-import {
-  RESPONDENT_ACCOUNT_ROUTE,
-  RESPONDENT_ACTION_CANCEL_INFO,
-} from '../routing/cases-account-respondent-navigation';
+import { RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
+import { RESPONDENT_ACTION_CANCEL_INFO } from '../routing/cases-account-respondent-navigation';
 import { CommentChangeStore } from '../cases-account-respondent-details/stores/comment-change.store';
 import { CasesAccountCommentChangeFormComponent } from './cases-account-comment-change-form/cases-account-comment-change-form.component';
 

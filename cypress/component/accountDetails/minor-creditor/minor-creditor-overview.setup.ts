@@ -13,7 +13,7 @@ import { AppComponent } from 'src/app/app.component';
 import { appConfig } from 'src/app/app.config';
 import { PERMISSIONS } from 'src/app/constants/permissions.constant';
 import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from 'src/app/flows/cases/constants/release-1c-rm-create-case-files-feature-flag.constant';
-import { ACCOUNT_DETAILS_FLAG } from 'src/app/flows/cases/cases-account/routing/constants/cases-account-routing-paths.constant';
+import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from 'src/app/flows/cases/constants/release-1c-rm-account-details-feature-flag.constant';
 import { CASES_DRAFT_ROUTING_PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
 import { createCasesDraftSummary } from 'src/app/flows/cases/cases-draft/mocks/cases-draft-summary.mock';
@@ -90,7 +90,7 @@ export function setupMinorCreditorOverview(
   globalStore.setAuthenticated(true);
   globalStore.setFeatureFlags({
     [RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG]: true,
-    ...(release === 'unresolved' ? {} : { [ACCOUNT_DETAILS_FLAG]: release }),
+    ...(release === 'unresolved' ? {} : { [RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG]: release }),
   });
 
   return cy

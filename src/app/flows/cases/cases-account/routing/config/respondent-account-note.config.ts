@@ -2,12 +2,12 @@ import { map } from 'rxjs';
 import type { AccountNoteConfig } from '../interfaces/account-note-config.interface';
 import { noteHeader } from '../resolvers/account-note-add.resolver';
 import { accountDisplayName } from '../../cases-account-respondent-details/utils/respondent-account-display';
+import { RESPONDENT_ACTION_TABS } from '../constants/respondent-account-tabs.constant';
 import {
-  RESPONDENT_ACTION_TABS,
   RESPONDENT_ACCOUNT_ID_PARAM,
   RESPONDENT_ACCOUNT_ROUTE,
-  RESPONDENT_ACTION_CANCEL_INFO,
-} from '../cases-account-respondent-navigation';
+} from '../constants/cases-account-routing-paths.constant';
+import { RESPONDENT_ACTION_CANCEL_INFO } from '../cases-account-respondent-navigation';
 
 export const respondentNote: AccountNoteConfig = {
   action: 'note',

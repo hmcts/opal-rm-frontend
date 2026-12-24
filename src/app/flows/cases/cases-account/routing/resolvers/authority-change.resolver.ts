@@ -1,11 +1,11 @@
 import { inject } from '@angular/core';
 import { createAccountEditorResolver } from './account-editor.resolver';
 import { AuthorityChangeMapperService } from '../../cases-account-respondent-details/services/authority-change-mapper.service';
+import { AUTHORITY_TAB } from '../constants/respondent-account-tabs.constant';
 import {
-  AUTHORITY_TAB,
   RESPONDENT_ACCOUNT_ID_PARAM,
   RESPONDENT_ACCOUNT_ROUTE,
-} from '../cases-account-respondent-navigation';
+} from '../constants/cases-account-routing-paths.constant';
 
 export const authorityChangeResolver = createAccountEditorResolver(() => {
   const mapper = inject(AuthorityChangeMapperService);

@@ -3,16 +3,11 @@ import { PRIMARY_OUTLET, Router, type UrlTree } from '@angular/router';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from '../../cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { CASES_DRAFT_ROUTING_PATHS } from '../../cases-draft/routing/constants/cases-draft-routing-paths.constant';
+import type { ApprovedOrigin } from '../routing/interfaces/approved-origin.interface';
 
 const approvedDashboardUrls = [CASES_DRAFT_ROUTING_PATHS, CASES_DRAFT_CHECKER_ROUTING_PATHS].map(
   ({ root, children }) => `/${root}/${children.tabs}#approved`,
 );
-
-export interface ApprovedOrigin {
-  url: UrlTree;
-  accountPath: string;
-  navigationId: number;
-}
 
 function primaryPath(url: UrlTree): string {
   return url.root.children[PRIMARY_OUTLET]?.segments.map(({ path }) => path).join('/') ?? '';

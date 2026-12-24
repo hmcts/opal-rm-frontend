@@ -5,7 +5,8 @@ import { watchState } from '@ngrx/signals';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { map } from 'rxjs';
-import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
+import { AccountDetailsRouteReads } from '../../../routing/account-details-route-reads';
+import type { AccountDetailsRouteLoad } from '../../../routing/interfaces/account-details-route-load.interface';
 import {
   MINOR_CREDITOR_ACCOUNT_TAB,
   APPLICANT_ACCOUNT_TAB,

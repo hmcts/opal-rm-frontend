@@ -37,7 +37,7 @@ import {
 import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { AccountEditorRouteLoad } from './interfaces/account-editor-route-load.interface';
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
-import type { AccountNoteHeader } from './interfaces/account-note-config.interface';
+import type { AccountNoteHeader } from './interfaces/account-note-header.interface';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import {
   respondentChangePermissionGuard,

@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
+import { RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
 import {
-  RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACTION_CANCEL_INFO,
   respondentAccountReturnFragment,
   respondentAccountTab,

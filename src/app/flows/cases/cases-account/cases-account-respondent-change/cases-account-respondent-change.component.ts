@@ -4,13 +4,14 @@ import type { ICasesRespondentDetailsFormData } from '../../components/cases-res
 import { AccountEditorBaseComponent } from '../components/abstract/account-editor-base/account-editor-base.component';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { AccountEditorShellComponent } from '../components/account-editor-shell/account-editor-shell.component';
+import { RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
 import {
-  RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACTION_CANCEL_INFO,
   RESPONDENT_CHANGE_SECTIONS,
 } from '../routing/cases-account-respondent-navigation';
 import type { RespondentAccountChangeEntry } from '../cases-account-respondent-details/interfaces/respondent-account-change-entry.interface';
 import { RespondentAccountChangeStore } from '../cases-account-respondent-details/stores/respondent-account-change.store';
+
 @Component({
   selector: 'app-cases-account-respondent-change',
   imports: [CasesRespondentDetailsFormComponent, AccountEditorShellComponent],

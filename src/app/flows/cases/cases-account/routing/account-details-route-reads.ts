@@ -32,11 +32,7 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { AccountDetailsReadService, type ResolvedAccountDetails } from '../services/account-details-read.service';
 import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
-
-export interface AccountDetailsRouteLoad<T> {
-  accountId: number;
-  reads(atAGlance: boolean): Observable<T>;
-}
+import type { AccountDetailsRouteLoad } from './interfaces/account-details-route-load.interface';
 
 /** Resolve Header before entry and read only the tab selected by the mounted page. */
 export function resolveAccountDetails<Header, Summary>(

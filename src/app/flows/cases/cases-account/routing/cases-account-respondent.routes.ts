@@ -14,21 +14,19 @@ import { authorityChangeResolver } from './resolvers/authority-change.resolver';
 import { RespondentAccountChangeStore } from '../cases-account-respondent-details/stores/respondent-account-change.store';
 import { RespondentAccountChangeMapperService } from '../cases-account-respondent-details/services/respondent-account-change-mapper.service';
 import { respondentAccountChangeCanDeactivateGuard } from './guards/respondent-account-change-can-deactivate.guard';
+import { AUTHORITY_TAB, RESPONDENT_ACTION_TABS } from './constants/respondent-account-tabs.constant';
 import {
-  AUTHORITY_TAB,
-  RESPONDENT_ACTION_TABS,
   CASE_TYPE_SEGMENT,
   COMMENT_SEGMENT,
   RESPONDENT_ACCOUNT_ID_PARAM,
-  respondentAccountTab,
-} from './cases-account-respondent-navigation';
+} from './constants/cases-account-routing-paths.constant';
+import { respondentAccountTab } from './cases-account-respondent-navigation';
 import { Routes } from '@angular/router';
 import { PRIMARY_NAV_HIDDEN_ROUTE_DATA } from '@app/constants/route-data.constant';
 import { accountGuard } from '@hmcts/opal-frontend-common/guards/account';
 import { authGuard } from '@hmcts/opal-frontend-common/guards/auth';
 import { TitleResolver } from '@hmcts/opal-frontend-common/resolvers/title';
 import { respondentAccountDetailsGuard, respondentTabPermissionGuard } from './guards/respondent-account-details.guard';
-
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { respondentAccountDetailsResolver } from './resolvers/respondent-account-details.resolver';
 import { respondentAccountChangeResolver } from './resolvers/respondent-account-change.resolver';

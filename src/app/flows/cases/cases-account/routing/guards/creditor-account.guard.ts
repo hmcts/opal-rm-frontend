@@ -7,10 +7,8 @@ import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/c
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { canViewAccountDetails } from '../../utils/account-details-access';
-import {
-  ACCOUNT_DETAILS_FLAG,
-  MINOR_CREDITOR_ACCOUNT_ID_PARAM,
-} from '../constants/cases-account-routing-paths.constant';
+import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from '../../../constants/release-1c-rm-account-details-feature-flag.constant';
+import { MINOR_CREDITOR_ACCOUNT_ID_PARAM } from '../constants/cases-account-routing-paths.constant';
 
 export const creditorAccountGuard: CanActivateFn = async (route, state) => {
   const router = inject(Router);
@@ -19,8 +17,8 @@ export const creditorAccountGuard: CanActivateFn = async (route, state) => {
   const server = isPlatformServer(inject(PLATFORM_ID));
   const flags: Record<string, unknown> = global.featureFlags();
   const enabled = server
-    ? flags[ACCOUNT_DETAILS_FLAG]
-    : await resolveFeatureFlagGuard(ACCOUNT_DETAILS_FLAG, route, state);
+    ? flags[RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG]
+    : await resolveFeatureFlagGuard(RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG, route, state);
   if (server && enabled === undefined) return false;
   if (enabled !== true) return router.createUrlTree([PAGES_ROUTING_PATHS.children.accessDenied]);
 

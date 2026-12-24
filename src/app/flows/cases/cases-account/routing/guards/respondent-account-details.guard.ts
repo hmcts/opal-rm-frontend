@@ -9,11 +9,11 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { canViewAccountDetails } from '../../utils/account-details-access';
 import {
   RESPONDENT_ACCOUNT_ROUTE,
-  AUTHORITY_TAB,
   RESPONDENT_ACCOUNT_ID_PARAM,
-  RESPONDENT_ACCOUNT_DETAILS_FLAG,
-  respondentAccountRouteId,
-} from '../cases-account-respondent-navigation';
+} from '../constants/cases-account-routing-paths.constant';
+import { AUTHORITY_TAB } from '../constants/respondent-account-tabs.constant';
+import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from '../../../constants/release-1c-rm-account-details-feature-flag.constant';
+import { respondentAccountRouteId } from '../cases-account-respondent-navigation';
 
 export const respondentAccountDetailsGuard: CanActivateFn = async (route, state) => {
   const router = inject(Router);
@@ -22,8 +22,8 @@ export const respondentAccountDetailsGuard: CanActivateFn = async (route, state)
   const server = isPlatformServer(inject(PLATFORM_ID));
   const flags: Record<string, unknown> = inject(GlobalStore).featureFlags();
   const enabled = server
-    ? flags[RESPONDENT_ACCOUNT_DETAILS_FLAG]
-    : await resolveFeatureFlagGuard(RESPONDENT_ACCOUNT_DETAILS_FLAG, route, state);
+    ? flags[RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG]
+    : await resolveFeatureFlagGuard(RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG, route, state);
   if (server && enabled === undefined) return false;
   if (enabled !== true) return router.createUrlTree([`/${PAGES_ROUTING_PATHS.children.accessDenied}`]);
   return (

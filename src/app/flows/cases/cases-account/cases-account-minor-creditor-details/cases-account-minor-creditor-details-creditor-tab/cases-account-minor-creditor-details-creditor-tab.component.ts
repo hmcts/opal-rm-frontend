@@ -3,7 +3,7 @@ import type { MinorCreditorAccountHeaderSummary } from '../../../../services/opa
 import { AccountDetailsReadErrorComponent } from '../../components/account-details-read-error/account-details-read-error.component';
 import { AccountDetailsSummaryCardComponent } from '../../components/account-details-summary-card/account-details-summary-card.component';
 import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../constants/account-details-tab-content-styles.constant';
-import { MINOR_CREDITOR_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
+import { MINOR_CREDITOR_ACCOUNT_ROUTE } from '../../routing/constants/cases-account-routing-paths.constant';
 import { MinorCreditorAccountTabStore } from '../stores/minor-creditor-account-tab.store';
 import { minorCreditorAccountRows } from '../utils/minor-creditor-account-rows';
 

@@ -15,8 +15,8 @@ import {
   APPLICANT_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
   ACCOUNT_NOTE_PATH,
-} from 'src/app/flows/cases/cases-account/routing/cases-account-details-root.constant';
-import { RESPONDENT_ACCOUNT_ROUTE } from 'src/app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from 'src/app/flows/cases/cases-account/routing/constants/cases-account-routing-paths.constant';
+import { RESPONDENT_ACCOUNT_ROUTE } from 'src/app/flows/cases/cases-account/routing/cases-account-respondent-navigation';
 
 function account(root: string, id: number, header: object, summary: object) {
   const path = root + '/' + id;

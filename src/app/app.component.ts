@@ -5,7 +5,7 @@ import {
   ACCOUNT_NOTE_PATH,
   ACCOUNT_NOTE_DENIED_PATH,
   CASES_ACCOUNT_DETAILS_ROOT,
-} from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
+} from '@app/flows/cases/cases-account/routing/constants/cases-account-routing-paths.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from './flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { Component, NgZone, OnDestroy, OnInit, PLATFORM_ID, inject, DOCUMENT, computed } from '@angular/core';
 import { Observable, Subject, filter, from, map, of, startWith, takeUntil, takeWhile, tap, timer } from 'rxjs';

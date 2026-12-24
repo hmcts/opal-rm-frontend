@@ -9,7 +9,7 @@ import { CasesAccountSummaryHeaderComponent } from '../cases-account-summary-hea
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { MinorCreditorAccountChangeStore } from './stores/minor-creditor-account-change.store';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
-import { MINOR_CREDITOR_ACCOUNT_TAB } from '../routing/cases-account-details-root.constant';
+import { MINOR_CREDITOR_ACCOUNT_TAB } from '../routing/constants/cases-account-routing-paths.constant';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { CasesAccountMinorCreditorDetailsAtAGlanceTabComponent } from './cases-account-minor-creditor-details-at-a-glance-tab/cases-account-minor-creditor-details-at-a-glance-tab.component';
 import { MinorCreditorAccountDetailsStore } from './stores/minor-creditor-account-details.store';

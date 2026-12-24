@@ -9,7 +9,7 @@ import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/component
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { CasesAccountSummaryHeaderComponent } from '../cases-account-summary-header/cases-account-summary-header.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
-import { APPLICANT_ACCOUNT_TAB } from '../routing/cases-account-details-root.constant';
+import { APPLICANT_ACCOUNT_TAB } from '../routing/constants/cases-account-routing-paths.constant';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
 import { CasesAccountApplicantDetailsAtAGlanceTabComponent } from './cases-account-applicant-details-at-a-glance-tab/cases-account-applicant-details-at-a-glance-tab.component';
 import { ApplicantAccountDetailsStore } from './stores/applicant-account-details.store';

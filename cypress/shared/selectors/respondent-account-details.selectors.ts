@@ -1,4 +1,4 @@
-import type { RespondentAccountTab } from 'src/app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+import type { RespondentAccountTab } from 'src/app/flows/cases/cases-account/routing/cases-account-respondent-navigation';
 
 const overviewSaved = '#respondent-saved-freshness-confirmation';
 

@@ -4,7 +4,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { AbstractFormBaseComponent } from '@hmcts/opal-frontend-common/components/abstract/abstract-form-base';
 import { GovukErrorSummaryComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-error-summary';
 import { GovukTextAreaComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-text-area';
-import type { AccountNoteHeader } from '../../interfaces/account-note-config.interface';
+import type { AccountNoteHeader } from '../../routing/interfaces/account-note-config.interface';
 import { AccountDetailsFreshnessComponent } from '../../components/account-details-freshness/account-details-freshness.component';
 import { CASES_ACCOUNT_NOTE_ADD_FORM_FIELD_ERRORS } from './constants/cases-account-note-add-form-field-errors.constant';
 

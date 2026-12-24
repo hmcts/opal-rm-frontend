@@ -7,7 +7,7 @@ import type { ApplicantAccountDetails } from '../../../../services/opal-maintena
 import { accountDate } from '../../utils/account-details-date';
 import { accountDetailsRow as row, accountDetailsAddressRow as addressRow } from '../../utils/account-details-rows';
 import type { ApplicantAccountCard } from '../interfaces/applicant-account-card.interface';
-import { APPLICANT_CHANGE_SECTIONS as sections } from '../routing/applicant-change-sections.constant';
+import { APPLICANT_CHANGE_SECTIONS as sections } from '../../routing/constants/applicant-change-sections.constant';
 import { applicantAccountDisplayName } from './applicant-account-display';
 
 function bankCard(bank: ApplicantAccountDetails['bank']): ApplicantAccountCard {

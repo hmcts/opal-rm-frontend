@@ -4,11 +4,14 @@ import { CasesApplicantOrganisationFormComponent } from '../../components/cases-
 import { AccountEditorBaseComponent } from '../components/abstract/account-editor-base/account-editor-base.component';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { AccountEditorShellComponent } from '../components/account-editor-shell/account-editor-shell.component';
-import { APPLICANT_ACCOUNT_ROUTE, APPLICANT_ACCOUNT_TAB } from '../routing/cases-account-details-root.constant';
+import {
+  APPLICANT_ACCOUNT_ROUTE,
+  APPLICANT_ACCOUNT_TAB,
+} from '../routing/constants/cases-account-routing-paths.constant';
 import { ApplicantAccountChangeStore } from '../cases-account-applicant-details/stores/applicant-account-change.store';
 import type { ApplicantAccountChangeEntry } from '../cases-account-applicant-details/types/applicant-account-change-entry.type';
 import type { ApplicantAccountChangeForm } from '../cases-account-applicant-details/types/applicant-account-change-form.type';
-import { APPLICANT_CHANGE_SECTIONS } from '../cases-account-applicant-details/routing/applicant-change-sections.constant';
+import { APPLICANT_CHANGE_SECTIONS } from '../routing/constants/applicant-change-sections.constant';
 @Component({
   selector: 'app-cases-account-applicant-change',
   imports: [

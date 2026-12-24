@@ -7,7 +7,7 @@ import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-ba
 import {
   MINOR_CREDITOR_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_TAB,
-} from '../routing/cases-account-details-root.constant';
+} from '../routing/constants/cases-account-routing-paths.constant';
 import { MinorCreditorAccountChangeStore } from '../cases-account-minor-creditor-details/stores/minor-creditor-account-change.store';
 import type { MinorCreditorAccountChangeEntry } from '../cases-account-minor-creditor-details/types/minor-creditor-account-change-entry.type';
 

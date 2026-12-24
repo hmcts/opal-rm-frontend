@@ -3,14 +3,14 @@ import { Router, RouterLink } from '@angular/router';
 import {
   APPLICANT_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
-} from '../../cases-account/routing/cases-account-details-root.constant';
+} from '../../cases-account/routing/constants/cases-account-routing-paths.constant';
 import { canViewAccountDetails } from '../../cases-account/utils/account-details-access';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import {
   RESPONDENT_ACCOUNT_DETAILS_FLAG,
   RESPONDENT_ACCOUNT_ROUTE,
-} from '@app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from '@app/flows/cases/cases-account/routing/cases-account-respondent-navigation';
 import {
   MojSortableTableComponent,
   MojSortableTableHeaderComponent,

@@ -6,7 +6,7 @@ import type { CaseTypeChangeEntry } from '../cases-account-respondent-details/in
 import {
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACTION_CANCEL_INFO,
-} from '../cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from '../routing/cases-account-respondent-navigation';
 import { CaseTypeChangeStore } from '../cases-account-respondent-details/stores/case-type-change.store';
 import type { CaseType } from './utils/case-type-selection';
 import { CasesAccountCaseTypeChangeFormComponent } from './cases-account-case-type-change-form/cases-account-case-type-change-form.component';

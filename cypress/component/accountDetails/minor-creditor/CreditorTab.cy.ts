@@ -2,7 +2,7 @@ import { creditorEditorDetails, interceptCountries } from './minor-creditor-chan
 import type { Router } from '@angular/router';
 import { MinorCreditorAccountDetailsSelectors as S } from '../../../shared/selectors/minor-creditor-account-details.selectors';
 import { setupMinorCreditorOverview } from './minor-creditor-overview.setup';
-import { MINOR_CREDITOR_ACCOUNT_ROUTE } from 'src/app/flows/cases/cases-account/routing/cases-account-details-root.constant';
+import { MINOR_CREDITOR_ACCOUNT_ROUTE } from 'src/app/flows/cases/cases-account/routing/constants/cases-account-routing-paths.constant';
 import {
   MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header,
   MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,

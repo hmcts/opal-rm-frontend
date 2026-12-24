@@ -5,7 +5,7 @@ import { map } from 'rxjs';
 import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
 import type { AccountEditorSetupResult } from '../../../types/account-editor-setup-result.type';
 import type { AccountEditorFacade } from '../../../interfaces/account-editor-facade.interface';
-import type { AccountEditorNavigationConfig } from '../../../interfaces/account-editor-navigation-config.interface';
+import type { AccountEditorNavigationConfig } from '../../../routing/interfaces/account-editor-navigation-config.interface';
 export abstract class AccountEditorBaseComponent<Entry, Form> {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

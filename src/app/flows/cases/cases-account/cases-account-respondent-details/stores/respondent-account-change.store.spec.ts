@@ -20,7 +20,7 @@ import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../../../services/opal-m
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { RespondentAccountChangeMapperService } from '../services/respondent-account-change-mapper.service';
 import { RespondentAccountChangeStore } from './respondent-account-change.store';
-import { respondentAccountChangeResolver } from '../routing/respondent-account-change.resolver';
+import { respondentAccountChangeResolver } from '../../routing/resolvers/respondent-account-change.resolver';
 import type { AccountDetailsRouteLoad } from '../../routing/account-details-route-reads';
 import type { AccountEditorSetupResult } from '../../types/account-editor-setup-result.type';
 import type { RespondentAccountChangeEntry } from '../interfaces/respondent-account-change-entry.interface';

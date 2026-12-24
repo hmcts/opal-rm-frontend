@@ -2,7 +2,7 @@ import { OpalMaintenanceService } from '../../../services/opal-maintenance-servi
 import type { AccountEditorFacade } from '../interfaces/account-editor-facade.interface';
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
 import { createAccountAdmission } from '../routing/account-change-context';
-import { ACCOUNT_NOTE_CONFIG, prepareAccountNote } from '../routing/account-note-add.resolver';
+import { ACCOUNT_NOTE_CONFIG, prepareAccountNote } from '../routing/resolvers/account-note-add.resolver';
 import { AccountDetailsReadService, type AccountDetailsReadError } from '../services/account-details-read.service';
 import type { AccountNoteAction } from '../types/account-note-action.type';
 import { withAccountEditor } from './with-account-editor';

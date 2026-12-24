@@ -8,7 +8,7 @@ import {
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACTION_CANCEL_INFO,
   RESPONDENT_CHANGE_SECTIONS,
-} from '../cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from '../routing/cases-account-respondent-navigation';
 import type { RespondentAccountChangeEntry } from '../cases-account-respondent-details/interfaces/respondent-account-change-entry.interface';
 import { RespondentAccountChangeStore } from '../cases-account-respondent-details/stores/respondent-account-change.store';
 @Component({

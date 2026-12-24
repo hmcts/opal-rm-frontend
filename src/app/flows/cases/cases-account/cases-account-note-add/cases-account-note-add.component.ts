@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import type { AccountNoteAddEntry } from '../interfaces/account-note-add-entry.interface';
-import { ACCOUNT_NOTE_CONFIG } from '../routing/account-note-add.resolver';
+import { ACCOUNT_NOTE_CONFIG } from '../routing/resolvers/account-note-add.resolver';
 import { AccountNoteAddStore } from '../stores/account-note-add.store';
 import type { AccountNoteAction } from '../types/account-note-action.type';
 import { AccountEditorBaseComponent } from '../components/abstract/account-editor-base/account-editor-base.component';

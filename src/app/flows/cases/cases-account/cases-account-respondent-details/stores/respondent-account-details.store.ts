@@ -10,15 +10,15 @@ import type {
   RespondentAccountParty,
 } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
-import { AUTHORITY_TAB, type RespondentAccountTab } from '../routing/cases-account-respondent-navigation';
+import { AUTHORITY_TAB, type RespondentAccountTab } from '../../routing/cases-account-respondent-navigation';
 import {
   type ApprovedOrigin,
   RespondentAccountDenialRecoveryService,
-} from '../routing/respondent-account-denial-recovery.service';
+} from '../../services/respondent-account-denial-recovery.service';
 import type {
   ResolvedRespondentAccountDetails,
   ResolvedRespondentRead,
-} from '../routing/respondent-account-details.resolver';
+} from '../../routing/resolvers/respondent-account-details.resolver';
 import {
   type AccountDetailsReadError,
   type AccountDetailsReadResult,

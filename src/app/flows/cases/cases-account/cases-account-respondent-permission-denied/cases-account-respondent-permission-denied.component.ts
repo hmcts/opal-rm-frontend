@@ -8,7 +8,7 @@ import {
   RESPONDENT_ACTION_CANCEL_INFO,
   respondentAccountReturnFragment,
   respondentAccountTab,
-} from '../cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from '../routing/cases-account-respondent-navigation';
 
 @Component({
   selector: 'app-cases-account-respondent-permission-denied',

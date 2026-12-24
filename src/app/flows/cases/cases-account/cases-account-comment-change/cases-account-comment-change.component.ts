@@ -6,7 +6,7 @@ import type { CommentChangeEntry } from '../cases-account-respondent-details/int
 import {
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACTION_CANCEL_INFO,
-} from '../cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from '../routing/cases-account-respondent-navigation';
 import { CommentChangeStore } from '../cases-account-respondent-details/stores/comment-change.store';
 import { CasesAccountCommentChangeFormComponent } from './cases-account-comment-change-form/cases-account-comment-change-form.component';
 

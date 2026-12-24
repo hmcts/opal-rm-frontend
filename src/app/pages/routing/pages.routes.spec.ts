@@ -1,4 +1,4 @@
-import { APPLICANT_ACCOUNT_ROUTE } from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
+import { APPLICANT_ACCOUNT_ROUTE } from '@app/flows/cases/cases-account/routing/constants/cases-account-routing-paths.constant';
 import {
   BUSINESS_UNIT_ID_RESOLVER,
   businessUnitRoutePermissionsGuard,

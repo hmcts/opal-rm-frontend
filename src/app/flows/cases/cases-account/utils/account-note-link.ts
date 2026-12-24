@@ -1,7 +1,7 @@
 import type { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import type { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
-import type { AccountNoteConfig } from '../interfaces/account-note-config.interface';
-import { ACCOUNT_NOTE_PATH, ACCOUNT_NOTE_DENIED_PATH } from '../routing/cases-account-details-root.constant';
+import type { AccountNoteConfig } from '../routing/interfaces/account-note-config.interface';
+import { ACCOUNT_NOTE_PATH, ACCOUNT_NOTE_DENIED_PATH } from '../routing/constants/cases-account-routing-paths.constant';
 import { getAccountNoteAccess } from './account-details-access';
 
 export interface AccountNoteLink {

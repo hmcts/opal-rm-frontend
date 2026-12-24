@@ -1,7 +1,7 @@
 import { CASES_ACCOUNT_RESPONDENT_DETAILS_TABS } from './constants/cases-account-respondent-details-tabs.constant';
 import { AccountNoteAddStore } from '../stores/account-note-add.store';
 import { accountNoteLink } from '../utils/account-note-link';
-import { ACCOUNT_NOTE_CONFIG } from '../routing/account-note-add.resolver';
+import { ACCOUNT_NOTE_CONFIG } from '../routing/resolvers/account-note-add.resolver';
 import { CommentChangeStore } from './stores/comment-change.store';
 import { CaseTypeChangeStore } from './stores/case-type-change.store';
 import { AuthorityChangeStore } from './stores/authority-change.store';
@@ -58,8 +58,8 @@ import {
   respondentAccountReturnFragment,
   AUTHORITY_TAB,
   respondentAccountTab,
-} from './routing/cases-account-respondent-navigation';
-import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
+} from '../routing/cases-account-respondent-navigation';
+import type { ResolvedRespondentAccountDetails } from '../routing/resolvers/respondent-account-details.resolver';
 import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
 
 const metricStyles = new Map([

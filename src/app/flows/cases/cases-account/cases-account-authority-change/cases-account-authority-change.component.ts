@@ -9,7 +9,7 @@ import {
   AUTHORITY_TAB,
   RESPONDENT_ACCOUNT_ROUTE,
   RESPONDENT_ACTION_CANCEL_INFO,
-} from '../cases-account-respondent-details/routing/cases-account-respondent-navigation';
+} from '../routing/cases-account-respondent-navigation';
 import { AuthorityChangeStore } from '../cases-account-respondent-details/stores/authority-change.store';
 
 @Component({

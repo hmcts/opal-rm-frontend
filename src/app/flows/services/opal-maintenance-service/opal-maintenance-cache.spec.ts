@@ -175,6 +175,13 @@ describe('Maintenance reference data', () => {
 
     it('forwards unusable bodies unchanged without retaining them', () => {
       const invalid: (object | null)[] = [null, {}, { refData: 'invalid' }, { refData: [] }, { result_id: 'OTHER' }];
+      if (path.startsWith('results?'))
+        invalid.push(
+          { refData: [null, {}] },
+          { refData: [{ ...detail, result_id: '  ' }] },
+          { refData: [{ ...detail, result_title: '  ' }] },
+          { refData: [detail, { result_id: '', result_title: '' }] },
+        );
       if (path.startsWith('major-creditors'))
         invalid.push({ refData: [null, 0, { ...creditor, business_unit_id: 9 }] });
       for (const value of invalid) {

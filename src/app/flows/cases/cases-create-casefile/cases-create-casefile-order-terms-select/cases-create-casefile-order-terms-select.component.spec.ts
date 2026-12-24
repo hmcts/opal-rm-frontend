@@ -65,7 +65,7 @@ describe('Order term selection parent boundary', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('forces a fresh Results GET when Retry is clicked after another caller populated the cache', () => {
+  function setupResults() {
     TestBed.configureTestingModule({
       imports: [CasesCreateCasefileOrderTermsSelectComponent],
       providers: [
@@ -79,12 +79,67 @@ describe('Order term selection parent boundary', () => {
     const service = TestBed.inject(OpalMaintenanceService);
     const http = TestBed.inject(HttpTestingController);
     const url = '/opal-maintenance-service/results?order_term=true&active=true';
-    const owner = new CasesCreateCasefileOrderTermsLoadService(service);
-    TestBed.inject(ActivatedRoute).snapshot.data = { orderTerms: owner };
-    owner.load();
-    const fixture = TestBed.createComponent(CasesCreateCasefileOrderTermsSelectComponent);
-    const page: HTMLElement = fixture.nativeElement;
+    function visit() {
+      const owner = new CasesCreateCasefileOrderTermsLoadService(service);
+      TestBed.inject(ActivatedRoute).snapshot.data = { orderTerms: owner };
+      owner.load();
+      const fixture = TestBed.createComponent(CasesCreateCasefileOrderTermsSelectComponent);
+      const page: HTMLElement = fixture.nativeElement;
+      fixture.detectChanges();
+      return { owner, fixture, page };
+    }
+    return { service, http, url, visit };
+  }
+
+  it('recovers from blank Results on re-entry and reuses the corrected options in provider order', () => {
+    const { http, url, visit } = setupResults();
+    const first = visit();
+    http.expectOne({ method: 'GET', url }).flush({ count: 1, refData: [{ result_id: '', result_title: '' }] });
+    first.fixture.detectChanges();
+    expect(first.owner.state().status).toBe('error');
+    expect(first.page.querySelector('#create_casefile_order_terms_retry')).not.toBeNull();
+    first.fixture.destroy();
+
+    const corrected = visit();
+    http.expectOne({ method: 'GET', url }).flush({
+      count: 2,
+      refData: [
+        { result_id: 'MAT', result_title: 'Maintenance' },
+        { result_id: 'ABC', result_title: 'Another order' },
+      ],
+    });
+    corrected.fixture.detectChanges();
+    const options = (page: HTMLElement) => Array.from(page.querySelectorAll('option'), (option) => option.textContent);
+    const expected = ['Select an order', 'MAT - Maintenance', 'ABC - Another order'];
+    expect(options(corrected.page)).toEqual(expected);
+    corrected.fixture.destroy();
+
+    const reopened = visit();
+    http.expectNone(url);
+    expect(options(reopened.page)).toEqual(expected);
+    http.verify();
+  });
+
+  it('shows only usable options from a mixed Results list', () => {
+    const { http, url, visit } = setupResults();
+    const { fixture, page } = visit();
+    http
+      .expectOne(url)
+      .flush({
+        count: 3,
+        refData: [null, { result_id: 'MAT', result_title: 'Maintenance' }, { result_id: 'BAD', result_title: ' ' }],
+      });
     fixture.detectChanges();
+    expect(Array.from(page.querySelectorAll('option'), (option) => option.textContent)).toEqual([
+      'Select an order',
+      'MAT - Maintenance',
+    ]);
+    http.verify();
+  });
+
+  it('forces a fresh Results GET when Retry is clicked after another caller populated the cache', () => {
+    const { service, http, url, visit } = setupResults();
+    const { fixture, page } = visit();
     http.expectOne(url).flush(null, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
 

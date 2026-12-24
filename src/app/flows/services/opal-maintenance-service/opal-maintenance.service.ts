@@ -3,7 +3,12 @@ import type {
   AccountNoteRequest,
 } from './interfaces/opal-maintenance-account-note-request.interface';
 import type { MinorCreditorAccountPatchRequest } from './interfaces/opal-maintenance-minor-creditor-patch.interface';
-import { isPositiveId, isNonBlankString, isRecord } from './utils/opal-maintenance-response-guards';
+import {
+  isPositiveId,
+  isNonBlankString,
+  isRecord,
+  isUsableResultOption,
+} from './utils/opal-maintenance-response-guards';
 import type { RespondentCaseInformationPatch } from './types/opal-maintenance-respondent-case-information-patch.type';
 import type { AuthorityPatchRequest } from './interfaces/opal-maintenance-authority-patch-request.interface';
 import type { ApplicantAccountPatchRequest } from './interfaces/opal-maintenance-applicant-patch-request.interface';
@@ -560,7 +565,7 @@ export class OpalMaintenanceService implements OnDestroy {
           params: { order_term, active },
           context: withoutHttpRetry(),
         }),
-      this.hasReferenceData,
+      (response) => this.hasReferenceData(response) && response.refData.every(isUsableResultOption),
     );
   }
 

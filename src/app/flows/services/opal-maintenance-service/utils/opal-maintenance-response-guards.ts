@@ -10,6 +10,10 @@ export function isNonBlankString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
 }
 
+export function isUsableResultOption(value: unknown): boolean {
+  return isRecord(value) && isNonBlankString(value['result_id']) && isNonBlankString(value['result_title']);
+}
+
 export function isOptionalString(value: unknown): boolean {
   return value == null || typeof value === 'string';
 }

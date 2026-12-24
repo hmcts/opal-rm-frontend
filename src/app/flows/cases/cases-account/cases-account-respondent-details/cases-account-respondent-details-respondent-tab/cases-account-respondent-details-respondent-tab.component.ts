@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { AccountDetailsSummaryCardComponent } from '../../components/account-details-summary-card/account-details-summary-card.component';
 import type { RespondentAccountParty } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import { RESPONDENT_ACCOUNT_ROUTE } from '../../routing/constants/cases-account-routing-paths.constant';
-import { RESPONDENT_CHANGE_SECTIONS } from '../../routing/cases-account-respondent-navigation';
+import { RESPONDENT_CHANGE_SECTIONS } from '../../routing/constants/respondent-change-sections.constant';
 import { accountDisplayName } from '../utils/respondent-account-display';
 
 @Component({

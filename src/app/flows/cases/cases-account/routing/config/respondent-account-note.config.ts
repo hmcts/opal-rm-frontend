@@ -7,7 +7,7 @@ import {
   RESPONDENT_ACCOUNT_ID_PARAM,
   RESPONDENT_ACCOUNT_ROUTE,
 } from '../constants/cases-account-routing-paths.constant';
-import { RESPONDENT_ACTION_CANCEL_INFO } from '../cases-account-respondent-navigation';
+import { RESPONDENT_ACTION_CANCEL_INFO } from '../constants/respondent-action-cancel-info.constant';
 
 export const respondentNote: AccountNoteConfig = {
   action: 'note',

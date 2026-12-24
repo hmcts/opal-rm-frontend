@@ -5,10 +5,8 @@ import { AccountEditorBaseComponent } from '../components/abstract/account-edito
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { AccountEditorShellComponent } from '../components/account-editor-shell/account-editor-shell.component';
 import { RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
-import {
-  RESPONDENT_ACTION_CANCEL_INFO,
-  RESPONDENT_CHANGE_SECTIONS,
-} from '../routing/cases-account-respondent-navigation';
+import { RESPONDENT_ACTION_CANCEL_INFO } from '../routing/constants/respondent-action-cancel-info.constant';
+import { RESPONDENT_CHANGE_SECTIONS } from '../routing/constants/respondent-change-sections.constant';
 import type { RespondentAccountChangeEntry } from '../cases-account-respondent-details/interfaces/respondent-account-change-entry.interface';
 import { RespondentAccountChangeStore } from '../cases-account-respondent-details/stores/respondent-account-change.store';
 

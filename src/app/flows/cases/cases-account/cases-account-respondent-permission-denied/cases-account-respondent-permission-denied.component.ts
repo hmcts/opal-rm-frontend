@@ -4,11 +4,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
-import {
-  RESPONDENT_ACTION_CANCEL_INFO,
-  respondentAccountReturnFragment,
-  respondentAccountTab,
-} from '../routing/cases-account-respondent-navigation';
+import { RESPONDENT_ACTION_CANCEL_INFO } from '../routing/constants/respondent-action-cancel-info.constant';
+import { respondentAccountReturnFragment, respondentAccountTab } from '../routing/cases-account-respondent-navigation';
 
 @Component({
   selector: 'app-cases-account-respondent-permission-denied',

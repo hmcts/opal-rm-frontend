@@ -51,11 +51,8 @@ import { merge } from 'rxjs';
 import { CasesAccountRespondentDetailsAtAGlanceTabComponent } from './cases-account-respondent-details-at-a-glance-tab/cases-account-respondent-details-at-a-glance-tab.component';
 import { CASE_TYPE_SEGMENT, RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
 import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from '../../constants/release-1c-rm-account-details-feature-flag.constant';
-import {
-  RESPONDENT_ACTION_CANCEL_INFO,
-  respondentAccountReturnFragment,
-  respondentAccountTab,
-} from '../routing/cases-account-respondent-navigation';
+import { RESPONDENT_ACTION_CANCEL_INFO } from '../routing/constants/respondent-action-cancel-info.constant';
+import { respondentAccountReturnFragment, respondentAccountTab } from '../routing/cases-account-respondent-navigation';
 import type { RespondentAccountActionInfo } from '../routing/interfaces/respondent-account-action-info.interface';
 import { AUTHORITY_TAB } from '../routing/constants/respondent-account-tabs.constant';
 import type { ResolvedRespondentAccountDetails } from '../routing/interfaces/resolved-respondent-account-details.interface';

@@ -7,7 +7,7 @@ import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-ba
 import type { AuthorityChangeEntry } from '../cases-account-respondent-details/interfaces/authority-change-entry.interface';
 import { AUTHORITY_TAB } from '../routing/constants/respondent-account-tabs.constant';
 import { RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
-import { RESPONDENT_ACTION_CANCEL_INFO } from '../routing/cases-account-respondent-navigation';
+import { RESPONDENT_ACTION_CANCEL_INFO } from '../routing/constants/respondent-action-cancel-info.constant';
 import { AuthorityChangeStore } from '../cases-account-respondent-details/stores/authority-change.store';
 
 @Component({

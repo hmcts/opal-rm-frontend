@@ -1,16 +1,6 @@
 import { AUTHORITY_TAB } from './constants/respondent-account-tabs.constant';
 import type { RespondentAccountTab } from './types/respondent-account-tab.type';
 
-export const RESPONDENT_ACTION_CANCEL_INFO = Object.freeze({ restoreAccountFocus: true });
-
-export const RESPONDENT_CHANGE_SECTIONS = {
-  party: 'party-details',
-  contact: 'contact-details',
-  thirdParty: 'third-party-details',
-  employment: 'employment-details',
-  restrictions: 'restrictions',
-} as const;
-
 export function respondentAccountTab(value: unknown): RespondentAccountTab {
   return value === AUTHORITY_TAB || value === 'respondent' ? value : 'at-a-glance';
 }

@@ -5,7 +5,7 @@ import { AccountEditorBaseComponent } from './components/abstract/account-editor
 @Component({
   selector: 'app-cases-account',
   imports: [RouterOutlet],
-  template: '<router-outlet />',
+  templateUrl: './cases-account.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })

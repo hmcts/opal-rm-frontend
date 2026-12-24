@@ -1,15 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MojBadgeComponent } from '@hmcts/opal-frontend-common/components/moj/moj-badge';
-import type { MajorCreditorAccountAtAGlance } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-account.interface';
+import type { MajorCreditorAccountAtAGlance } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-account.interface';
 
 @Component({
-  selector: 'app-major-creditor-account-at-a-glance',
+  selector: 'app-cases-account-major-creditor-details-at-a-glance-tab',
   imports: [NgTemplateOutlet, MojBadgeComponent],
-  templateUrl: './major-creditor-account-at-a-glance.component.html',
+  templateUrl: './cases-account-major-creditor-details-at-a-glance-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MajorCreditorAccountAtAGlanceComponent {
+export class CasesAccountMajorCreditorDetailsAtAGlanceTabComponent {
   protected readonly address = computed(
     () =>
       this.summary()

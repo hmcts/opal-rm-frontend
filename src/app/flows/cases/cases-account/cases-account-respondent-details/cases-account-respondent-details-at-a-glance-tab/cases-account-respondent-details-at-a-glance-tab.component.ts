@@ -1,24 +1,24 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { APPLICANT_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';
+import { APPLICANT_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
 import { RouterLink } from '@angular/router';
 import { MojBadgeComponent } from '@hmcts/opal-frontend-common/components/moj/moj-badge';
-import type { RespondentAccountAtAGlance } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
-import { RESPONDENT_ACCOUNT_SUMMARY_TAB_CONTENT_STYLES } from '../../constants/respondent-account-summary-tab-content-styles.constant';
-import { RESPONDENT_ACCOUNT_ROUTE, COMMENT_SEGMENT } from '../../routing/cases-account-respondent-navigation';
-import { type AccountDisplayRow, applicantRows, respondentRows } from '../../utils/respondent-account-display';
+import type { RespondentAccountAtAGlance } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import { RESPONDENT_ACCOUNT_SUMMARY_TAB_CONTENT_STYLES } from '../constants/respondent-account-summary-tab-content-styles.constant';
+import { RESPONDENT_ACCOUNT_ROUTE, COMMENT_SEGMENT } from '../routing/cases-account-respondent-navigation';
+import { type AccountDisplayRow, applicantRows, respondentRows } from '../utils/respondent-account-display';
 
 function rowContext(rows: AccountDisplayRow[]) {
   return { $implicit: rows.map(({ label, value, link }) => ({ label, link, lines: value?.split('\n') ?? null })) };
 }
 
 @Component({
-  selector: 'app-respondent-account-at-a-glance',
+  selector: 'app-cases-account-respondent-details-at-a-glance-tab',
   imports: [MojBadgeComponent, NgTemplateOutlet, RouterLink],
-  templateUrl: './respondent-account-at-a-glance.component.html',
+  templateUrl: './cases-account-respondent-details-at-a-glance-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RespondentAccountAtAGlanceComponent {
+export class CasesAccountRespondentDetailsAtAGlanceTabComponent {
   protected readonly style = RESPONDENT_ACCOUNT_SUMMARY_TAB_CONTENT_STYLES;
   protected readonly respondent = computed(() => rowContext(respondentRows(this.summary())));
   protected readonly applicant = computed(() => {

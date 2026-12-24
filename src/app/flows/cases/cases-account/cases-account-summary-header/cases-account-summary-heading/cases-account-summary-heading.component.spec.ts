@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { AccountSummaryHeadingComponent } from './account-summary-heading.component';
+import { CasesAccountSummaryHeadingComponent } from './cases-account-summary-heading.component';
 
-describe('AccountSummaryHeadingComponent', () => {
+describe('CasesAccountSummaryHeadingComponent', () => {
   it('associates only a present caption with the single focusable heading', () => {
-    const fixture = TestBed.createComponent(AccountSummaryHeadingComponent);
+    const fixture = TestBed.createComponent(CasesAccountSummaryHeadingComponent);
     const host: HTMLElement = fixture.nativeElement;
     fixture.componentRef.setInput('idPrefix', 'respondent-account');
     fixture.componentRef.setInput('heading', 'Respondent account details');

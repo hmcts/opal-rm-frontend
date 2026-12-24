@@ -1,13 +1,13 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AccountSummaryHeaderComponent } from './account-summary-header.component';
+import { CasesAccountSummaryHeaderComponent } from './cases-account-summary-header.component';
 
 @Component({
-  imports: [AccountSummaryHeaderComponent],
+  imports: [CasesAccountSummaryHeaderComponent],
   template: `
     <ng-template #payout>£0.00</ng-template>
-    <app-account-summary-header
+    <app-cases-account-summary-header
       accountType="applicant"
       tagLabel="Applicant"
       tagClasses="govuk-tag"
@@ -25,20 +25,20 @@ import { AccountSummaryHeaderComponent } from './account-summary-header.componen
     >
       <button accountActions id="action">More actions</button>
       <p accountMetrics id="metric">Balance</p>
-    </app-account-summary-header>
+    </app-cases-account-summary-header>
   `,
 })
 class SummaryHost {
   readonly note = { commands: ['/cases/account/applicant', 11749, 'note', 'add'], origin: {} };
 }
 
-describe('AccountSummaryHeaderComponent', () => {
+describe('CasesAccountSummaryHeaderComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
   function createHeader() {
-    const fixture = TestBed.createComponent(AccountSummaryHeaderComponent);
+    const fixture = TestBed.createComponent(CasesAccountSummaryHeaderComponent);
     const ref = fixture.componentRef;
     ref.setInput('accountType', 'applicant');
     ref.setInput('tagLabel', null);

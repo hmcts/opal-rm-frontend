@@ -1,3 +1,4 @@
+import { CASES_ACCOUNT_MAJOR_CREDITOR_DETAILS_TABS } from './constants/cases-account-major-creditor-details-tabs.constant';
 import { CustomAccessibleMonetaryComponent } from '@hmcts/opal-frontend-common/components/custom/custom-accessible-monetary';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -5,10 +6,10 @@ import { map } from 'rxjs';
 import { AccountDetailsRouteReads } from '../routing/account-details-route-reads';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
-import { AccountSummaryHeaderComponent } from '../components/account-summary-header/account-summary-header.component';
+import { CasesAccountSummaryHeaderComponent } from '../cases-account-summary-header/cases-account-summary-header.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { AccountDetailsFocus } from '../utils/account-details-focus';
-import { MajorCreditorAccountAtAGlanceComponent } from './components/major-creditor-account-at-a-glance/major-creditor-account-at-a-glance.component';
+import { CasesAccountMajorCreditorDetailsAtAGlanceTabComponent } from './cases-account-major-creditor-details-at-a-glance-tab/cases-account-major-creditor-details-at-a-glance-tab.component';
 import { MajorCreditorAccountDetailsStore } from './stores/major-creditor-account-details.store';
 import type { MajorCreditorAccountLoad } from './routing/major-creditor-account-details.resolver';
 
@@ -18,8 +19,8 @@ import type { MajorCreditorAccountLoad } from './routing/major-creditor-account-
     CustomAccessibleMonetaryComponent,
     CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,
-    MajorCreditorAccountAtAGlanceComponent,
-    AccountSummaryHeaderComponent,
+    CasesAccountMajorCreditorDetailsAtAGlanceTabComponent,
+    CasesAccountSummaryHeaderComponent,
     AccountDetailsReadErrorComponent,
   ],
   providers: [MajorCreditorAccountDetailsStore],
@@ -29,6 +30,7 @@ import type { MajorCreditorAccountLoad } from './routing/major-creditor-account-
 export class CasesAccountMajorCreditorDetailsComponent {
   private readonly focus: AccountDetailsFocus;
   private readonly route = inject(ActivatedRoute);
+  protected readonly tabs = CASES_ACCOUNT_MAJOR_CREDITOR_DETAILS_TABS;
   protected readonly routeReads = new AccountDetailsRouteReads();
   protected readonly loading = computed(
     () => !this.routeReads.leaving() && (this.routeReads.opening() || this.state.busy()),

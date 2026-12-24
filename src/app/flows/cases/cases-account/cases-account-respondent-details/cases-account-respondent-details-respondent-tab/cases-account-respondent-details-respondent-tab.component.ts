@@ -1,21 +1,18 @@
-import { accountDate } from '../../../utils/account-details-date';
-import { accountDetailsRow as row, accountDetailsAddressRow as addressRow } from '../../../utils/account-details-rows';
+import { accountDate } from '../../utils/account-details-date';
+import { accountDetailsRow as row, accountDetailsAddressRow as addressRow } from '../../utils/account-details-rows';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
-import type { RespondentAccountParty } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
-import {
-  RESPONDENT_ACCOUNT_ROUTE,
-  RESPONDENT_CHANGE_SECTIONS,
-} from '../../routing/cases-account-respondent-navigation';
-import { accountDisplayName } from '../../utils/respondent-account-display';
+import { AccountDetailsSummaryCardComponent } from '../../components/account-details-summary-card/account-details-summary-card.component';
+import type { RespondentAccountParty } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import { RESPONDENT_ACCOUNT_ROUTE, RESPONDENT_CHANGE_SECTIONS } from '../routing/cases-account-respondent-navigation';
+import { accountDisplayName } from '../utils/respondent-account-display';
 
 @Component({
-  selector: 'app-cases-account-respondent-tab',
+  selector: 'app-cases-account-respondent-details-respondent-tab',
   imports: [AccountDetailsSummaryCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './cases-account-respondent-tab.component.html',
+  templateUrl: './cases-account-respondent-details-respondent-tab.component.html',
 })
-export class CasesAccountRespondentTabComponent {
+export class CasesAccountRespondentDetailsRespondentTabComponent {
   protected readonly firstSection = RESPONDENT_CHANGE_SECTIONS.party;
   protected readonly changeRoute = computed(() => [
     RESPONDENT_ACCOUNT_ROUTE,

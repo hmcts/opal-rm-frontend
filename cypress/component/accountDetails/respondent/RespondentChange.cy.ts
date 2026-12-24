@@ -155,7 +155,7 @@ describe('PO-11763 Change Respondent details', () => {
         .its('url')
         .should('eq', detailsPath + '#respondent');
       cy.contains('Respondent details updated.').should('be.visible');
-      cy.get('app-cases-account-respondent-tab')
+      cy.get('app-cases-account-respondent-details-respondent-tab')
         .should('contain.text', 'Updated')
         .and('contain.text', 'updated@example.test');
       cy.get('@replace.all').should('have.length', 1);
@@ -192,7 +192,7 @@ describe('PO-11763 Change Respondent details', () => {
       .its('url')
       .should('eq', detailsPath + '#respondent');
     cy.contains('Respondent details updated.').should('be.visible');
-    cy.get('app-cases-account-respondent-tab').should('contain.text', 'Saved');
+    cy.get('app-cases-account-respondent-details-respondent-tab').should('contain.text', 'Saved');
     cy.get('@partyRead.all').should('have.length', 2);
     cy.get('@replace.all').should('have.length', 1);
   });
@@ -243,7 +243,9 @@ describe('PO-11763 Change Respondent details', () => {
     cy.get('@respondentRouter')
       .its('url')
       .should('eq', detailsPath + '#respondent');
-    cy.get('app-cases-account-respondent-tab').should('contain.text', 'Submitted').and('contain.text', party.mainEmail);
+    cy.get('app-cases-account-respondent-details-respondent-tab')
+      .should('contain.text', 'Submitted')
+      .and('contain.text', party.mainEmail);
   });
 
   for (const status of [409, 503]) {
@@ -443,7 +445,7 @@ describe('PO-11763 Change Respondent details', () => {
     cy.get('@respondentRouter')
       .its('url')
       .should('eq', detailsPath + '#respondent');
-    cy.get('app-cases-account-respondent-tab').should('be.visible');
+    cy.get('app-cases-account-respondent-details-respondent-tab').should('be.visible');
     cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
     cy.get('@replace.all').should('have.length', 0);
   });
@@ -468,7 +470,7 @@ describe('PO-11763 Change Respondent details', () => {
       cy.get('@respondentRouter')
         .its('url')
         .should('eq', detailsPath + '#respondent');
-      cy.get('app-cases-account-respondent-tab').should('be.visible');
+      cy.get('app-cases-account-respondent-details-respondent-tab').should('be.visible');
       cy.get('@confirm').should('have.been.calledTwice');
       cy.get('@replace.all').should('have.length', 0);
     },

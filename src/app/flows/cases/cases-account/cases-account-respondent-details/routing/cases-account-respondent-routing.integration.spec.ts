@@ -400,7 +400,7 @@ describe('Respondent account routes', () => {
 
     await harness.navigateByUrl(root + '/details');
     const page = harness.routeNativeElement!;
-    expect(page.querySelectorAll('app-account-summary-header')).toHaveLength(1);
+    expect(page.querySelectorAll('app-cases-account-summary-header')).toHaveLength(1);
     const header = page.querySelector('#respondent-account-header');
     const status = page.querySelector('#respondent-account-read-status');
     const summaryPanel = () => page.querySelector('#respondent-account-panel-at-a-glance');
@@ -465,7 +465,9 @@ describe('Respondent account routes', () => {
     expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Respondent account details');
     expect(harness.routeNativeElement?.querySelector('#respondent-account-number')).toBeNull();
-    expect(harness.routeNativeElement?.querySelector('app-respondent-account-at-a-glance')).toBeNull();
+    expect(
+      harness.routeNativeElement?.querySelector('app-cases-account-respondent-details-at-a-glance-tab'),
+    ).toBeNull();
     expectNoAccountReads();
   });
 
@@ -1093,7 +1095,7 @@ describe('Respondent account routes', () => {
     await harness.navigateByUrl(root + '/details#authority');
     expect(TestBed.inject(Router).url).toBe('/error/permission-denied');
     expect(getAuthority).not.toHaveBeenCalled();
-    expect(harness.routeNativeElement?.querySelector('app-cases-account-authority-tab')).toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-cases-account-respondent-details-authority-tab')).toBeNull();
   });
   it('blocks direct Authority entry without Search and View Accounts', async () => {
     flags.set({ [key]: true });

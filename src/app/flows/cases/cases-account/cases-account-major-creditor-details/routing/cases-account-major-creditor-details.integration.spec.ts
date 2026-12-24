@@ -381,7 +381,7 @@ describe('Major Creditor account navigation and display', () => {
     http.expectOne(root + '/at-a-glance').flush(null, { status: 204, statusText: 'No Content' });
     TestBed.tick();
 
-    expect(page.querySelectorAll('app-account-summary-header')).toHaveLength(1);
+    expect(page.querySelectorAll('app-cases-account-summary-header')).toHaveLength(1);
     const elements = page.querySelectorAll(
       'header#major-creditor-account-header, #major-creditor-account-read-error-header, #major-creditor-account-read-error-summary, nav#major-creditor-account-tabs',
     );
@@ -391,7 +391,7 @@ describe('Major Creditor account navigation and display', () => {
       'major-creditor-account-read-error-summary',
       'major-creditor-account-tabs',
     ]);
-    expect(page.querySelector('app-account-summary-header app-account-details-read-error')).toBeNull();
+    expect(page.querySelector('app-cases-account-summary-header app-account-details-read-error')).toBeNull();
     http.verify();
   });
 

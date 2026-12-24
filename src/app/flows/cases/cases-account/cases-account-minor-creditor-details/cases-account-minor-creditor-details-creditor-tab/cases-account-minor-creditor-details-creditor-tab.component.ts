@@ -1,20 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import type { MinorCreditorAccountHeaderSummary } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
-import { AccountDetailsReadErrorComponent } from '../../../components/account-details-read-error/account-details-read-error.component';
-import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
-import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../../constants/account-details-tab-content-styles.constant';
-import { MINOR_CREDITOR_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';
-import { MinorCreditorAccountTabStore } from '../../stores/minor-creditor-account-tab.store';
-import { minorCreditorAccountRows } from '../../utils/minor-creditor-account-rows';
+import type { MinorCreditorAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
+import { AccountDetailsReadErrorComponent } from '../../components/account-details-read-error/account-details-read-error.component';
+import { AccountDetailsSummaryCardComponent } from '../../components/account-details-summary-card/account-details-summary-card.component';
+import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../constants/account-details-tab-content-styles.constant';
+import { MINOR_CREDITOR_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
+import { MinorCreditorAccountTabStore } from '../stores/minor-creditor-account-tab.store';
+import { minorCreditorAccountRows } from '../utils/minor-creditor-account-rows';
 
 @Component({
-  selector: 'app-cases-account-creditor-tab',
+  selector: 'app-cases-account-minor-creditor-details-creditor-tab',
   imports: [AccountDetailsReadErrorComponent, AccountDetailsSummaryCardComponent],
   providers: [MinorCreditorAccountTabStore],
-  templateUrl: './cases-account-creditor-tab.component.html',
+  templateUrl: './cases-account-minor-creditor-details-creditor-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CasesAccountCreditorTabComponent {
+export class CasesAccountMinorCreditorDetailsCreditorTabComponent {
   protected readonly state = inject(MinorCreditorAccountTabStore);
   protected readonly style = ACCOUNT_DETAILS_TAB_CONTENT_STYLES;
   protected readonly view = computed(() => {

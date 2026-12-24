@@ -5,16 +5,16 @@ import {
   MojAlertIconComponent,
   MojAlertTextComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-alert';
-import type { ApplicantAccountHeaderSummary } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
-import { AccountDetailsSummaryCardComponent } from '../../../components/account-details-summary-card/account-details-summary-card.component';
-import { AccountDetailsReadErrorComponent } from '../../../components/account-details-read-error/account-details-read-error.component';
-import { APPLICANT_ACCOUNT_ROUTE } from '../../../routing/cases-account-details-root.constant';
-import { ApplicantAccountTabStore } from '../../stores/applicant-account-tab.store';
-import { applicantAccountCards } from '../../utils/applicant-account-cards';
-import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../../constants/account-details-tab-content-styles.constant';
+import type { ApplicantAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-account.interface';
+import { AccountDetailsSummaryCardComponent } from '../../components/account-details-summary-card/account-details-summary-card.component';
+import { AccountDetailsReadErrorComponent } from '../../components/account-details-read-error/account-details-read-error.component';
+import { APPLICANT_ACCOUNT_ROUTE } from '../../routing/cases-account-details-root.constant';
+import { ApplicantAccountTabStore } from '../stores/applicant-account-tab.store';
+import { applicantAccountCards } from '../utils/applicant-account-cards';
+import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../constants/account-details-tab-content-styles.constant';
 
 @Component({
-  selector: 'app-cases-account-applicant-tab',
+  selector: 'app-cases-account-applicant-details-applicant-tab',
   imports: [
     AccountDetailsSummaryCardComponent,
     AccountDetailsReadErrorComponent,
@@ -25,9 +25,9 @@ import { ACCOUNT_DETAILS_TAB_CONTENT_STYLES } from '../../../constants/account-d
   ],
   providers: [ApplicantAccountTabStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './cases-account-applicant-tab.component.html',
+  templateUrl: './cases-account-applicant-details-applicant-tab.component.html',
 })
-export class CasesAccountApplicantTabComponent {
+export class CasesAccountApplicantDetailsApplicantTabComponent {
   protected readonly state = inject(ApplicantAccountTabStore);
   protected readonly style = ACCOUNT_DETAILS_TAB_CONTENT_STYLES;
   protected readonly view = computed(() => {

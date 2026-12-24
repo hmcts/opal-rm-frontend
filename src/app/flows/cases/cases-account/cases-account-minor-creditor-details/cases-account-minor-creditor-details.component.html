@@ -8,7 +8,7 @@
         <opal-lib-custom-accessible-monetary [value]="visibleHeader.awaitingPayout" />
       }
     </ng-template>
-    <app-account-summary-header
+    <app-cases-account-summary-header
       accountType="minor-creditor"
       [tagLabel]="visibleHeader ? 'Minor creditor' : null"
       [accountNumber]="visibleHeader?.accountNumber"
@@ -40,20 +40,18 @@
         />
       }
       <opal-lib-moj-sub-navigation subNavId="minor-creditor-account-tabs">
-        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!detailsTab()">
-          <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="detailsTab() ? null : 'page'"
-            >At a glance</a
-          >
-        </li>
-        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="detailsTab()">
-          <a
-            class="moj-sub-navigation__link"
-            [routerLink]="[]"
-            [fragment]="creditorTabKey"
-            [attr.aria-current]="detailsTab() ? 'page' : null"
-            >Creditor</a
-          >
-        </li>
+        @for (item of tabs; track item.label) {
+          @let selected = item.fragment ? detailsTab() : !detailsTab();
+          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="selected">
+            <a
+              class="moj-sub-navigation__link"
+              [routerLink]="[]"
+              [fragment]="item.fragment"
+              [attr.aria-current]="selected ? 'page' : null"
+              >{{ item.label }}</a
+            >
+          </li>
+        }
       </opal-lib-moj-sub-navigation>
     }
     <opal-lib-custom-deferred-live-region-announcement
@@ -65,11 +63,15 @@
     }
     @if (visible && !detailsTab()) {
       @if (summary(); as overview) {
-        <app-minor-creditor-account-at-a-glance [summary]="overview" />
+        <app-cases-account-minor-creditor-details-at-a-glance-tab [summary]="overview" />
       }
     }
     @if (detailsTab() && account) {
-      <app-cases-account-creditor-tab [hidden]="!visible" [header]="account" [changeAccess]="actions()" />
+      <app-cases-account-minor-creditor-details-creditor-tab
+        [hidden]="!visible"
+        [header]="account"
+        [changeAccess]="actions()"
+      />
     }
   </div>
 }

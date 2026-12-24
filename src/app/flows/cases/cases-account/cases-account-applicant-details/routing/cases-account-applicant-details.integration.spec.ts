@@ -693,7 +693,7 @@ describe('Applicant account navigation and display', () => {
     http.expectOne(root + '/at-a-glance').flush(null, { status: 204, statusText: 'No Content' });
     TestBed.tick();
 
-    expect(page.querySelectorAll('app-account-summary-header')).toHaveLength(1);
+    expect(page.querySelectorAll('app-cases-account-summary-header')).toHaveLength(1);
     const elements = page.querySelectorAll(
       'header#applicant-account-header, #applicant-account-read-error-header, #applicant-account-read-error-summary, nav#applicant-account-tabs',
     );
@@ -703,7 +703,7 @@ describe('Applicant account navigation and display', () => {
       'applicant-account-read-error-summary',
       'applicant-account-tabs',
     ]);
-    expect(page.querySelector('app-account-summary-header app-account-details-read-error')).toBeNull();
+    expect(page.querySelector('app-cases-account-summary-header app-account-details-read-error')).toBeNull();
     http.verify();
   });
 

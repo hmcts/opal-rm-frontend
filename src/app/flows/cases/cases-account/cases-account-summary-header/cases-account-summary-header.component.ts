@@ -6,27 +6,27 @@ import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/com
 import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
 import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item/custom-summary-metric-bar-item-label';
 import { GovukTagComponent } from '@hmcts/opal-frontend-common/components/govuk/govuk-tag';
-import type { AccountNoteLink } from '../../utils/account-note-link';
-import { AccountDetailsFreshnessComponent } from '../account-details-freshness/account-details-freshness.component';
-import { AccountSummaryHeadingComponent } from '../account-summary-heading/account-summary-heading.component';
+import type { AccountNoteLink } from '../utils/account-note-link';
+import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { CasesAccountSummaryHeadingComponent } from './cases-account-summary-heading/cases-account-summary-heading.component';
 
 @Component({
-  selector: 'app-account-summary-header',
+  selector: 'app-cases-account-summary-header',
   imports: [
     NgTemplateOutlet,
     RouterLink,
     AccountDetailsFreshnessComponent,
-    AccountSummaryHeadingComponent,
+    CasesAccountSummaryHeadingComponent,
     CustomPageHeaderComponent,
     CustomSummaryMetricBarComponent,
     CustomSummaryMetricBarItemComponent,
     CustomSummaryMetricBarItemLabelComponent,
     GovukTagComponent,
   ],
-  templateUrl: './account-summary-header.component.html',
+  templateUrl: './cases-account-summary-header.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountSummaryHeaderComponent {
+export class CasesAccountSummaryHeaderComponent {
   readonly accountType = input.required<string>();
   readonly heading = input.required<string>();
   readonly tagLabel = input.required<string | null>();

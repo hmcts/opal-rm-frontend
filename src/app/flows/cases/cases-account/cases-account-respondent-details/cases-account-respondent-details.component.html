@@ -8,7 +8,7 @@
   <app-account-details-read-error [failure]="error.failure" [label]="error.label" [alertId]="error.alertId" />
 
   @let account = loadedHeader();
-  <app-account-summary-header
+  <app-cases-account-summary-header
     accountType="respondent"
     [tagLabel]="account ? 'Respondent' : null"
     tagClasses="govuk-tag govuk-!-margin-bottom-3"
@@ -66,7 +66,7 @@
         </opal-lib-custom-summary-metric-bar>
       }
     </ng-container>
-  </app-account-summary-header>
+  </app-cases-account-summary-header>
   <opal-lib-moj-sub-navigation subNavId="respondent-account-tabs">
     @for (item of tabs; track item.key) {
       @if (item.key === 'at-a-glance' || canViewRespondentTab()) {
@@ -95,7 +95,7 @@
   <div [id]="'respondent-account-panel-' + tab()">
     @if (tab() === 'at-a-glance') {
       @if (loadedSummary(); as summary) {
-        <app-respondent-account-at-a-glance
+        <app-cases-account-respondent-details-at-a-glance-tab
           [summary]="summary"
           [canOpenApplicant]="canOpenApplicant()"
           [changeAccess]="changeAccess()"
@@ -103,11 +103,11 @@
       }
     } @else if (tab() === authorityTabKey && canViewRespondentTab()) {
       @if (loadedAuthority(); as authority) {
-        <app-cases-account-authority-tab [authority]="authority" [changeAccess]="changeAccess()" />
+        <app-cases-account-respondent-details-authority-tab [authority]="authority" [changeAccess]="changeAccess()" />
       }
     } @else if (tab() === 'respondent' && canViewRespondentTab()) {
       @if (loadedParty(); as party) {
-        <app-cases-account-respondent-tab [party]="party" [changeAccess]="changeAccess()" />
+        <app-cases-account-respondent-details-respondent-tab [party]="party" [changeAccess]="changeAccess()" />
       }
     }
   </div>

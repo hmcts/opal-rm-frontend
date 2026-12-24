@@ -649,7 +649,7 @@ describe('Minor Creditor account navigation and display', () => {
     http.expectOne(root + '/at-a-glance').flush(null, { status: 204, statusText: 'No Content' });
     TestBed.tick();
 
-    expect(page.querySelectorAll('app-account-summary-header')).toHaveLength(1);
+    expect(page.querySelectorAll('app-cases-account-summary-header')).toHaveLength(1);
     const elements = page.querySelectorAll(
       'header#minor-creditor-account-header, #minor-creditor-account-read-error-header, #minor-creditor-account-read-error-summary, nav#minor-creditor-account-tabs',
     );
@@ -659,7 +659,7 @@ describe('Minor Creditor account navigation and display', () => {
       'minor-creditor-account-read-error-summary',
       'minor-creditor-account-tabs',
     ]);
-    expect(page.querySelector('app-account-summary-header app-account-details-read-error')).toBeNull();
+    expect(page.querySelector('app-cases-account-summary-header app-account-details-read-error')).toBeNull();
     http.verify();
   });
 

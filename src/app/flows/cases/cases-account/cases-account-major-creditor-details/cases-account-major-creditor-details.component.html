@@ -7,7 +7,7 @@
         <opal-lib-custom-accessible-monetary [value]="visibleHeader.awaitingPayout" />
       }
     </ng-template>
-    <app-account-summary-header
+    <app-cases-account-summary-header
       accountType="major-creditor"
       [tagLabel]="visibleHeader ? 'Major creditor' : null"
       [accountNumber]="visibleHeader?.accountNumber"
@@ -34,7 +34,7 @@
       />
       <opal-lib-moj-sub-navigation subNavId="major-creditor-account-tabs">
         <li class="moj-sub-navigation__item moj-sub-navigation__item--active">
-          <span class="moj-sub-navigation__link" aria-current="page">At a glance</span>
+          <span class="moj-sub-navigation__link" aria-current="page">{{ tabs.atAGlance }}</span>
         </li>
       </opal-lib-moj-sub-navigation>
     }
@@ -47,7 +47,7 @@
     }
     @if (visible) {
       @if (summary(); as overview) {
-        <app-major-creditor-account-at-a-glance [summary]="overview" />
+        <app-cases-account-major-creditor-details-at-a-glance-tab [summary]="overview" />
       }
     }
   </div>

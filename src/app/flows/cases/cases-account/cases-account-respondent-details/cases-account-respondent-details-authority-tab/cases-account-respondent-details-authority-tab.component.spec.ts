@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { RESPONDENT_AUTHORITY_MOCKS as mocks } from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
-import { CasesAccountAuthorityTabComponent } from './cases-account-authority-tab.component';
+import { RESPONDENT_AUTHORITY_MOCKS as mocks } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { CasesAccountRespondentDetailsAuthorityTabComponent } from './cases-account-respondent-details-authority-tab.component';
 
-describe('CasesAccountAuthorityTabComponent', () => {
+describe('CasesAccountRespondentDetailsAuthorityTabComponent', () => {
   it.each(['allowed', 'denied', 'hidden'])('renders the panel, headings and %s Change outcome', async (access) => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const fixture = TestBed.createComponent(CasesAccountAuthorityTabComponent);
+    const fixture = TestBed.createComponent(CasesAccountRespondentDetailsAuthorityTabComponent);
     fixture.componentRef.setInput('authority', mocks.populated);
     fixture.componentRef.setInput('changeAccess', access);
     fixture.detectChanges();
@@ -26,7 +26,7 @@ describe('CasesAccountAuthorityTabComponent', () => {
   });
   it('retains the empty card and permitted Change while showing three accessible dashes', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const fixture = TestBed.createComponent(CasesAccountAuthorityTabComponent);
+    const fixture = TestBed.createComponent(CasesAccountRespondentDetailsAuthorityTabComponent);
     fixture.componentRef.setInput('authority', mocks.retainedReferences);
     fixture.componentRef.setInput('changeAccess', 'allowed');
     fixture.detectChanges();

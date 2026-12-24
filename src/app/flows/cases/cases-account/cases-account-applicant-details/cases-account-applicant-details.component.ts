@@ -1,16 +1,17 @@
+import { CASES_ACCOUNT_APPLICANT_DETAILS_TABS } from './constants/cases-account-applicant-details-tabs.constant';
 import { ApplicantAccountChangeStore } from './stores/applicant-account-change.store';
-import { CasesAccountApplicantTabComponent } from './components/cases-account-applicant-tab/cases-account-applicant-tab.component';
+import { CasesAccountApplicantDetailsApplicantTabComponent } from './cases-account-applicant-details-applicant-tab/cases-account-applicant-details-applicant-tab.component';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CustomDeferredLiveRegionAnnouncement } from '@hmcts/opal-frontend-common/components/custom/custom-deferred-live-region-announcement';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
-import { AccountSummaryHeaderComponent } from '../components/account-summary-header/account-summary-header.component';
+import { CasesAccountSummaryHeaderComponent } from '../cases-account-summary-header/cases-account-summary-header.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import { APPLICANT_ACCOUNT_TAB } from '../routing/cases-account-details-root.constant';
 import { AccountDetailsReadService } from '../services/account-details-read.service';
-import { ApplicantAccountAtAGlanceComponent } from './components/applicant-account-at-a-glance/applicant-account-at-a-glance.component';
+import { CasesAccountApplicantDetailsAtAGlanceTabComponent } from './cases-account-applicant-details-at-a-glance-tab/cases-account-applicant-details-at-a-glance-tab.component';
 import { ApplicantAccountDetailsStore } from './stores/applicant-account-details.store';
 import { AccountDetailsBaseComponent } from '../components/abstract/account-details-base/account-details-base.component';
 import { applicantAccountDisplayName } from './utils/applicant-account-display';
@@ -23,12 +24,12 @@ import type {
   selector: 'app-cases-account-applicant-details',
   imports: [
     CurrencyPipe,
-    CasesAccountApplicantTabComponent,
+    CasesAccountApplicantDetailsApplicantTabComponent,
     RouterLink,
     CustomDeferredLiveRegionAnnouncement,
     MojSubNavigationComponent,
-    ApplicantAccountAtAGlanceComponent,
-    AccountSummaryHeaderComponent,
+    CasesAccountApplicantDetailsAtAGlanceTabComponent,
+    CasesAccountSummaryHeaderComponent,
     AccountDetailsReadErrorComponent,
   ],
   providers: [ApplicantAccountDetailsStore, AccountDetailsReadService],
@@ -40,7 +41,7 @@ export class CasesAccountApplicantDetailsComponent extends AccountDetailsBaseCom
   ApplicantAccountAtAGlance
 > {
   protected readonly name = applicantAccountDisplayName;
-  protected readonly applicantTabKey = APPLICANT_ACCOUNT_TAB;
+  protected readonly tabs = CASES_ACCOUNT_APPLICANT_DETAILS_TABS;
   constructor() {
     super(
       inject(ApplicantAccountDetailsStore),

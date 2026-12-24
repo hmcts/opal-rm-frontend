@@ -1,14 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { RespondentAccountParty } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { RespondentAccountParty } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
   RESPONDENT_ACCOUNT_PARTY_MOCK,
   RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK,
-} from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
-import { CasesAccountRespondentTabComponent } from './cases-account-respondent-tab.component';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+import { CasesAccountRespondentDetailsRespondentTabComponent } from './cases-account-respondent-details-respondent-tab.component';
 
-describe('CasesAccountRespondentTabComponent', () => {
-  let fixture: ComponentFixture<CasesAccountRespondentTabComponent>;
+describe('CasesAccountRespondentDetailsRespondentTabComponent', () => {
+  let fixture: ComponentFixture<CasesAccountRespondentDetailsRespondentTabComponent>;
 
   function render(party: RespondentAccountParty, access: 'hidden' | 'allowed' | 'denied'): HTMLElement {
     fixture.componentRef.setInput('party', party);
@@ -25,7 +25,7 @@ describe('CasesAccountRespondentTabComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    fixture = TestBed.createComponent(CasesAccountRespondentTabComponent);
+    fixture = TestBed.createComponent(CasesAccountRespondentDetailsRespondentTabComponent);
   });
 
   it('keeps contact addresses in service order and associates third-party and employment data with the correct card', () => {

@@ -1,3 +1,4 @@
+import { CASES_ACCOUNT_RESPONDENT_DETAILS_TABS } from './constants/cases-account-respondent-details-tabs.constant';
 import { AccountNoteAddStore } from '../stores/account-note-add.store';
 import { accountNoteLink } from '../utils/account-note-link';
 import { ACCOUNT_NOTE_CONFIG } from '../routing/account-note-add.resolver';
@@ -5,10 +6,10 @@ import { CommentChangeStore } from './stores/comment-change.store';
 import { CaseTypeChangeStore } from './stores/case-type-change.store';
 import { AuthorityChangeStore } from './stores/authority-change.store';
 import { RespondentAccountChangeStore } from './stores/respondent-account-change.store';
-import { AccountSummaryHeaderComponent } from '../components/account-summary-header/account-summary-header.component';
+import { CasesAccountSummaryHeaderComponent } from '../cases-account-summary-header/cases-account-summary-header.component';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
-import { CasesAccountAuthorityTabComponent } from './components/cases-account-authority-tab/cases-account-authority-tab.component';
+import { CasesAccountRespondentDetailsAuthorityTabComponent } from './cases-account-respondent-details-authority-tab/cases-account-respondent-details-authority-tab.component';
 import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import {
   afterNextRender,
@@ -44,10 +45,10 @@ import { accountDisplayName, headerRows } from './utils/respondent-account-displ
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
-import { CasesAccountRespondentTabComponent } from './components/cases-account-respondent-tab/cases-account-respondent-tab.component';
+import { CasesAccountRespondentDetailsRespondentTabComponent } from './cases-account-respondent-details-respondent-tab/cases-account-respondent-details-respondent-tab.component';
 import { canViewAccountDetails, getAccountMaintenanceAccess } from '../utils/account-details-access';
 import { merge } from 'rxjs';
-import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
+import { CasesAccountRespondentDetailsAtAGlanceTabComponent } from './cases-account-respondent-details-at-a-glance-tab/cases-account-respondent-details-at-a-glance-tab.component';
 import {
   CASE_TYPE_SEGMENT,
   RESPONDENT_ACCOUNT_ROUTE,
@@ -78,16 +79,16 @@ const headingId = 'respondent-account-heading';
   selector: 'app-cases-account-respondent-details',
   imports: [
     RouterLink,
-    AccountSummaryHeaderComponent,
+    CasesAccountSummaryHeaderComponent,
     AccountDetailsReadErrorComponent,
     CustomSummaryMetricBarComponent,
     CustomSummaryMetricBarItemComponent,
     CustomSummaryMetricBarItemLabelComponent,
     MojButtonMenuComponent,
     MojSubNavigationComponent,
-    CasesAccountRespondentTabComponent,
-    CasesAccountAuthorityTabComponent,
-    RespondentAccountAtAGlanceComponent,
+    CasesAccountRespondentDetailsRespondentTabComponent,
+    CasesAccountRespondentDetailsAuthorityTabComponent,
+    CasesAccountRespondentDetailsAtAGlanceTabComponent,
   ],
   providers: [RespondentAccountDetailsStore],
   templateUrl: './cases-account-respondent-details.component.html',
@@ -120,11 +121,7 @@ export class CasesAccountRespondentDetailsComponent {
   protected readonly state = inject(RespondentAccountDetailsStore);
   protected readonly tab = computed(() => respondentAccountTab(this.fragment()));
   protected readonly authorityTabKey = AUTHORITY_TAB;
-  protected readonly tabs = [
-    { key: 'at-a-glance', label: 'At a glance' },
-    { key: 'respondent', label: 'Respondent' },
-    { key: AUTHORITY_TAB, label: 'Authority' },
-  ] as const;
+  protected readonly tabs = CASES_ACCOUNT_RESPONDENT_DETAILS_TABS;
   protected readonly fragmentFor = respondentAccountReturnFragment;
   protected readonly actionInfo = computed<RespondentAccountActionInfo>(() => ({ returnTab: this.tab() }));
   protected readonly loadedHeader = computed(() => this.state.header().data?.body ?? null);

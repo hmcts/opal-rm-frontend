@@ -406,7 +406,9 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       harness.detectChanges();
       expect(router.url).toBe(tabUrl);
       expect(detailsPage()).toBe(page);
-      expect(page?.querySelector('app-cases-account-respondent-tab')?.textContent).toContain('Synthetic information');
+      expect(page?.querySelector('app-cases-account-respondent-details-respondent-tab')?.textContent).toContain(
+        'Synthetic information',
+      );
       expect(global.bannerError()).toEqual({
         error: true,
         title: 'There was a problem',
@@ -443,7 +445,8 @@ describe('Respondent account reads through the common HTTP interceptors', () => 
       await harness.navigateByUrl(details + '#respondent');
       http.expectOne(reads + '/respondent-account-party').flush(RESPONDENT_ACCOUNT_PARTY_MOCK);
       TestBed.tick();
-      const changes = () => harness.routeNativeElement!.querySelectorAll('app-cases-account-respondent-tab a');
+      const changes = () =>
+        harness.routeNativeElement!.querySelectorAll('app-cases-account-respondent-details-respondent-tab a');
       expect(changes()).toHaveLength(5);
 
       expect(harness.routeNativeElement!.querySelector('#respondent-account-add-note')).not.toBeNull();

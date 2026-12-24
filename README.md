@@ -287,16 +287,30 @@ missing or mismatched Results, failed requests and cancelled reads can be reques
 title or parameters of a Result, the next attempt can fetch a corrected definition.
 
 Order Details requests fresh active Applications on every entry. Check case details reuses that list when
-available. Order term selection reuses Results until Retry requests a fresh list. Before replacing a rejected
-case, the application fetches fresh active Countries, Applications, Major Creditors for the draft's business unit
-and order term Results. It checks the selections before sending the replacement. A failed refresh leaves no
-earlier response to fall back on.
+available. Order term selection reuses a Results list only if every row has a non-blank ID and title.
+The selector shows usable options in their original order. An empty list shows the empty state. If a non-empty
+list has no usable rows, the selector offers Retry and disables Continue. Reopening the selector after a
+malformed list fetches fresh Results. Retry always requests a fresh list.
+
+Before replacing a rejected case, the application fetches fresh active Countries, Applications, Major Creditors
+for the draft's business unit and order term Results. It checks the selections before sending the replacement.
+A failed refresh leaves no earlier response to fall back on.
 
 The cache survives navigation through the dashboard. Signing out, gaining, losing or changing the authenticated
 active user, or destroying the service clears all five lookups. Account reads, the current Central Authorities
 for an account change, drafts, counts, permissions and writes always bypass this cache.
 
 ## Account Details
+
+[Page routes](src/app/pages/routing/pages.routes.ts) load the account shell and its
+[child routes](src/app/flows/cases/cases-account/routing/cases-account.routes.ts) on demand. Each account
+has its own providers and tabs. The six Change editors and Add Account Note sit beside the details pages.
+The three supported account types share the Note route helper. The global permission-denied route remains
+ahead of Common UI in [app.routes.ts](src/app/app.routes.ts).
+
+If a user returns to a denied Change case type action through browser history, the route resolves the
+original tab before the page opens. Go back restores that tab even after leaving Account Details. After direct
+entry, a reload or an invalid tab, Go back opens At a glance.
 
 Like Fines, RM uses a thin router outlet at `cases/account`. It handles the browser leave warning once, using
 the active editor's current dirty state. The in-app guard uses the same state and the Common UI confirmation.

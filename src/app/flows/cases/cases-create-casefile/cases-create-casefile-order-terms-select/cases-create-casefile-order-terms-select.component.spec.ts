@@ -97,6 +97,8 @@ describe('Order term selection parent boundary', () => {
     http.expectOne({ method: 'GET', url }).flush({ count: 1, refData: [{ result_id: '', result_title: '' }] });
     first.fixture.detectChanges();
     expect(first.owner.state().status).toBe('error');
+    expect(first.page.querySelector('select')?.disabled).toBe(true);
+    expect(first.page.querySelectorAll('option')).toHaveLength(1);
     expect(first.page.querySelector('#create_casefile_order_terms_retry')).not.toBeNull();
     first.fixture.destroy();
 
@@ -112,6 +114,8 @@ describe('Order term selection parent boundary', () => {
     const options = (page: HTMLElement) => Array.from(page.querySelectorAll('option'), (option) => option.textContent);
     const expected = ['Select an order', 'MAT - Maintenance', 'ABC - Another order'];
     expect(options(corrected.page)).toEqual(expected);
+    expect(corrected.page.querySelector('select')?.disabled).toBe(false);
+    expect(corrected.page.querySelector('#create_casefile_order_terms_retry')).toBeNull();
     corrected.fixture.destroy();
 
     const reopened = visit();
@@ -123,12 +127,10 @@ describe('Order term selection parent boundary', () => {
   it('shows only usable options from a mixed Results list', () => {
     const { http, url, visit } = setupResults();
     const { fixture, page } = visit();
-    http
-      .expectOne(url)
-      .flush({
-        count: 3,
-        refData: [null, { result_id: 'MAT', result_title: 'Maintenance' }, { result_id: 'BAD', result_title: ' ' }],
-      });
+    http.expectOne(url).flush({
+      count: 3,
+      refData: [null, { result_id: 'MAT', result_title: 'Maintenance' }, { result_id: 'BAD', result_title: ' ' }],
+    });
     fixture.detectChanges();
     expect(Array.from(page.querySelectorAll('option'), (option) => option.textContent)).toEqual([
       'Select an order',

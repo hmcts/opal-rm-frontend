@@ -3,7 +3,7 @@ import { signalStore } from '@ngrx/signals';
 import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { withAccountEditor } from '../../stores/with-account-editor';
 import type { CaseTypeChangeEntry } from '../interfaces/case-type-change-entry.interface';
-import { isCaseType, type CaseType } from '../utils/case-type-selection';
+import { isCaseType, type CaseType } from '../../cases-account-case-type-change/utils/case-type-selection';
 
 export const CaseTypeChangeStore = signalStore(
   withAccountEditor<CaseTypeChangeEntry, CaseType>(() => {

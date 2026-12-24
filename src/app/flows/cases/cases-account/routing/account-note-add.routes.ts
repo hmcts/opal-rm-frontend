@@ -32,7 +32,7 @@ export function accountNoteRoute(
         path: '',
         pathMatch: 'full',
         loadComponent: () =>
-          import('../components/cases-account-note-add/cases-account-note-add.component').then(
+          import('../cases-account-note-add/cases-account-note-add.component').then(
             (module) => module.CasesAccountNoteAddComponent,
           ),
         canDeactivate: [accountNoteAddCanDeactivateGuard],

@@ -52,9 +52,9 @@ const applicantAccountGuard: CanActivateFn = async (route, state) => {
 const loadApplicant = () =>
   import('../cases-account-applicant-details.component').then((module) => module.CasesAccountApplicantDetailsComponent);
 
-const loadChange = () =>
-  import('../../components/account-details-change-placeholder/account-details-change-placeholder.component').then(
-    (module) => module.AccountDetailsChangePlaceholderComponent,
+const loadPermissionDenied = () =>
+  import('../../cases-account-permission-denied/cases-account-permission-denied.component').then(
+    (module) => module.CasesAccountPermissionDeniedComponent,
   );
 
 const applicantAccountPages: Routes = [
@@ -79,7 +79,7 @@ const applicantAccountPages: Routes = [
         path: '',
         pathMatch: 'full',
         loadComponent: () =>
-          import('../components/cases-account-applicant-change/cases-account-applicant-change.component').then(
+          import('../../cases-account-applicant-change/cases-account-applicant-change.component').then(
             (module) => module.CasesAccountApplicantChangeComponent,
           ),
         canDeactivate: [applicantAccountChangeCanDeactivateGuard],
@@ -92,13 +92,16 @@ const applicantAccountPages: Routes = [
       },
       {
         path: 'permission-denied',
-        loadComponent: loadChange,
+        loadComponent: loadPermissionDenied,
         data: { title: 'Permission denied', heading: 'You do not have permission for this', linkText: 'Go back' },
         resolve: { title: TitleResolver },
       },
     ],
   },
-  accountNoteRoute(applicantNote, loadChange, { kind: 'creditor', returnLinkId: 'applicant-account-note-return' }),
+  accountNoteRoute(applicantNote, loadPermissionDenied, {
+    kind: 'creditor',
+    returnLinkId: 'applicant-account-note-return',
+  }),
 ];
 
 export const casesAccountApplicantRoutes: Routes = [

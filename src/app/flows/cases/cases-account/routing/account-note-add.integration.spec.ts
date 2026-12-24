@@ -5,7 +5,7 @@ import { Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
 import { provideLocationMocks } from '@angular/common/testing';
-import { CasesAccountNoteAddComponent } from '../components/cases-account-note-add/cases-account-note-add.component';
+import { CasesAccountNoteAddComponent } from '../cases-account-note-add/cases-account-note-add.component';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { GuardsCheckStart, NavigationStart, Router } from '@angular/router';

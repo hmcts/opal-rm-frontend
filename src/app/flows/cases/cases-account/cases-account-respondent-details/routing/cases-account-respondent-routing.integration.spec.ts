@@ -1,4 +1,4 @@
-import { CasesAccountNoteAddComponent } from '../../components/cases-account-note-add/cases-account-note-add.component';
+import { CasesAccountNoteAddComponent } from '../../cases-account-note-add/cases-account-note-add.component';
 import { CasesAccountRespondentDetailsComponent } from '../cases-account-respondent-details.component';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';

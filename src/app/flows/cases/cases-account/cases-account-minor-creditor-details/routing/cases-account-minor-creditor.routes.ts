@@ -24,9 +24,9 @@ const loadMinorCreditor = () =>
     (module) => module.CasesAccountMinorCreditorDetailsComponent,
   );
 
-const loadDenied = () =>
-  import('../../components/account-details-change-placeholder/account-details-change-placeholder.component').then(
-    (module) => module.AccountDetailsChangePlaceholderComponent,
+const loadPermissionDenied = () =>
+  import('../../cases-account-permission-denied/cases-account-permission-denied.component').then(
+    (module) => module.CasesAccountPermissionDeniedComponent,
   );
 
 const minorCreditorAccountPages: Routes = [
@@ -51,7 +51,7 @@ const minorCreditorAccountPages: Routes = [
         path: '',
         pathMatch: 'full',
         loadComponent: () =>
-          import('../components/cases-account-minor-creditor-change/cases-account-minor-creditor-change.component').then(
+          import('../../cases-account-minor-creditor-change/cases-account-minor-creditor-change.component').then(
             (module) => module.CasesAccountMinorCreditorChangeComponent,
           ),
         canDeactivate: [minorCreditorAccountChangeCanDeactivateGuard],
@@ -64,13 +64,13 @@ const minorCreditorAccountPages: Routes = [
       },
       {
         path: 'permission-denied',
-        loadComponent: loadDenied,
+        loadComponent: loadPermissionDenied,
         data: { title: 'Permission denied', heading: 'You do not have permission for this', linkText: 'Go back' },
         resolve: { title: TitleResolver },
       },
     ],
   },
-  accountNoteRoute(minorCreditorNote, loadDenied, {
+  accountNoteRoute(minorCreditorNote, loadPermissionDenied, {
     kind: 'creditor',
     returnLinkId: 'minor-creditor-account-note-return',
   }),

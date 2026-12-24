@@ -33,9 +33,9 @@ import { AccountDetailsReadService } from '../../services/account-details-read.s
 import { respondentAccountDetailsResolver } from './respondent-account-details.resolver';
 import { respondentAccountChangeResolver } from './respondent-account-change.resolver';
 
-const loadPlaceholder = () =>
-  import('../components/respondent-account-action-placeholder/respondent-account-action-placeholder.component').then(
-    (module) => module.RespondentAccountActionPlaceholderComponent,
+const loadRespondentPermissionDenied = () =>
+  import('../../cases-account-respondent-permission-denied/cases-account-respondent-permission-denied.component').then(
+    (module) => module.CasesAccountRespondentPermissionDeniedComponent,
   );
 
 export const casesAccountRespondentRoutes: Routes = [
@@ -78,7 +78,7 @@ export const casesAccountRespondentRoutes: Routes = [
       {
         path: 'respondent/change',
         loadComponent: () =>
-          import('../components/cases-account-respondent-change/cases-account-respondent-change.component').then(
+          import('../../cases-account-respondent-change/cases-account-respondent-change.component').then(
             (module) => module.CasesAccountRespondentChangeComponent,
           ),
         canDeactivate: [respondentAccountChangeCanDeactivateGuard],
@@ -95,7 +95,7 @@ export const casesAccountRespondentRoutes: Routes = [
       },
       {
         path: 'respondent/change/permission-denied',
-        loadComponent: loadPlaceholder,
+        loadComponent: loadRespondentPermissionDenied,
         data: {
           title: 'Permission denied',
           actionHeading: 'You do not have permission for this',
@@ -107,7 +107,7 @@ export const casesAccountRespondentRoutes: Routes = [
       {
         path: 'authority/change',
         loadComponent: () =>
-          import('../components/cases-account-authority-change/cases-account-authority-change.component').then(
+          import('../../cases-account-authority-change/cases-account-authority-change.component').then(
             (module) => module.CasesAccountAuthorityChangeComponent,
           ),
         providers: [AccountDetailsReadService],
@@ -120,7 +120,7 @@ export const casesAccountRespondentRoutes: Routes = [
       },
       {
         path: 'authority/change/permission-denied',
-        loadComponent: loadPlaceholder,
+        loadComponent: loadRespondentPermissionDenied,
         data: {
           title: 'Permission denied',
           actionHeading: 'You do not have permission for this',
@@ -129,11 +129,11 @@ export const casesAccountRespondentRoutes: Routes = [
         },
         resolve: { title: TitleResolver },
       },
-      accountNoteRoute(respondentNote, loadPlaceholder, { kind: 'respondent' }),
+      accountNoteRoute(respondentNote, loadRespondentPermissionDenied, { kind: 'respondent' }),
       {
         path: `${CASE_TYPE_SEGMENT}/change`,
         loadComponent: () =>
-          import('../components/cases-account-case-type-change/cases-account-case-type-change.component').then(
+          import('../../cases-account-case-type-change/cases-account-case-type-change.component').then(
             (module) => module.CasesAccountCaseTypeChangeComponent,
           ),
         providers: [AccountDetailsReadService],
@@ -146,7 +146,7 @@ export const casesAccountRespondentRoutes: Routes = [
       },
       {
         path: `${CASE_TYPE_SEGMENT}/change/permission-denied`,
-        loadComponent: loadPlaceholder,
+        loadComponent: loadRespondentPermissionDenied,
         data: {
           title: 'Permission denied',
           actionHeading: 'You do not have permission for this',
@@ -157,7 +157,7 @@ export const casesAccountRespondentRoutes: Routes = [
       {
         path: `${COMMENT_SEGMENT}/change`,
         loadComponent: () =>
-          import('../components/cases-account-comment-change/cases-account-comment-change.component').then(
+          import('../../cases-account-comment-change/cases-account-comment-change.component').then(
             (module) => module.CasesAccountCommentChangeComponent,
           ),
         providers: [AccountDetailsReadService],
@@ -170,7 +170,7 @@ export const casesAccountRespondentRoutes: Routes = [
       },
       {
         path: `${COMMENT_SEGMENT}/change/permission-denied`,
-        loadComponent: loadPlaceholder,
+        loadComponent: loadRespondentPermissionDenied,
         data: {
           title: 'Permission denied',
           actionHeading: 'You do not have permission for this',

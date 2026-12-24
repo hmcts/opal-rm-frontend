@@ -1,4 +1,4 @@
-import { CasesAccountNoteAddComponent } from '../../components/cases-account-note-add/cases-account-note-add.component';
+import { CasesAccountNoteAddComponent } from '../../cases-account-note-add/cases-account-note-add.component';
 import { CasesAccountMinorCreditorDetailsComponent } from '../cases-account-minor-creditor-details.component';
 import { By } from '@angular/platform-browser';
 import { Location } from '@angular/common';

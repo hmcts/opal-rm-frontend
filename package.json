@@ -155,7 +155,7 @@
     "cypress-axe": "^1.5.0",
     "cypress-mochawesome-reporter": "^5.0.0",
     "cypress-multi-reporters": "^2.0.0",
-    "cypress-parallel": "^0.15.0",
+    "cypress-parallel": "^0.16.0",
     "esbuild": "^0.28.0",
     "eslint": "^10.0.0",
     "eslint-plugin-jsdoc": "^64.0.0",

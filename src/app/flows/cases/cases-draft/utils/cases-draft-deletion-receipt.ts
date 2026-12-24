@@ -1,7 +1,7 @@
 import type { HttpResponse } from '@angular/common/http';
 import type { ICasesDraftCasefileResolved } from '../interfaces/cases-draft-casefile-resolved.interface';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
-import { decodeDraftCasefileDetail } from '../../services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import { decodeDraftCasefileDetail } from '../../../services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
 
 /** Confirms a same-case deletion with a changed version before announcing success. */
 export function readCasesDraftDeletionReceipt(

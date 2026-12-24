@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { signalStore } from '@ngrx/signals';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { withAccountEditor } from '../../stores/with-account-editor';
 import type { ApplicantAccountChangeEntry } from '../types/applicant-account-change-entry.type';
 import type { ApplicantAccountChangeForm } from '../types/applicant-account-change-form.type';

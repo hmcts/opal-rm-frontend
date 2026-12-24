@@ -1,7 +1,7 @@
 import { getDebugNode } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
-import { CasesAccountNoteAddFormComponent } from 'src/app/flows/cases/cases-account/components/cases-account-note-add-form/cases-account-note-add-form.component';
+import { CasesAccountNoteAddFormComponent } from 'src/app/flows/cases/cases-account/cases-account-note-add/cases-account-note-add-form/cases-account-note-add-form.component';
 import { AccountNoteAddStore } from 'src/app/flows/cases/cases-account/stores/account-note-add.store';
 import { AccountNoteAddSelectors as S } from '../../../shared/selectors/account-note-add.selectors';
 import { setupApplicantOverview } from '../applicant/applicant-overview.setup';

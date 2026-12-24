@@ -1,10 +1,10 @@
 import type {
   RespondentAccountHeaderSummary,
   RespondentAccountParty,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
-import type { AccountDetailsRead } from '../../services/account-details-read.service';
-import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
-import { assertRespondentEditContext } from '../../../services/opal-maintenance-service/utils/opal-maintenance-respondent-edit-context';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { AccountDetailsRead } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import { assertRespondentEditContext } from '../utils/respondent-edit-context';
 import { accountDisplayName } from '../utils/respondent-account-display';
 import type { RespondentAccountChangeEntry } from '../interfaces/respondent-account-change-entry.interface';
 import { inject, Injectable } from '@angular/core';
@@ -12,7 +12,7 @@ import type { ICasesCreateCasefilePartyAddress } from '../../../cases-create-cas
 import type { ICasesCreateCasefileRespondentDetails } from '../../../cases-create-casefile/interfaces/cases-create-casefile-respondent-details.interface';
 import type { ICasesRespondentDetailsFormData } from '../../../components/cases-respondent-details-form/interfaces/cases-respondent-details-form-data.interface';
 import { CasesCreateCasefileRespondentDetailsMapperService } from '../../../cases-create-casefile/cases-create-casefile-respondent-details/services/cases-create-casefile-respondent-details-mapper.service';
-import type { RespondentPartyReplaceRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-party-replace-request.interface';
+import type { RespondentPartyReplaceRequest } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-party-replace-request.interface';
 import { retainRespondentValues } from '../utils/retain-respondent-values';
 
 type PartyAddress = NonNullable<RespondentAccountParty['address']>;

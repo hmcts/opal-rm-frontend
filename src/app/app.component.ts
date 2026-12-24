@@ -1,10 +1,11 @@
+import { OpalMaintenanceService } from './flows/services/opal-maintenance-service/opal-maintenance.service';
 import {
   APPLICANT_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
   ACCOUNT_NOTE_PATH,
   ACCOUNT_NOTE_DENIED_PATH,
   CASES_ACCOUNT_DETAILS_ROOT,
-} from '@app/flows/cases/cases-account/routing/cases-account-details-root.constant';
+} from '@app/flows/cases/cases-account/routing/constants/cases-account-routing-paths.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS } from './flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
 import { Component, NgZone, OnDestroy, OnInit, PLATFORM_ID, inject, DOCUMENT, computed } from '@angular/core';
 import { Observable, Subject, filter, from, map, of, startWith, takeUntil, takeWhile, tap, timer } from 'rxjs';
@@ -91,6 +92,7 @@ export class AppComponent implements OnInit, OnDestroy {
         event instanceof NavigationError,
     ),
   );
+  private readonly maintenance = inject(OpalMaintenanceService);
   private readonly POLL_INTERVAL = 60;
   private readonly dashboardRouteByType: Record<DashboardPageType, string[]> = {
     search: ['/', DASHBOARD_ROUTING_PATHS.root, DASHBOARD_ROUTING_PATHS.children.search],
@@ -399,6 +401,7 @@ export class AppComponent implements OnInit, OnDestroy {
    */
   public handleAuthentication(): void {
     if (this.globalStore.authenticated()) {
+      this.maintenance.clearAllCaches();
       this.handleRedirect(SSO_ENDPOINTS.logout);
     } else {
       this.handleRedirect(SSO_ENDPOINTS.login);

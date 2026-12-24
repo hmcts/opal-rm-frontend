@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  PERSISTED_CASEFILE_RESULT_PAGE,
-  PERSISTED_CASEFILE_REFERENCES,
-} from '../../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_REFERENCES } from '../../../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_RESULT_PAGE } from '../../../../mocks/cases-create-casefile-persisted-result-page.mock';
 import type { ICasesCreateCasefileOrderTermField } from '../../../../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-field.interface';
 import type { ICasesCreateCasefileOrderTermPage } from '../../../../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-page.interface';
-import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import { decodeSavedTermParameters, mapSavedOrderTerm } from './cases-create-casefile-payload-map-order-term';
 
 type SavedTerm =

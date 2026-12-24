@@ -8,10 +8,10 @@ import {
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { catchError, defaultIfEmpty, defer, EMPTY, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from '../../../constants/release-1c-rm-create-case-files-feature-flag.constant';
 import { CasesCreateCasefileOrderTermLookupsService } from '../../../cases-create-casefile/cases-create-casefile-order-terms-input/services/cases-create-casefile-order-term-lookups.service';
-import { mapOrderTermParameters } from '../../../cases-create-casefile/cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-metadata';
+import { readOrderTermDefinition } from '../../../cases-create-casefile/cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-definition';
 import { mapPersistedCasefile } from '../../../cases-create-casefile/services/cases-create-casefile-payload/utils/map-casefile/cases-create-casefile-payload-map-state';
 import type { ICasesCreateCasefileOrderTermPage } from '../../../cases-create-casefile/cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-page.interface';
 import type { ICasesDraftCasefileResolved } from '../../interfaces/cases-draft-casefile-resolved.interface';
@@ -31,18 +31,9 @@ function savedResultPages(
   if (!resultIds.length) return of([]);
   return forkJoin(
     resultIds.map((resultId) =>
-      maintenance.getResult(resultId).pipe(
-        take(1),
-        defaultIfEmpty(null),
-        switchMap((detail) => {
-          if (
-            detail?.result_id !== resultId ||
-            !detail.result_title?.trim() ||
-            typeof detail.result_parameters !== 'string'
-          )
-            throw new Error('Unusable saved result');
-          const title = detail.result_title.trim();
-          return lookups.resolve(mapOrderTermParameters(detail.result_parameters)).pipe(
+      readOrderTermDefinition(maintenance, resultId).pipe(
+        switchMap(({ title, fields }) => {
+          return lookups.resolve(fields).pipe(
             take(1),
             defaultIfEmpty(null),
             map((fields) => {

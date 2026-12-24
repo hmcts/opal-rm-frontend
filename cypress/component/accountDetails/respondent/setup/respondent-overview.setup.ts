@@ -15,13 +15,11 @@ import { AppComponent } from 'src/app/app.component';
 import { appConfig } from 'src/app/app.config';
 import { PERMISSIONS } from 'src/app/constants/permissions.constant';
 import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from 'src/app/flows/cases/constants/release-1c-rm-create-case-files-feature-flag.constant';
-import {
-  RESPONDENT_ACCOUNT_DETAILS_FLAG,
-  RESPONDENT_ACCOUNT_ROUTE,
-} from 'src/app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from 'src/app/flows/cases/constants/release-1c-rm-account-details-feature-flag.constant';
+import { RESPONDENT_ACCOUNT_ROUTE } from 'src/app/flows/cases/cases-account/routing/constants/cases-account-routing-paths.constant';
 import { CASES_DRAFT_ROUTING_PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
-import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/cases/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import { publishedRespondent } from '../mocks/respondent-overview.mock';
 
 const accountId = RESPONDENT_ACCOUNT_HEADER_MOCK.respondentAccountId;
@@ -88,7 +86,7 @@ export function setupRespondentOverview(
   globalStore.setAuthenticated(true);
   globalStore.setFeatureFlags({
     [RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG]: true,
-    ...(release === 'unresolved' ? {} : { [RESPONDENT_ACCOUNT_DETAILS_FLAG]: release }),
+    ...(release === 'unresolved' ? {} : { [RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG]: release }),
   });
 
   return cy
@@ -161,8 +159,8 @@ export function interceptApprovedDashboard(): void {
 export function tabToFirstAccountControl(remainingTabs = 8): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.press(Cypress.Keyboard.Keys.TAB).then(() =>
     cy.document().then((document) => {
-      const headerElement = document.querySelector(S.header);
-      if (headerElement?.contains(document.activeElement) || remainingTabs === 1) {
+      const account = document.querySelector(S.header)?.closest('.govuk-grid-column-full');
+      if (account?.contains(document.activeElement) || remainingTabs === 1) {
         return cy
           .get(S.refresh)
           .should('be.visible')

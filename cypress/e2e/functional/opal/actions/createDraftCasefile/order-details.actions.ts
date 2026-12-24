@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceApplicationReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
+import type { IOpalMaintenanceApplicationReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
 import { CreateCasefileSelectors as S } from '../../../../../shared/selectors/create-casefile.selectors';
 import { CASES_CREATE_CASEFILE_CASE_TYPES } from 'src/app/flows/cases/cases-create-casefile/constants/cases-create-casefile-case-types.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';

@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import { casefileStatusLabel, chronologicalCasefileTimeline } from './cases-draft-casefile-history';
 
 const labels: [IOpalMaintenanceDraftCasefileDetail['casefile_status'], string, string][] = [

@@ -1,4 +1,4 @@
-import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as details } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
+import { MINOR_CREDITOR_ACCOUNT_DETAILS_MOCK as details } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-details.mock';
 import { minorCreditorAccountRows as rows } from './minor-creditor-account-rows';
 
 describe('Minor Creditor combined card rows', () => {

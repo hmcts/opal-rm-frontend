@@ -1,4 +1,4 @@
-import { RESPONDENT_AUTHORITY_MOCKS as mocks } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as mocks } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { respondentAuthorityRows } from './respondent-authority-display';
 
 describe('Authority display', () => {

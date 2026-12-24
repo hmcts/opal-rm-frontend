@@ -7,11 +7,8 @@ import {
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import type { AccountDetailsTabReadConfig } from '../interfaces/account-details-tab-read-config.interface';
-import {
-  AccountDetailsReadService,
-  type AccountDetailsRead,
-  type AccountDetailsReadError,
-} from '../services/account-details-read.service';
+import { AccountDetailsReadService, type AccountDetailsReadError } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 
 /** Shares a tab's read lifecycle without sharing its data or identity policy between feature stores. */
 export function withAccountDetailsTabRead<Header, Identity, Details>(

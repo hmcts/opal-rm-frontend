@@ -50,7 +50,7 @@ import { fetchCasesCreateCasefileApplicationsResolver } from './resolvers/fetch-
 import { fetchCasesCreateCasefileCountriesResolver } from './resolvers/fetch-cases-create-casefile-countries-resolver/fetch-cases-create-casefile-countries.resolver';
 import { fetchCasesCreateCasefileOrderTermsResolver } from './resolvers/fetch-cases-create-casefile-order-terms-resolver/fetch-cases-create-casefile-order-terms.resolver';
 import { fetchCasesCreateCasefileMajorCreditorsResolver } from './resolvers/fetch-cases-create-casefile-major-creditors-resolver/fetch-cases-create-casefile-major-creditors.resolver';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 
 @Component({ template: '' })
 class TestDestinationComponent {}
@@ -192,7 +192,10 @@ describe('Create Casefile routes', () => {
     expect(route?.loadComponent).toEqual(expect.any(Function));
     expect(route?.canActivate).toEqual([casesCreateCasefileFlowStateGuard]);
     expect(route?.canDeactivate).toEqual([casesCreateCasefileChildCanDeactivateGuard]);
-    expect(route?.data).toEqual({ title: CASES_CREATE_CASEFILE_ROUTING_TITLES.orderDetails });
+    expect(route?.data).toEqual({
+      title: CASES_CREATE_CASEFILE_ROUTING_TITLES.orderDetails,
+      refreshApplications: true,
+    });
     expect(route?.resolve).toEqual({
       title: TitleResolver,
       applications: fetchCasesCreateCasefileApplicationsResolver,

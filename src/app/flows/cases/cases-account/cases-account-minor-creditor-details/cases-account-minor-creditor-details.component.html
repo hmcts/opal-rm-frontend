@@ -1,30 +1,32 @@
 @if (!state.unavailable()) {
   <div class="govuk-grid-column-full">
     @let account = header();
-    @if (!routeReads.leaving() && !routeReads.opening()) {
-      <app-account-details-freshness
-        idPrefix="minor-creditor-account"
-        [warning]="state.warning()"
-        [confirmed]="state.confirmed()"
-        [refreshDisabled]="state.busy()"
-        (refresh)="refresh()"
-        (dismissConfirmation)="dismiss()"
-      />
-    }
-    <app-account-details-freshness
-      idPrefix="minor-creditor-saved"
-      [warning]="false"
-      [confirmed]="savedConfirmation()"
-      [refreshDisabled]="false"
-      [confirmationMessage]="savedMessage()"
-      (dismissConfirmation)="dismissSaved()"
-    />
-    <app-minor-creditor-account-header
-      [header]="routeReads.leaving() || routeReads.opening() ? undefined : account"
-      [noteLink]="noteLink()"
+    @let visible = !routeReads.leaving() && !routeReads.opening();
+    @let visibleHeader = visible ? account : undefined;
+    <ng-template #payout>
+      @if (visibleHeader) {
+        <opal-lib-custom-accessible-monetary [value]="visibleHeader.awaitingPayout" />
+      }
+    </ng-template>
+    <app-cases-account-summary-header
+      accountType="minor-creditor"
+      [tagLabel]="visibleHeader ? 'Minor creditor' : null"
+      [accountNumber]="visibleHeader?.accountNumber"
+      [heading]="visibleHeader ? name(visibleHeader) : 'Minor creditor account details'"
+      [payoutTemplate]="visibleHeader ? payout : null"
+      [noteLink]="visibleHeader ? noteLink() : null"
+      [savedMessage]="savedMessage()"
+      [savedConfirmation]="savedConfirmation()"
+      (dismissSaved)="dismissSaved()"
+      [showFreshness]="visible"
+      [warning]="state.warning()"
+      [confirmed]="state.confirmed()"
+      [refreshDisabled]="state.busy()"
+      (refresh)="refresh()"
+      (dismissConfirmation)="dismiss()"
     />
 
-    @if (!routeReads.leaving() && !routeReads.opening()) {
+    @if (visible) {
       <app-account-details-read-error
         [failure]="state.header().error"
         label="Minor creditor account header"
@@ -38,20 +40,18 @@
         />
       }
       <opal-lib-moj-sub-navigation subNavId="minor-creditor-account-tabs">
-        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="!detailsTab()">
-          <a class="moj-sub-navigation__link" [routerLink]="[]" [attr.aria-current]="detailsTab() ? null : 'page'"
-            >At a glance</a
-          >
-        </li>
-        <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="detailsTab()">
-          <a
-            class="moj-sub-navigation__link"
-            [routerLink]="[]"
-            [fragment]="creditorTabKey"
-            [attr.aria-current]="detailsTab() ? 'page' : null"
-            >Creditor</a
-          >
-        </li>
+        @for (item of tabs; track item.label) {
+          @let selected = item.fragment ? detailsTab() : !detailsTab();
+          <li class="moj-sub-navigation__item" [class.moj-sub-navigation__item--active]="selected">
+            <a
+              class="moj-sub-navigation__link"
+              [routerLink]="[]"
+              [fragment]="item.fragment"
+              [attr.aria-current]="selected ? 'page' : null"
+              >{{ item.label }}</a
+            >
+          </li>
+        }
       </opal-lib-moj-sub-navigation>
     }
     <opal-lib-custom-deferred-live-region-announcement
@@ -61,14 +61,14 @@
     @if (loading()) {
       <p class="govuk-body" aria-hidden="true">Loading account details</p>
     }
-    @if (!routeReads.leaving() && !routeReads.opening() && !detailsTab()) {
+    @if (visible && !detailsTab()) {
       @if (summary(); as overview) {
-        <app-minor-creditor-account-at-a-glance [summary]="overview" />
+        <app-cases-account-minor-creditor-details-at-a-glance-tab [summary]="overview" />
       }
     }
     @if (detailsTab() && account) {
-      <app-cases-account-creditor-tab
-        [hidden]="routeReads.leaving() || routeReads.opening()"
+      <app-cases-account-minor-creditor-details-creditor-tab
+        [hidden]="!visible"
         [header]="account"
         [changeAccess]="actions()"
       />

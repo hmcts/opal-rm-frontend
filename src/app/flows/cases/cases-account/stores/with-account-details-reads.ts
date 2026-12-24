@@ -17,10 +17,10 @@ import {
 } from 'rxjs';
 import {
   AccountDetailsReadService,
-  type AccountDetailsRead,
   type AccountDetailsReadError,
   type ResolvedAccountDetails,
 } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import {
   comparableAccountTag,
   observeAccountTag,

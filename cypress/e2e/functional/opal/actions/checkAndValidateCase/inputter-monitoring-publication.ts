@@ -1,4 +1,4 @@
-import { decodeDraftCasefileDetail } from 'src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
+import { decodeDraftCasefileDetail } from 'src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-detail';
 import { CasesDraftSelectors as S } from '../../../../../shared/selectors/cases-draft.selectors';
 import type { IDraftCasefileSnapshot } from './interfaces/draft-casefile-snapshot.interface';
 

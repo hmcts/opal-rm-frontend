@@ -1,6 +1,6 @@
-import type { IOpalMaintenanceResultDetail } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
-import type { IOpalMaintenanceResultReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
-import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
+import type { IOpalMaintenanceResultDetail } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-result-detail.interface';
+import type { IOpalMaintenanceResultReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
 import type { IResultParameter } from '../../types/createDraftCasefile/result-parameter.interface';
 import { CreateCasefileSelectors as S } from '../../../../../shared/selectors/create-casefile.selectors';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
@@ -22,9 +22,15 @@ export class OrderTermsManagementActions {
     this.assertNoSubmission();
   }
 
-  /** Checks the active Order Term request and requires selectable MAT reference data. */
-  public openSelection(): void {
+  /** Checks the active Order Term request and requires selectable MAT reference data.
+   * @param secondMat Whether the first term has already loaded MAT in this case.
+   */
+  public openSelection(secondMat = false): void {
     cy.get(S.orderTerms.add).click();
+    if (secondMat) {
+      cy.get(S.orderTerms.select).should('be.visible').and('be.enabled').find('option[value="MAT"]').should('exist');
+      return;
+    }
     cy.wait('@orderTermResults').then(({ request, response }) => {
       expect(request.query).to.deep.equal({ order_term: 'true', active: 'true' });
       if (response?.statusCode !== 200) throw new Error('Order Term Results must return 200');
@@ -36,21 +42,30 @@ export class OrderTermsManagementActions {
     cy.get(S.orderTerms.select).should('be.visible');
   }
 
-  /** Selects MAT and checks its metadata-driven input controls. */
-  public openInput(): void {
-    this.openSelection();
-    this.continueSelectedInput();
+  /** Selects MAT and checks its metadata-driven input controls.
+   * @param secondMat Whether the first term has already loaded MAT in this case.
+   */
+  public openInput(secondMat = false): void {
+    this.openSelection(secondMat);
+    this.continueSelectedInput(secondMat);
   }
 
-  /** Activates the focused Continue button once to open MAT and capture its observed metadata. */
-  public continueSelectedInput(): void {
+  /** Activates the focused Continue button once to open MAT and capture its observed metadata.
+   * @param secondMat Whether the first term has already loaded MAT in this case.
+   */
+  public continueSelectedInput(secondMat = false): void {
     cy.get(S.orderTerms.select).select('MAT');
     cy.get(S.orderTerms.continueButton).focus().should('be.focused').click();
-    cy.wait('@matResult').then(({ response }) => {
-      if (response?.statusCode !== 200) throw new Error('MAT detail must return 200');
-      this.captureParameters(response.body as IOpalMaintenanceResultDetail);
-    });
+    if (!secondMat)
+      cy.wait('@matResult').then(({ response }) => {
+        if (response?.statusCode !== 200) throw new Error('MAT detail must return 200');
+        this.captureParameters(response.body as IOpalMaintenanceResultDetail);
+      });
     this.assertRenderedParameters();
+    if (secondMat) {
+      cy.get('@orderTermResults.all').should('have.length', 1);
+      cy.get('@matResult.all').should('have.length', 1);
+    }
     cy.wrap(true, { log: false }).as('matInputIsNew');
   }
 

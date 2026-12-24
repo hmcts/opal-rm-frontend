@@ -5,7 +5,7 @@ import {
   MojTimelineComponent,
   MojTimelineItemComponent,
 } from '@hmcts/opal-frontend-common/components/moj/moj-timeline';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import type { CasesDraftDashboardMode } from '../../types/cases-draft-dashboard-mode.type';
 import { casefileStatusLabel, chronologicalCasefileTimeline } from '../../utils/cases-draft-casefile-history';
 

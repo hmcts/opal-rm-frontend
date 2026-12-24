@@ -1,3 +1,4 @@
+import { casesAccountFormSnapshot } from '../../utils/cases-account-form-snapshot';
 import { casesApplicantAccountFieldErrors } from '../../utils/cases-applicant-account-field-errors';
 import { casesApplicantNonUkAccountNumberValidator } from '../../validators/cases-applicant-bank.validator';
 import {
@@ -97,6 +98,7 @@ interface IApplicantOrganisationFormControls {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesApplicantOrganisationFormComponent extends AbstractFormBaseComponent implements OnInit, OnDestroy {
+  private entrySnapshot = '';
   private bankBranchController!: ICasesApplicantBankBranchController;
   private bankControls!: ICasesApplicantBankControls;
   private readonly bankBranchesDestroyed = new Subject<void>();
@@ -232,6 +234,11 @@ export class CasesApplicantOrganisationFormComponent extends AbstractFormBaseCom
     this.formErrors = (this.formErrors ?? []).filter((error) => !controlNames.includes(error.fieldId));
   }
 
+  protected override hasUnsavedChanges(): boolean {
+    if (!this.accountContext()) return super.hasUnsavedChanges();
+    return casesAccountFormSnapshot(this.form.getRawValue()) !== this.entrySnapshot;
+  }
+
   public override handleFormSubmit(event: SubmitEvent): void {
     event.preventDefault();
     if (this.pending()) return;
@@ -259,6 +266,7 @@ export class CasesApplicantOrganisationFormComponent extends AbstractFormBaseCom
       this.bankBranchController.applySelection(null);
       this.bankControls.bankType.disable({ emitEvent: false });
     }
+    if (this.accountContext()) this.entrySnapshot = casesAccountFormSnapshot(this.form.getRawValue());
     super.ngOnInit();
   }
 

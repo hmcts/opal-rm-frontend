@@ -3,14 +3,12 @@ import { Router, RouterLink } from '@angular/router';
 import {
   APPLICANT_ACCOUNT_ROUTE,
   MINOR_CREDITOR_ACCOUNT_ROUTE,
-} from '../../cases-account/routing/cases-account-details-root.constant';
+  RESPONDENT_ACCOUNT_ROUTE,
+} from '../../cases-account/routing/constants/cases-account-routing-paths.constant';
 import { canViewAccountDetails } from '../../cases-account/utils/account-details-access';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import {
-  RESPONDENT_ACCOUNT_DETAILS_FLAG,
-  RESPONDENT_ACCOUNT_ROUTE,
-} from '@app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from '@app/flows/cases/constants/release-1c-rm-account-details-feature-flag.constant';
 import {
   MojSortableTableComponent,
   MojSortableTableHeaderComponent,
@@ -68,7 +66,7 @@ export class CasesDraftTableComponent extends AbstractSortableTablePaginationCom
   );
   readonly accountDetailsEnabled = computed(() => {
     const flags: Record<string, unknown> = this.global.featureFlags();
-    return flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
+    return flags[RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG] === true;
   });
   readonly creditorAccountLinksEnabled = computed(
     () => this.accountDetailsEnabled() && canViewAccountDetails(this.permissions, this.global.userState()),

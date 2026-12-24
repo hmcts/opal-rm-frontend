@@ -2,8 +2,8 @@ import type { Router } from '@angular/router';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { RESPONDENT_AUTHORITY_MOCKS as authorities } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as authorities } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefile-test-copy.constant';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { pressDashboardEnter as pressNativeEnter } from '../../../support/utils/press-dashboard-enter';
@@ -13,6 +13,7 @@ import {
   detailsPath,
   interceptAccountRead,
   setupRespondentOverview,
+  tabToFirstAccountControl,
 } from './setup/respondent-overview.setup';
 
 const buildTags = () => ['@JIRA-STORY:PO-11770', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
@@ -387,6 +388,23 @@ describe('PO-11770 Change case type', () => {
     expectReturn('REMO Out (CMS)');
     cy.wait('@accountSummary');
     cy.get(S.error('summary')).should('contain.text', 'SYN-READ');
+    cy.get('@patchType.all').should('have.length', 1);
+  });
+
+  it('AC5. should reach Refresh before Save Dismiss on a stale return', { tags: buildTags() }, () => {
+    open({ stale: true });
+    cy.get(S.caseTypeRadio(1)).click();
+    cy.get(S.saveCaseType).click();
+    expectPatch('REMO Out');
+    expectReturn('REMO Out');
+    cy.get(S.warning).should('be.visible');
+
+    tabToFirstAccountControl();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.get(S.caseTypeSaved).find('button').should('be.focused').and('have.text', 'Dismiss');
+    pressNativeEnter();
+    cy.get(S.caseTypeSaved).should('not.exist');
+    cy.get(S.warning).should('be.visible');
     cy.get('@patchType.all').should('have.length', 1);
   });
 

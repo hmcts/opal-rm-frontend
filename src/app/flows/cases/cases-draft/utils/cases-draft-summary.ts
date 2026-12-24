@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileSummary } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import type { IOpalMaintenanceDraftCasefileSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 import type { ICasesDraftRow } from '../interfaces/cases-draft-row.interface';
 import { getCasesDraftTabMetadata } from './cases-draft-tab-metadata';
 import type { CasesDraftDashboardMode } from '../types/cases-draft-dashboard-mode.type';

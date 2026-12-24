@@ -1,5 +1,5 @@
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
-import type { RespondentAccountAuthority } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
+import type { RespondentAccountAuthority } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
 import { computed, DestroyRef, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { defer, EMPTY, finalize, type Observable, Subject, switchMap, takeUntil, tap } from 'rxjs';
@@ -8,23 +8,19 @@ import type {
   RespondentAccountHeaderSummary,
   RespondentAccountRead,
   RespondentAccountParty,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
-import { AUTHORITY_TAB, type RespondentAccountTab } from '../routing/cases-account-respondent-navigation';
-import {
-  type ApprovedOrigin,
-  RespondentAccountDenialRecoveryService,
-} from '../routing/respondent-account-denial-recovery.service';
-import type {
-  ResolvedRespondentAccountDetails,
-  ResolvedRespondentRead,
-} from '../routing/respondent-account-details.resolver';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import { AUTHORITY_TAB } from '../../routing/constants/respondent-account-tabs.constant';
+import type { RespondentAccountTab } from '../../routing/types/respondent-account-tab.type';
+import type { ApprovedOrigin } from '../../routing/interfaces/approved-origin.interface';
+import { RespondentAccountDenialRecoveryService } from '../../services/respondent-account-denial-recovery.service';
+import type { ResolvedRespondentAccountDetails } from '../../routing/interfaces/resolved-respondent-account-details.interface';
+import type { ResolvedRespondentRead } from '../../routing/types/resolved-respondent-read.type';
 import {
   type AccountDetailsReadError,
   type AccountDetailsReadResult,
   AccountDetailsReadService,
 } from '../../services/account-details-read.service';
-
 import {
   type AccountDetailsFreshness,
   comparableAccountTag,
@@ -257,6 +253,7 @@ export const RespondentAccountDetailsStore = signalStore(
         interrupted = null;
         patchState(store, {
           _activeTab: tab,
+          freshness: { ...store.freshness(), confirmed: false },
           summary: initialState.summary,
           party: initialState.party,
           authority: initialState.authority,

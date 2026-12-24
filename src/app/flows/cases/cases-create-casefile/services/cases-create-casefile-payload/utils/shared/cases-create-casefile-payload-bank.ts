@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileRequest as Request } from '@app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest as Request } from '@app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import type { CasesCreateCasefileApplicantBankDetails } from '@app/flows/cases/cases-create-casefile/types/cases-create-casefile-applicant-bank-details.type';
 import { text, required } from './cases-create-casefile-payload-values';
 type Bank = Request['casefile']['applicant']['bank_account_details'];

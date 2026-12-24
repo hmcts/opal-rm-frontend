@@ -6,14 +6,12 @@ import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { defer, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import type { AccountNoteConfig, AccountNoteHeader } from '../interfaces/account-note-config.interface';
-import { ACCOUNT_NOTE_CONFIG } from '../routing/account-note-add.resolver';
-import {
-  AccountDetailsReadService,
-  type AccountDetailsRead,
-  type AccountDetailsReadError,
-} from '../services/account-details-read.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { AccountNoteConfig } from '../routing/interfaces/account-note-config.interface';
+import type { AccountNoteHeader } from '../routing/interfaces/account-note-header.interface';
+import { ACCOUNT_NOTE_CONFIG } from '../routing/resolvers/account-note-add.resolver';
+import { AccountDetailsReadService, type AccountDetailsReadError } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import { AccountNoteAddStore } from './account-note-add.store';
 
 const header: AccountNoteHeader = {

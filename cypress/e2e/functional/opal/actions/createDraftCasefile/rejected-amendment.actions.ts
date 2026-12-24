@@ -6,7 +6,7 @@ import { CasesDraftSelectors as D } from '../../../../../shared/selectors/cases-
 import { checkerUser, type CheckerRole } from '../../mocks/createDraftCasefile/checker-dashboard.mock';
 import { rejectedAmendmentDraft } from '../../mocks/createDraftCasefile/rejected-amendment.mock';
 import { stubPersistedCasefileReferences } from '../../setup/createDraftCasefile/persisted-casefile.intercept';
-import { PERSISTED_CASEFILE_REFERENCES } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_REFERENCES } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { createCasesDraftSummary } from 'src/app/flows/cases/cases-draft/mocks/cases-draft-summary.mock';
 
 /** Real routed journey with synthetic HTTP boundaries and one respondent correction. */

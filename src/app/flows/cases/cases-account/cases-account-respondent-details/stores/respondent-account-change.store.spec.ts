@@ -14,14 +14,14 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { EMPTY, firstValueFrom, of, Subject, throwError, type Observable } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_EDIT_PARTY_MOCK as party } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
 import { AccountDetailsReadService } from '../../services/account-details-read.service';
 import { RespondentAccountChangeMapperService } from '../services/respondent-account-change-mapper.service';
 import { RespondentAccountChangeStore } from './respondent-account-change.store';
-import { respondentAccountChangeResolver } from '../routing/respondent-account-change.resolver';
-import type { AccountDetailsRouteLoad } from '../../routing/account-details-route-reads';
+import { respondentAccountChangeResolver } from '../../routing/resolvers/respondent-account-change.resolver';
+import type { AccountDetailsRouteLoad } from '../../routing/interfaces/account-details-route-load.interface';
 import type { AccountEditorSetupResult } from '../../types/account-editor-setup-result.type';
 import type { RespondentAccountChangeEntry } from '../interfaces/respondent-account-change-entry.interface';
 

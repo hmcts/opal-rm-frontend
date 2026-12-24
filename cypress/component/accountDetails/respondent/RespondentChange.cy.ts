@@ -2,11 +2,11 @@ import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefi
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import type { Router } from '@angular/router';
-import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
 import {
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 import {
   accountPath,
   detailsPath,
@@ -155,7 +155,7 @@ describe('PO-11763 Change Respondent details', () => {
         .its('url')
         .should('eq', detailsPath + '#respondent');
       cy.contains('Respondent details updated.').should('be.visible');
-      cy.get('app-cases-account-respondent-tab')
+      cy.get('app-cases-account-respondent-details-respondent-tab')
         .should('contain.text', 'Updated')
         .and('contain.text', 'updated@example.test');
       cy.get('@replace.all').should('have.length', 1);
@@ -192,7 +192,7 @@ describe('PO-11763 Change Respondent details', () => {
       .its('url')
       .should('eq', detailsPath + '#respondent');
     cy.contains('Respondent details updated.').should('be.visible');
-    cy.get('app-cases-account-respondent-tab').should('contain.text', 'Saved');
+    cy.get('app-cases-account-respondent-details-respondent-tab').should('contain.text', 'Saved');
     cy.get('@partyRead.all').should('have.length', 2);
     cy.get('@replace.all').should('have.length', 1);
   });
@@ -243,7 +243,9 @@ describe('PO-11763 Change Respondent details', () => {
     cy.get('@respondentRouter')
       .its('url')
       .should('eq', detailsPath + '#respondent');
-    cy.get('app-cases-account-respondent-tab').should('contain.text', 'Submitted').and('contain.text', party.mainEmail);
+    cy.get('app-cases-account-respondent-details-respondent-tab')
+      .should('contain.text', 'Submitted')
+      .and('contain.text', party.mainEmail);
   });
 
   for (const status of [409, 503]) {
@@ -431,6 +433,20 @@ describe('PO-11763 Change Respondent details', () => {
     cy.contains('a', 'Cancel').click();
     cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
     cy.get(field('date_of_birth')).should('be.visible').and('have.value', '09/06/1982');
+    cy.contains('button', 'Choose date').click();
+    cy.contains('button', 'Tuesday 8 June 1982').click();
+    cy.get(field('date_of_birth')).should('have.value', '08/06/1982');
+    cy.window().then((win) => {
+      const event = new win.Event('beforeunload', { cancelable: true });
+      win.dispatchEvent(event);
+      expect(event.defaultPrevented).to.be.false;
+    });
+    cy.contains('a', 'Cancel').click();
+    cy.get('@respondentRouter')
+      .its('url')
+      .should('eq', detailsPath + '#respondent');
+    cy.get('app-cases-account-respondent-details-respondent-tab').should('be.visible');
+    cy.get('@confirm').should('have.been.calledOnceWithExactly', UNSAVED_CHANGES_WARNING);
     cy.get('@replace.all').should('have.length', 0);
   });
 
@@ -454,7 +470,7 @@ describe('PO-11763 Change Respondent details', () => {
       cy.get('@respondentRouter')
         .its('url')
         .should('eq', detailsPath + '#respondent');
-      cy.get('app-cases-account-respondent-tab').should('be.visible');
+      cy.get('app-cases-account-respondent-details-respondent-tab').should('be.visible');
       cy.get('@confirm').should('have.been.calledTwice');
       cy.get('@replace.all').should('have.length', 0);
     },

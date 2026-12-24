@@ -2,8 +2,8 @@ import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
   PERSISTED_CASEFILE_RESULT_DETAIL,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
-import { Component, PLATFORM_ID, signal } from '@angular/core';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -47,15 +47,15 @@ const permittedUser = (): typeof OPAL_USER_STATE_MOCK => ({
 });
 
 describe('draft production route boundaries', () => {
-  const userState = signal(permittedUser());
-  const featureFlags = signal<Record<string, boolean>>({ [key]: true });
-  const authenticated = signal(true);
+  let globalStore: InstanceType<typeof GlobalStore>;
   const initializeFlags = vi.fn().mockResolvedValue(undefined);
   let http: HttpTestingController;
   beforeEach(() => {
-    userState.set(permittedUser());
-    featureFlags.set({ [key]: true });
-    authenticated.set(true);
+    globalStore = new GlobalStore();
+    vi.spyOn(globalStore, 'setBannerError');
+    globalStore.setUserState(permittedUser());
+    globalStore.setFeatureFlags({ [key]: true });
+    globalStore.setAuthenticated(true);
     initializeFlags.mockClear();
     TestBed.configureTestingModule({
       providers: [
@@ -67,9 +67,9 @@ describe('draft production route boundaries', () => {
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { checkAuthenticated: () => of(authenticated()) } },
-        { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(userState()) } },
-        { provide: GlobalStore, useValue: { userState, featureFlags, authenticated, setBannerError: vi.fn() } },
+        { provide: AuthService, useValue: { checkAuthenticated: () => of(globalStore.authenticated()) } },
+        { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(globalStore.userState()) } },
+        { provide: GlobalStore, useValue: globalStore },
         {
           provide: LaunchDarklyService,
           useValue: { initializeLaunchDarklyFlags: initializeFlags, initializeLaunchDarklyClient: vi.fn() },
@@ -184,14 +184,14 @@ describe('draft production route boundaries', () => {
     async (url) => {
       const user = permittedUser();
       user.business_unit_users[0].permissions = [];
-      userState.set(user);
+      globalStore.setUserState(user);
       await RouterTestingHarness.create(url);
       expect(TestBed.inject(Router).url).toBe('/access-denied');
       http.expectNone((request) => request.url.startsWith('/opal-maintenance-service/'));
     },
   );
   it.each([dashboard, rejections, details, amendment])('denies unreleased %s', async (url) => {
-    featureFlags.set({ [key]: false });
+    globalStore.setFeatureFlags({ [key]: false });
     await RouterTestingHarness.create(url);
     expect(TestBed.inject(Router).url).toBe('/access-denied');
     http.expectNone((request) => request.url.startsWith('/opal-maintenance-service/'));
@@ -201,7 +201,7 @@ describe('draft production route boundaries', () => {
     async (url) => {
       // All providers must be arranged before TestBed creates the harness.
       TestBed.resetTestingModule();
-      featureFlags.set({});
+      globalStore.setFeatureFlags({});
       TestBed.configureTestingModule({
         providers: [
           provideRouter(routing),
@@ -209,8 +209,8 @@ describe('draft production route boundaries', () => {
           provideHttpClientTesting(),
           { provide: PLATFORM_ID, useValue: 'server' },
           { provide: AuthService, useValue: { checkAuthenticated: () => of(true) } },
-          { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(userState()) } },
-          { provide: GlobalStore, useValue: { userState, featureFlags, authenticated, setBannerError: vi.fn() } },
+          { provide: OpalUserService, useValue: { getLoggedInUserState: () => of(globalStore.userState()) } },
+          { provide: GlobalStore, useValue: globalStore },
           {
             provide: LaunchDarklyService,
             useValue: { initializeLaunchDarklyFlags: initializeFlags, initializeLaunchDarklyClient: vi.fn() },
@@ -338,7 +338,7 @@ describe('draft production route boundaries', () => {
     const replacement = permittedUser();
     replacement.user_id += 1;
     replacement.business_unit_users[0].business_unit_user_id = 'BUU-B';
-    userState.set(replacement);
+    globalStore.setUserState(replacement);
     expect(page.casefiles()).toBeNull();
     expect(page.successText()).toBeNull();
     harness.detectChanges();
@@ -349,7 +349,7 @@ describe('draft production route boundaries', () => {
     const newest = structuredClone(replacement);
     newest.user_id += 1;
     newest.business_unit_users[0].business_unit_user_id = 'BUU-C';
-    userState.set(newest);
+    globalStore.setUserState(newest);
     harness.detectChanges();
     await flushExclusive(1, 'BUU-C');
     await harness.fixture.whenStable();
@@ -365,7 +365,7 @@ describe('draft production route boundaries', () => {
     expect(
       navigation.recordAllRejectedResubmission({
         origin: 'all-rejected',
-        identity: { userId: userState().user_id, businessUnitId: 44, submittedBy: 'BUU-SYNTHETIC' },
+        identity: { userId: globalStore.userState().user_id, businessUnitId: 44, submittedBy: 'BUU-SYNTHETIC' },
         draftCasefileId: 1,
         respondentForename: 'Synthetic',
         respondentSurname: 'Respondent',
@@ -378,7 +378,7 @@ describe('draft production route boundaries', () => {
     const page = harness.routeDebugElement!.componentInstance as CasesDraftCreateAndManageViewAllRejectedComponent;
     expect(page.successText()).toContain('Synthetic Respondent');
     expect(harness.routeNativeElement!.querySelector('tbody')).not.toBeNull();
-    featureFlags.set({ [key]: false });
+    globalStore.setFeatureFlags({ [key]: false });
     expect(page.casefiles()).toBeNull();
     expect(page.successText()).toBeNull();
     harness.detectChanges();
@@ -398,7 +398,7 @@ describe('draft production route boundaries', () => {
       const replacement = permittedUser();
       replacement.user_id += 1;
       replacement.business_unit_users[0].business_unit_user_id = 'BUU-B';
-      userState.set(replacement);
+      globalStore.setUserState(replacement);
       harness.detectChanges();
       let pending!: import('@angular/common/http/testing').TestRequest;
       await vi.waitFor(() => {
@@ -406,9 +406,9 @@ describe('draft production route boundaries', () => {
       });
       if (loss === 'permission') {
         replacement.business_unit_users[0].permissions = [];
-        userState.set({ ...replacement });
-      } else if (loss === 'flag') featureFlags.set({ [key]: false });
-      else authenticated.set(false);
+        globalStore.setUserState({ ...replacement });
+      } else if (loss === 'flag') globalStore.setFeatureFlags({ [key]: false });
+      else globalStore.setAuthenticated(false);
       expect(page.casefiles()).toBeNull();
       expect(page.successText()).toBeNull();
       harness.detectChanges();
@@ -453,8 +453,8 @@ describe('draft production route boundaries', () => {
       if (missing === 'other-BU') user.business_unit_users[0].business_unit_id = 45;
       if (missing === 'checker-only')
         user.business_unit_users[0].permissions = [{ permission_id: 22, permission_name: 'Checker' }];
-      if (missing === 'missing-flag') featureFlags.set({});
-      userState.set(user);
+      if (missing === 'missing-flag') globalStore.setFeatureFlags({});
+      globalStore.setUserState(user);
       await RouterTestingHarness.create(rejections);
       expect(TestBed.inject(Router).url).toBe(missing === 'inactive' ? '/account-created' : '/access-denied');
       http.expectNone(exclusive);
@@ -463,7 +463,7 @@ describe('draft production route boundaries', () => {
   it('permits a dual-role user in the inputter list scope', async () => {
     const user = permittedUser();
     user.business_unit_users[0].permissions.push({ permission_id: 22, permission_name: 'Checker' });
-    userState.set(user);
+    globalStore.setUserState(user);
     const harness = await RouterTestingHarness.create();
     const arrival = harness.navigateByUrl(rejections);
     await flushExclusive();
@@ -583,7 +583,7 @@ describe('draft production route boundaries', () => {
       const replacement = permittedUser();
       replacement.user_id += 1;
       replacement.business_unit_users[0].business_unit_user_id = 'BUU-REPLACEMENT';
-      userState.set(replacement);
+      globalStore.setUserState(replacement);
       harness.detectChanges();
       expect(harness.routeNativeElement?.querySelector('tbody')).toBeNull();
       await vi.waitFor(() =>
@@ -633,12 +633,12 @@ describe('draft production route boundaries', () => {
     const replacement = permittedUser();
     replacement.user_id += 1;
     replacement.business_unit_users[0].business_unit_user_id = 'BUU-REPLACEMENT';
-    userState.set(replacement);
+    globalStore.setUserState(replacement);
     harness.detectChanges();
     const pending = http.expectOne((request) => request.params.get('submitted_by') === 'BUU-REPLACEMENT');
     expect(harness.routeNativeElement?.querySelector('tbody')).toBeNull();
     replacement.business_unit_users[0].permissions = [];
-    userState.set({ ...replacement });
+    globalStore.setUserState({ ...replacement });
     harness.detectChanges();
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -662,7 +662,7 @@ describe('draft production route boundaries', () => {
     const harness = await openPersisted(details);
     const user = permittedUser();
     user.business_unit_users[0].permissions = [];
-    userState.set(user);
+    globalStore.setUserState(user);
     harness.routeNativeElement!.querySelector('a')!.click();
     harness.detectChanges();
     await harness.fixture.whenStable();

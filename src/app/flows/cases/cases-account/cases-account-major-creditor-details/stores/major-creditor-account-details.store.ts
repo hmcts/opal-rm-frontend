@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { createAccountDetailsStore } from '../../stores/with-account-details-reads';
 
 export const MajorCreditorAccountDetailsStore = createAccountDetailsStore(() => {

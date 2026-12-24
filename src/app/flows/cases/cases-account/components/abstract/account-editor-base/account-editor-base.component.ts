@@ -2,10 +2,12 @@ import { afterNextRender, DestroyRef, DOCUMENT, effect, ElementRef, inject, Inje
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
+import { AccountDetailsRouteReads } from '../../../routing/account-details-route-reads';
+import type { AccountDetailsRouteLoad } from '../../../routing/interfaces/account-details-route-load.interface';
 import type { AccountEditorSetupResult } from '../../../types/account-editor-setup-result.type';
 import type { AccountEditorFacade } from '../../../interfaces/account-editor-facade.interface';
-import type { AccountEditorNavigationConfig } from '../../../interfaces/account-editor-navigation-config.interface';
+import type { AccountEditorNavigationConfig } from '../../../routing/interfaces/account-editor-navigation-config.interface';
+
 export abstract class AccountEditorBaseComponent<Entry, Form> {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -107,9 +109,7 @@ export abstract class AccountEditorBaseComponent<Entry, Form> {
     return navigated;
   }
 
-  protected beforeUnload(event: BeforeUnloadEvent): void {
-    if (this.state.dirty()) {
-      event.preventDefault();
-    }
+  public get isDirty(): boolean {
+    return this.state.dirty();
   }
 }

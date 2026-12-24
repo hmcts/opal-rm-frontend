@@ -3,11 +3,11 @@ import {
   accountDetailsNonUkBankRows,
   accountDetailsFallbackBankRows,
 } from '../../utils/account-details-bank-rows';
-import type { ApplicantAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import type { ApplicantAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 import { accountDate } from '../../utils/account-details-date';
 import { accountDetailsRow as row, accountDetailsAddressRow as addressRow } from '../../utils/account-details-rows';
 import type { ApplicantAccountCard } from '../interfaces/applicant-account-card.interface';
-import { APPLICANT_CHANGE_SECTIONS as sections } from '../routing/applicant-change-sections.constant';
+import { APPLICANT_CHANGE_SECTIONS as sections } from '../../routing/constants/applicant-change-sections.constant';
 import { applicantAccountDisplayName } from './applicant-account-display';
 
 function bankCard(bank: ApplicantAccountDetails['bank']): ApplicantAccountCard {

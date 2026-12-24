@@ -1,15 +1,16 @@
+import { CASES_ACCOUNT_RESPONDENT_DETAILS_TABS } from './constants/cases-account-respondent-details-tabs.constant';
 import { AccountNoteAddStore } from '../stores/account-note-add.store';
 import { accountNoteLink } from '../utils/account-note-link';
-import { ACCOUNT_NOTE_CONFIG } from '../routing/account-note-add.resolver';
+import { ACCOUNT_NOTE_CONFIG } from '../routing/resolvers/account-note-add.resolver';
 import { CommentChangeStore } from './stores/comment-change.store';
 import { CaseTypeChangeStore } from './stores/case-type-change.store';
 import { AuthorityChangeStore } from './stores/authority-change.store';
 import { RespondentAccountChangeStore } from './stores/respondent-account-change.store';
-import { AccountDetailsFreshnessComponent } from '../components/account-details-freshness/account-details-freshness.component';
+import { CasesAccountSummaryHeaderComponent } from '../cases-account-summary-header/cases-account-summary-header.component';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../constants/account-details-banner-messages.constant';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
-import { CasesAccountAuthorityTabComponent } from './components/cases-account-authority-tab/cases-account-authority-tab.component';
-import { NgTemplateOutlet } from '@angular/common';
+import { CasesAccountRespondentDetailsAuthorityTabComponent } from './cases-account-respondent-details-authority-tab/cases-account-respondent-details-authority-tab.component';
+import { AccountDetailsReadErrorComponent } from '../components/account-details-read-error/account-details-read-error.component';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -36,31 +37,31 @@ import {
   Router,
   RouterLink,
 } from '@angular/router';
-import {
-  MojAlertComponent,
-  MojAlertContentComponent,
-  MojAlertHeadingComponent,
-  MojAlertIconComponent,
-  MojAlertTextComponent,
-} from '@hmcts/opal-frontend-common/components/moj/moj-alert';
+import { CustomSummaryMetricBarComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar';
+import { CustomSummaryMetricBarItemComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item';
+import { CustomSummaryMetricBarItemLabelComponent } from '@hmcts/opal-frontend-common/components/custom/custom-summary-metric-bar/custom-summary-metric-bar-item/custom-summary-metric-bar-item-label';
+import { MojButtonMenuComponent } from '@hmcts/opal-frontend-common/components/moj/moj-button-menu';
+import { accountDisplayName, headerRows } from './utils/respondent-account-display';
 import { MojSubNavigationComponent } from '@hmcts/opal-frontend-common/components/moj/moj-sub-navigation';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
-import { CasesAccountRespondentTabComponent } from './components/cases-account-respondent-tab/cases-account-respondent-tab.component';
+import { CasesAccountRespondentDetailsRespondentTabComponent } from './cases-account-respondent-details-respondent-tab/cases-account-respondent-details-respondent-tab.component';
 import { canViewAccountDetails, getAccountMaintenanceAccess } from '../utils/account-details-access';
 import { merge } from 'rxjs';
-import { RespondentAccountAtAGlanceComponent } from './components/respondent-account-at-a-glance/respondent-account-at-a-glance.component';
-import { RespondentAccountHeaderComponent } from './components/respondent-account-header/respondent-account-header.component';
-import {
-  RESPONDENT_ACCOUNT_DETAILS_FLAG,
-  RESPONDENT_ACTION_CANCEL_INFO,
-  type RespondentAccountActionInfo,
-  respondentAccountReturnFragment,
-  AUTHORITY_TAB,
-  respondentAccountTab,
-} from './routing/cases-account-respondent-navigation';
-import type { ResolvedRespondentAccountDetails } from './routing/respondent-account-details.resolver';
+import { CasesAccountRespondentDetailsAtAGlanceTabComponent } from './cases-account-respondent-details-at-a-glance-tab/cases-account-respondent-details-at-a-glance-tab.component';
+import { CASE_TYPE_SEGMENT, RESPONDENT_ACCOUNT_ROUTE } from '../routing/constants/cases-account-routing-paths.constant';
+import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from '../../constants/release-1c-rm-account-details-feature-flag.constant';
+import { RESPONDENT_ACTION_CANCEL_INFO } from '../routing/constants/respondent-action-cancel-info.constant';
+import { respondentAccountReturnFragment, respondentAccountTab } from '../routing/cases-account-respondent-navigation';
+import type { RespondentAccountActionInfo } from '../routing/interfaces/respondent-account-action-info.interface';
+import { AUTHORITY_TAB } from '../routing/constants/respondent-account-tabs.constant';
+import type { ResolvedRespondentAccountDetails } from '../routing/interfaces/resolved-respondent-account-details.interface';
 import { RespondentAccountDetailsStore } from './stores/respondent-account-details.store';
+
+const metricStyles = new Map([
+  ['Arrears', { background: 'govuk-blue-background-colour', text: 'govuk-white-text-colour' }],
+  ['Balance', { background: 'govuk-lighter-blue-background-colour', text: 'govuk-dark-blue-text-colour' }],
+]);
 
 const terminalReadPaths = new Set(
   [PAGES_ROUTING_PATHS.children.permissionDenied, PAGES_ROUTING_PATHS.children.internalServerError].map(
@@ -74,18 +75,16 @@ const headingId = 'respondent-account-heading';
   selector: 'app-cases-account-respondent-details',
   imports: [
     RouterLink,
-    AccountDetailsFreshnessComponent,
-    NgTemplateOutlet,
+    CasesAccountSummaryHeaderComponent,
+    AccountDetailsReadErrorComponent,
+    CustomSummaryMetricBarComponent,
+    CustomSummaryMetricBarItemComponent,
+    CustomSummaryMetricBarItemLabelComponent,
+    MojButtonMenuComponent,
     MojSubNavigationComponent,
-    MojAlertComponent,
-    MojAlertContentComponent,
-    MojAlertHeadingComponent,
-    MojAlertIconComponent,
-    MojAlertTextComponent,
-    CasesAccountRespondentTabComponent,
-    CasesAccountAuthorityTabComponent,
-    RespondentAccountHeaderComponent,
-    RespondentAccountAtAGlanceComponent,
+    CasesAccountRespondentDetailsRespondentTabComponent,
+    CasesAccountRespondentDetailsAuthorityTabComponent,
+    CasesAccountRespondentDetailsAtAGlanceTabComponent,
   ],
   providers: [RespondentAccountDetailsStore],
   templateUrl: './cases-account-respondent-details.component.html',
@@ -118,11 +117,7 @@ export class CasesAccountRespondentDetailsComponent {
   protected readonly state = inject(RespondentAccountDetailsStore);
   protected readonly tab = computed(() => respondentAccountTab(this.fragment()));
   protected readonly authorityTabKey = AUTHORITY_TAB;
-  protected readonly tabs = [
-    { key: 'at-a-glance', label: 'At a glance' },
-    { key: 'respondent', label: 'Respondent' },
-    { key: AUTHORITY_TAB, label: 'Authority' },
-  ] as const;
+  protected readonly tabs = CASES_ACCOUNT_RESPONDENT_DETAILS_TABS;
   protected readonly fragmentFor = respondentAccountReturnFragment;
   protected readonly actionInfo = computed<RespondentAccountActionInfo>(() => ({ returnTab: this.tab() }));
   protected readonly loadedHeader = computed(() => this.state.header().data?.body ?? null);
@@ -134,7 +129,7 @@ export class CasesAccountRespondentDetailsComponent {
   protected readonly loadedSummary = computed(() => this.state.summary().data?.body ?? null);
   protected readonly showActions = computed(() => {
     const flags: Record<string, unknown> = this.globalStore.featureFlags();
-    return this.loadedHeader() !== null && flags[RESPONDENT_ACCOUNT_DETAILS_FLAG] === true;
+    return this.loadedHeader() !== null && flags[RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG] === true;
   });
   protected readonly noteLink = computed(() => {
     const header = this.loadedHeader();
@@ -156,6 +151,24 @@ export class CasesAccountRespondentDetailsComponent {
       this.loadedHeader()?.businessUnitId,
     );
   });
+  protected readonly heading = computed(() => {
+    const account = this.loadedHeader();
+    return account ? accountDisplayName(account.name) : 'Respondent account details';
+  });
+  protected readonly metrics = computed(() => {
+    const account = this.loadedHeader();
+    if (!account) return null;
+
+    return headerRows(account).map((row) => {
+      const style = metricStyles.get(row.label);
+      return { ...row, backgroundColour: style?.background ?? '', textColour: style?.text ?? '' };
+    });
+  });
+  protected readonly caseTypeLink = computed(() => {
+    const commands = [RESPONDENT_ACCOUNT_ROUTE, this.loadedHeader()?.respondentAccountId, CASE_TYPE_SEGMENT, 'change'];
+    if (this.changeAccess() === 'denied') commands.push('permission-denied');
+    return commands;
+  });
   protected readonly canOpenApplicant = computed(
     () => this.showActions() && canViewAccountDetails(this.permissions, this.globalStore.userState()),
   );
@@ -174,27 +187,27 @@ export class CasesAccountRespondentDetailsComponent {
       ? 'Loading account details'
       : '',
   );
-  protected readonly headerError = computed(() => ({
-    $implicit: this.state.header().error,
-    read: 'header' as const,
-    label: 'respondent account header',
-  }));
-  protected readonly summaryError = computed(() => ({
-    $implicit: this.state.summary().error,
-    read: 'summary' as const,
-    label: 'at a glance',
-  }));
-
-  protected readonly partyError = computed(() => ({
-    $implicit: this.state.party().error,
-    read: 'party' as const,
-    label: 'respondent details',
-  }));
-
   protected readonly tabError = computed(() => {
-    if (this.tab() === AUTHORITY_TAB)
-      return { $implicit: this.state.authority().error, read: AUTHORITY_TAB, label: 'authority details' };
-    return this.tab() === 'respondent' ? this.partyError() : this.summaryError();
+    switch (this.tab()) {
+      case AUTHORITY_TAB:
+        return {
+          failure: this.state.authority().error,
+          alertId: 'respondent-account-read-error-authority',
+          label: 'authority details',
+        };
+      case 'respondent':
+        return {
+          failure: this.state.party().error,
+          alertId: 'respondent-account-read-error-party',
+          label: 'respondent details',
+        };
+      default:
+        return {
+          failure: this.state.summary().error,
+          alertId: 'respondent-account-read-error-summary',
+          label: 'at a glance',
+        };
+    }
   });
 
   constructor() {

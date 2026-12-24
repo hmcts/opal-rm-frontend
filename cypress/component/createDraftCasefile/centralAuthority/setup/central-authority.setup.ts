@@ -12,7 +12,7 @@ import type { ICasesCreateCasefileCentralAuthorityDetails } from 'src/app/flows/
 import { routing } from 'src/app/flows/cases/cases-create-casefile/routing/cases-create-casefile.routes';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { CasesCreateCasefileStore } from 'src/app/flows/cases/cases-create-casefile/stores/cases-create-casefile.store';
-import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
 import { MAJOR_CREDITORS_RESPONSE } from '../mocks/major-creditors.mock';
 
 @Component({ imports: [RouterOutlet], template: '<router-outlet />' })

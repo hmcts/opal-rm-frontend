@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import type { IOpalMaintenanceResultReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
-import { OPAL_MAINTENANCE_RESULTS_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
+import type { IOpalMaintenanceResultReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
+import { OPAL_MAINTENANCE_RESULTS_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
 import { CasesCreateCasefileOrderTermsLoadService } from './cases-create-casefile-order-terms-load.service';
 
 function setup() {
@@ -30,7 +30,7 @@ describe('Order terms load owner', () => {
     owner.load();
     owner.load();
     expect(owner.state().status).toBe('loading');
-    expect(getResults).toHaveBeenCalledExactlyOnceWith({ order_term: true, active: true });
+    expect(getResults).toHaveBeenCalledExactlyOnceWith({ order_term: true, active: true }, false);
     requests[0].next(structuredClone(OPAL_MAINTENANCE_RESULTS_MOCK));
     expect(owner.state().status).toBe('ready');
     expect(owner.state().records).toEqual(OPAL_MAINTENANCE_RESULTS_MOCK.refData);
@@ -39,7 +39,7 @@ describe('Order terms load owner', () => {
   });
 
   it('retains labels after failure and replaces them only on success', () => {
-    const { owner, requests } = setup();
+    const { owner, requests, getResults } = setup();
     owner.load();
     requests[0].next(structuredClone(OPAL_MAINTENANCE_RESULTS_MOCK));
     owner.load();
@@ -54,7 +54,10 @@ describe('Order terms load owner', () => {
       records: OPAL_MAINTENANCE_RESULTS_MOCK.refData,
       correlationReference: 'synthetic-reference',
     });
-    owner.load();
+    owner.load(true);
+    owner.load(true);
+    expect(getResults).toHaveBeenCalledTimes(3);
+    expect(getResults).toHaveBeenLastCalledWith({ order_term: true, active: true }, true);
     requests[2].next({ count: 0, refData: [] });
     expect(owner.state()).toEqual({ status: 'empty', records: [], correlationReference: null });
     owner.dispose();

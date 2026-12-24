@@ -18,11 +18,11 @@ import type { ICasesCreateCasefileRespondentDetails } from '../interfaces/cases-
 import type { ICasesCreateCasefileOrderDetails } from '../interfaces/cases-create-casefile-order-details.interface';
 import type { ICasesCreateCasefileApplicantIndividual } from '../interfaces/cases-create-casefile-applicant-individual.interface';
 import type { ICasesCreateCasefileState } from '../interfaces/cases-create-casefile-state.interface';
-import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
 import type { CasesCreateCasefileCaseTypeSelection } from '../types/cases-create-casefile-case-type-selection.type';
 import type { CasesCreateCasefilePaymentArrangement } from '../types/cases-create-casefile-payment-arrangement.type';
 import type { CasesCreateCasefileTask } from '../types/cases-create-casefile-task.type';
-import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from '../../services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
+import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
 import type { ICasesCreateCasefileOrderTermPage } from '../cases-create-casefile-order-terms-input/interfaces/cases-create-casefile-order-term-page.interface';
 import { mapOrderTermParameters } from '../cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-metadata';
 import { MINOR_CREDITOR_DETAILS_MOCK } from '../cases-create-casefile-minor-creditor-details/mocks/cases-create-casefile-minor-creditor.mock';
@@ -33,8 +33,8 @@ import { CasesCreateCasefileStore } from './cases-create-casefile.store';
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
-  PERSISTED_CASEFILE_RESULT_PAGE,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_RESULT_PAGE } from '../mocks/cases-create-casefile-persisted-result-page.mock';
 import { mapPersistedCasefile } from '../services/cases-create-casefile-payload/utils/map-casefile/cases-create-casefile-payload-map-state';
 
 describe('CasesCreateCasefileStore', () => {

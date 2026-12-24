@@ -1,5 +1,5 @@
 import { AccountNoteAddSelectors as N } from '../../../shared/selectors/account-note-add.selectors';
-import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { PAGES_ROUTING_PATHS } from '@hmcts/opal-frontend-common/pages/routing/constants';
 import type { StaticResponse } from 'cypress/types/net-stubbing';
 import { pressDashboardEnter as pressNativeEnter } from '../../../support/utils/press-dashboard-enter';
@@ -8,12 +8,12 @@ import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   RESPONDENT_ACCOUNT_ETAG as initialVersion,
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK as party } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK as party } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import {
   APPLICANT_ACCOUNT_AT_A_GLANCE_MOCK as applicantSummary,
   APPLICANT_ACCOUNT_HEADER_MOCK as applicantHeader,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
 import {
   accountPath,
   detailsPath,

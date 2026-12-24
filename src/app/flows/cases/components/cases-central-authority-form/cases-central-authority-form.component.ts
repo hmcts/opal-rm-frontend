@@ -1,3 +1,4 @@
+import { casesAccountFormSnapshot } from '../../utils/cases-account-form-snapshot';
 import { AutocompleteActionsDirective } from '../../directives/autocomplete-actions.directive';
 import { captureAutocompleteSelection, isAutocompleteSelection } from '../../utils/autocomplete-selection';
 import {
@@ -50,6 +51,7 @@ interface ICasesCentralAuthorityFormControls {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponent implements OnInit {
+  private entrySnapshot = '';
   private editedInput?: HTMLInputElement;
   private typedName = '';
   private selection: 'initial' | 'typing' | 'cleared' | 'confirmed' = 'initial';
@@ -113,6 +115,14 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
   }
 
   protected override hasUnsavedChanges(): boolean {
+    if (this.accountMode) {
+      const values = this.form.getRawValue();
+      const unresolved =
+        values[this.fieldNames.majorCreditorId] === null &&
+        (this.selection === 'typing' || this.selection === 'confirmed');
+      return unresolved || casesAccountFormSnapshot(values) !== this.entrySnapshot;
+    }
+
     const authorityChanged =
       this.form.controls[CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId].value !==
       this.initialFormData[CASES_CENTRAL_AUTHORITY_FIELD_NAMES.majorCreditorId];
@@ -134,7 +144,7 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
     const control = this.form.controls[this.fieldNames.majorCreditorId];
     control.markAsDirty();
     control.setValue(null, { emitEvent: false });
-    this.unsavedChanges.emit(true);
+    this.unsavedChanges.emit(this.hasUnsavedChanges());
   }
 
   public cancelAccount(event: Event): void {
@@ -174,6 +184,7 @@ export class CasesCentralAuthorityFormComponent extends AbstractFormBaseComponen
     }
     this.setInitialErrorMessages();
     this.rePopulateForm(this.initialFormData);
+    if (this.accountMode) this.entrySnapshot = casesAccountFormSnapshot(this.form.getRawValue());
     super.ngOnInit();
   }
 }

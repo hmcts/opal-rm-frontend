@@ -6,10 +6,7 @@ import {
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { catchError, defaultIfEmpty, defer, map, type Observable, of } from 'rxjs';
-export interface AccountDetailsRead<T> {
-  body: T;
-  etag: string | null;
-}
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 
 export interface AccountDetailsReadError {
   title: string;

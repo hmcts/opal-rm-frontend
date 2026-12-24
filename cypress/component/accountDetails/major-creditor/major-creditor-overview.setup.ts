@@ -12,8 +12,8 @@ import { NEVER, of } from 'rxjs';
 import { AppComponent } from 'src/app/app.component';
 import { appConfig } from 'src/app/app.config';
 import { PERMISSIONS } from 'src/app/constants/permissions.constant';
-import { ACCOUNT_DETAILS_FLAG } from 'src/app/flows/cases/cases-account/routing/cases-account-details-root.constant';
-import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/cases/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
+import { RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG } from 'src/app/flows/cases/constants/release-1c-rm-account-details-feature-flag.constant';
+import { OPAL_MAINTENANCE_RM_BUSINESS_UNIT_ID } from 'src/app/flows/services/opal-maintenance-service/constants/opal-maintenance-business-unit-ids.constant';
 
 export const detailsPath = '/cases/account/major-creditor/11753/details';
 export function setupMajorCreditorOverview(path = detailsPath, release: boolean | 'unresolved' = true) {
@@ -32,7 +32,7 @@ export function setupMajorCreditorOverview(path = detailsPath, release: boolean 
   globalStore.setUserState(user);
   globalStore.setAuthenticated(true);
   globalStore.setFeatureFlags({
-    ...(release === 'unresolved' ? {} : { [ACCOUNT_DETAILS_FLAG]: release }),
+    ...(release === 'unresolved' ? {} : { [RELEASE_1C_RM_ACCOUNT_DETAILS_FEATURE_FLAG]: release }),
   });
 
   return cy

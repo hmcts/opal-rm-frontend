@@ -67,6 +67,23 @@ caching to obtain a pass. The [fixture support](../cypress/component/checkAndVal
 controlled contracts separately from live browser outcomes. The nine deletion and ten live rejected-amendment
 examples remain independent.
 
+### Reference data on return visits
+
+The [Maintenance reference data policy](../README.md#maintenance-reference-data) applies within one signed-in
+application. A full visit starts a new cache, as does a change of active user. Keep the request checks on
+first entry, every Order Details entry, Results Retry and all four active reference reads before each amendment
+submission. Historical Applications have a separate key from active Applications.
+
+When adding a second MAT term to the same case, wait for the MAT option and the input controls. Check them
+against the title and parameters captured on the first visit. Expect one Results list GET and one MAT detail
+GET across the two visits.
+
+On the inputter's return to the resubmitted case, observe requests before opening the row. Wait for the saved
+draft and the rendered case, then check that historical Applications and the previously read Result IDs made
+no further GETs. Check HTTP 200 for any other reference reads. An empty Major Creditor list can cause another
+GET. Keep the cold reference waits for the checker and the stale winner after a full visit. Reusing reference
+data never replaces the saved draft and strong ETag checks above, including independent proof after HTTP 304.
+
 ## Shared accessibility exemption
 
 The shared E2E accessibility helper omits only Axe's `aria-allowed-attr` rule, matching the existing Fines

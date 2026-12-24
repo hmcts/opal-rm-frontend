@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
-import { defer, finalize, Subscription, take, throwIfEmpty } from 'rxjs';
-import type { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { defer, finalize, map, Subscription, take, throwIfEmpty } from 'rxjs';
+import { isUsableResultOption } from '../../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
+import type { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import type { ICasesCreateCasefileOrderTermsLoadState } from '../interfaces/cases-create-casefile-order-terms-load-state.interface';
 
 /** One activation's resource owner; resolver creates it and routed component disposes it. */
@@ -18,24 +19,29 @@ export class CasesCreateCasefileOrderTermsLoadService {
 
   public constructor(private readonly service: Pick<OpalMaintenanceService, 'getResults'>) {}
 
-  public load(): void {
+  public load(refresh = false): void {
     if (this.pending || this.disposed) return;
     this.pending = true;
     this.current.update((state) => ({ ...state, status: 'loading', correlationReference: null }));
     this.subscriptions.add(
-      defer(() => this.service.getResults({ order_term: true, active: true }))
+      defer(() => this.service.getResults({ order_term: true, active: true }, refresh))
         .pipe(
           take(1),
           throwIfEmpty(),
+          map(({ refData }) => {
+            const records = refData.filter(isUsableResultOption);
+            if (refData.length && !records.length) throw new Error('No usable order terms');
+            return records;
+          }),
           finalize(() => {
             this.pending = false;
           }),
         )
         .subscribe({
-          next: ({ refData }) =>
+          next: (records) =>
             this.current.set({
-              status: refData.length ? 'ready' : 'empty',
-              records: refData.map((record) => ({ ...record })),
+              status: records.length ? 'ready' : 'empty',
+              records: records.map((record) => ({ ...record })),
               correlationReference: null,
             }),
           error: (error: unknown) => {

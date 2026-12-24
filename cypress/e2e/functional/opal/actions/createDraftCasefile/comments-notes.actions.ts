@@ -1,7 +1,7 @@
 import type { Interception } from 'cypress/types/net-stubbing';
 import { CreateCasefileSelectors as S } from '../../../../../shared/selectors/create-casefile.selectors';
 import { CHECK_CASE_DETAILS_SUBMISSION as DATA } from '../../mocks/createDraftCasefile/check-case-details.mock';
-import type { IOpalMaintenanceDraftCasefileRequest } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 
 /** Exercises optional comments and notes through the rendered task and review pages. */
 export class CommentsNotesActions {

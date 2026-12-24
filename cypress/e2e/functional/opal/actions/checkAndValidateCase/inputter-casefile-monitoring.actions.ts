@@ -2,11 +2,11 @@ import { PERMISSIONS } from 'src/app/constants/permissions.constant';
 import { getTestActor } from '../../../../../support/test-actors';
 import type { IOpalUserStateResponse } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import type { CasesDraftInputterTab } from 'src/app/flows/cases/cases-draft/types/cases-draft-tab.type';
-import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 import {
   decodeDraftCasefileCount,
   decodeDraftCasefileList,
-} from 'src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
+} from 'src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
 import { CASES_DRAFT_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as CREATE_PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { performAuthentication } from '../../../../actions/login.actions';

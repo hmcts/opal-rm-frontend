@@ -2,13 +2,13 @@ import { Injectable } from '@angular/core';
 import { centralAuthorityOptions } from '../../../components/cases-central-authority-form/central-authority-options';
 import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES as fields } from '../../../components/cases-central-authority-form/constants/cases-central-authority-field-names.constant';
 import type { AuthorityEditData } from '../../../components/cases-central-authority-form/interfaces/cases-central-authority-form-data.interface';
-import type { AuthorityPatchRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-authority-patch-request.interface';
-import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
+import type { AuthorityPatchRequest } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-authority-patch-request.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-response.interface';
 import type {
   RespondentAccountRead,
   RespondentAccountHeaderSummary,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
-import type { RespondentAccountAuthority } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { RespondentAccountAuthority } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-respondent-authority.interface';
 import type { AuthorityChangeEntry } from '../interfaces/authority-change-entry.interface';
 
 function currentOptions(lookup: IOpalMaintenanceMajorCreditorReferenceDataResponse, unit: number) {

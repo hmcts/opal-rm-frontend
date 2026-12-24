@@ -1,4 +1,4 @@
-import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
 import { applicantAccountCards } from './applicant-account-cards';
 
 describe('Applicant card presentation', () => {

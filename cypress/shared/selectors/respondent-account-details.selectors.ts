@@ -1,4 +1,4 @@
-import type { RespondentAccountTab } from 'src/app/flows/cases/cases-account/cases-account-respondent-details/routing/cases-account-respondent-navigation';
+import type { RespondentAccountTab } from 'src/app/flows/cases/cases-account/routing/types/respondent-account-tab.type';
 
 const overviewSaved = '#respondent-saved-freshness-confirmation';
 
@@ -14,7 +14,7 @@ export const RespondentAccountDetailsSelectors = {
   dismissFreshness: '#respondent-account-freshness-confirmation opal-lib-moj-alert-dismiss button',
   tab: (tab: RespondentAccountTab) => '#respondent-account-tab-' + tab,
   panel: (tab: RespondentAccountTab) => '#respondent-account-panel-' + tab,
-  authorityDetails: 'app-cases-account-authority-tab',
+  authorityDetails: 'app-cases-account-respondent-details-authority-tab',
   authorityHeading: '#authority-details-heading',
   authorityDivider: '#authority-details-divider',
   authorityCard: '#respondent-authority-heading',
@@ -25,7 +25,7 @@ export const RespondentAccountDetailsSelectors = {
   authoritySaveError: '#authority-change-error',
   authorityCancel: 'a[aria-label="Cancel and go back to Authority tab"]',
   authorityChange: '#respondent-authority-change',
-  respondentPartyDetails: 'app-cases-account-respondent-tab',
+  respondentPartyDetails: 'app-cases-account-respondent-details-respondent-tab',
   respondentChangeError: '#respondent-change-error',
   respondentChangeReturn: '#account-editor-return',
   saveRespondentChanges: '#returnToCaseDetails',

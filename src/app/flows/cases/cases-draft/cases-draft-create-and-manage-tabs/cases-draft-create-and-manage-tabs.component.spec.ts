@@ -13,10 +13,10 @@ import { AbstractTabData } from '@hmcts/opal-frontend-common/components/abstract
 import { CasesDraftNavigationService } from '../services/cases-draft-navigation.service';
 import { defaultCasesDraftNavigation } from '../utils/cases-draft-navigation';
 import { CasesDraftCreateAndManageTabsComponent } from './cases-draft-create-and-manage-tabs.component';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { CASES_DRAFT_TABS } from '../constants/cases-draft-tabs.constant';
 import type { CasesDraftInputterTab } from '../types/cases-draft-tab.type';
-import type { IOpalMaintenanceDraftCasefileListResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
+import type { IOpalMaintenanceDraftCasefileListResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import { createCasesDraftSummary } from '../mocks/cases-draft-summary.mock';
 
 const permittedUser = () => ({

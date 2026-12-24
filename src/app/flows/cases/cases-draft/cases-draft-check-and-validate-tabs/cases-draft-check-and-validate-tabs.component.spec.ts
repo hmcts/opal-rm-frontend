@@ -16,7 +16,7 @@ import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-
 import { DateService } from '@hmcts/opal-frontend-common/services/date-service';
 import { CasesDraftNavigationService } from '../services/cases-draft-navigation.service';
 import { CasesDraftCheckAndValidateTabsComponent } from './cases-draft-check-and-validate-tabs.component';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { createCasesDraftSummary } from '../mocks/cases-draft-summary.mock';
 
 const permittedUser = () => ({

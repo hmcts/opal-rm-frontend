@@ -1,10 +1,10 @@
 import type { StaticResponse } from 'cypress/types/net-stubbing';
 import { createCasesDraftSummary } from 'src/app/flows/cases/cases-draft/mocks/cases-draft-summary.mock';
-import type { RespondentAccountAtAGlance } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
+import type { RespondentAccountAtAGlance } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-respondent-account.interface';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK,
   RESPONDENT_ACCOUNT_HEADER_MOCK,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
 
 export const retryableProblemResponse = {
   statusCode: 503,

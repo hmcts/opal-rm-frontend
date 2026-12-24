@@ -18,13 +18,13 @@ import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-
 import type { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
 import { EMPTY, Observable, of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
   PERSISTED_CASEFILE_RESULT_DETAIL,
-  PERSISTED_CASEFILE_RESULT_PAGE,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_RESULT_PAGE } from '../../../cases-create-casefile/mocks/cases-create-casefile-persisted-result-page.mock';
 import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from '../../../constants/release-1c-rm-create-case-files-feature-flag.constant';
 import { CasesCreateCasefileOrderTermLookupsService } from '../../../cases-create-casefile/cases-create-casefile-order-terms-input/services/cases-create-casefile-order-term-lookups.service';
 import { CasesCreateCasefileStore } from '../../../cases-create-casefile/stores/cases-create-casefile.store';
@@ -54,6 +54,7 @@ describe('casesDraftCasefileResolver', () => {
     getMaintenanceApplications: vi.fn(),
     getMajorCreditors: vi.fn(),
     getResult: vi.fn(),
+    evictResultIfCurrent: vi.fn(),
   };
   const lookups = { resolve: vi.fn() };
   const setBannerError = vi.fn();

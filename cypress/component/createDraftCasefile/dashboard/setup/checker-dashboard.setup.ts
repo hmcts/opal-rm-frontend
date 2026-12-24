@@ -1,7 +1,7 @@
 import { persistedReferenceStubs } from '../../review/setup/persisted-references.setup';
 import { CasesDraftNavigationService } from 'src/app/flows/cases/cases-draft/services/cases-draft-navigation.service';
 import type { ICasesDraftDecisionNotice } from 'src/app/flows/cases/cases-draft/interfaces/cases-draft-decision-notice.interface';
-import { createPersistedCasefileDetail } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { CasesDraftCheckAndValidateTabsComponent } from 'src/app/flows/cases/cases-draft/cases-draft-check-and-validate-tabs/cases-draft-check-and-validate-tabs.component';
 import type { CasesDraftSortColumn } from 'src/app/flows/cases/cases-draft/types/cases-draft-sort-column.type';
 import { AppComponent } from 'src/app/app.component';
@@ -17,9 +17,9 @@ import { LaunchDarklyService } from '@hmcts/opal-frontend-common/services/launch
 import { Subject, defer, of } from 'rxjs';
 import { mount } from 'cypress/angular';
 import { routing } from 'src/app/pages/routing/pages.routes';
-import { OpalMaintenanceService } from 'src/app/flows/cases/services/opal-maintenance-service/opal-maintenance.service';
-import type { IOpalMaintenanceDraftCasefileListResponse } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
-import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import { OpalMaintenanceService } from 'src/app/flows/services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceDraftCasefileListResponse } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
+import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 import type {
   CasesDraftCheckerTab,
   CasesDraftOutcomeTab,

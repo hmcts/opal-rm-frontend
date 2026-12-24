@@ -1,3 +1,4 @@
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { CasesDraftCasefileStore } from '@app/flows/cases/cases-draft/stores/cases-draft-casefile.store';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -9,7 +10,7 @@ import { CASES_DRAFT_ROUTING_PATHS } from '../../cases-draft/routing/constants/c
 import { createCasesDraftSummary } from '../../cases-draft/mocks/cases-draft-summary.mock';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By, Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
@@ -53,20 +54,17 @@ describe('Cancellation route lifecycle', () => {
         applications: { refData: [{ application_id: 901, application_title: 'Synthetic application', active: true }] },
       },
     }));
+    const globalStore = new GlobalStore();
+    globalStore.setAuthenticated(true);
+    globalStore.setUserState(user);
+    globalStore.setFeatureFlags({ 'release-1c-rm-create-case-files': true });
     TestBed.configureTestingModule({
       providers: [
         CasesDraftCasefileStore,
         provideHttpClient(),
         provideHttpClientTesting(),
         provideLocationMocks(),
-        {
-          provide: GlobalStore,
-          useValue: {
-            authenticated: signal(true),
-            userState: signal(user),
-            featureFlags: signal({ 'release-1c-rm-create-case-files': true }),
-          },
-        },
+        { provide: GlobalStore, useValue: globalStore },
         provideRouter([
           {
             path: 'cases/create-casefile',
@@ -143,6 +141,11 @@ describe('Cancellation route lifecycle', () => {
       navigation.setSelection({ tab: 'rejected', page: 2, sort: 'created', direction: 'descending' });
       navigation.rememberCreateOrigin();
     }
+    const client = TestBed.inject(OpalMaintenanceService);
+    const http = TestBed.inject(HttpTestingController);
+    const countries = client.getCountries();
+    countries.subscribe();
+    http.expectOne('/opal-maintenance-service/countries?active=true').flush({ refData: [{ country_id: 1 }] });
     const destination = TestBed.inject(Router).serializeUrl(navigation.creationReturnUrl());
     const harness = await RouterTestingHarness.create('/cases/create-casefile/check-case-details');
     await click(harness, '#create_casefile_review_cancel a');
@@ -171,6 +174,9 @@ describe('Cancellation route lifecycle', () => {
       .componentInstance as CasesCreateCasefileCaseTypeComponent;
     const form = harness.fixture.debugElement.query(By.directive(CasesCreateCasefileCaseTypeFormComponent))
       .componentInstance as CasesCreateCasefileCaseTypeFormComponent;
+    expect(client.getCountries()).toBe(countries);
+    client.getCountries().subscribe();
+    http.expectNone('/opal-maintenance-service/countries?active=true');
     expect(parent.focusHeadingOnArrival).toBe(true);
     expect(form.focusHeading).toBe(true);
     expect(document.activeElement?.id).toBe('create_casefile_case_type_heading');

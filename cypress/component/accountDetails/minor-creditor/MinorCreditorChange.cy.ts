@@ -1,8 +1,8 @@
 import { clickFormAction } from '../../../support/utils/click-form-action';
 import { UNSAVED_CHANGES_WARNING } from '../../../shared/constants/create-casefile-test-copy.constant';
 import { MinorCreditorAccountDetailsSelectors as S } from '../../../shared/selectors/minor-creditor-account-details.selectors';
-import { MINOR_CREDITOR_ACCOUNT_BANK_STATES_MOCK as banks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-bank.mock';
-import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
+import { MINOR_CREDITOR_ACCOUNT_BANK_STATES_MOCK as banks } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-bank.mock';
+import { MINOR_CREDITOR_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-minor-creditor-account.mock';
 import { detailsPath } from './minor-creditor-overview.setup';
 import {
   changePath,

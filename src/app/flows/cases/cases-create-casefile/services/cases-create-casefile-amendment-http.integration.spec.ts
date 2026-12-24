@@ -3,7 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
-import { getState } from '@ngrx/signals';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import { CURRENT_AUTHORITIES_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-current-authorities.mock';
+import { CasesCreateCasefileCheckDetailsComponent } from '../cases-create-casefile-check-details/cases-create-casefile-check-details.component';
+import { getState, patchState, type WritableStateSource } from '@ngrx/signals';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '@hmcts/opal-frontend-common/services/auth-service';
@@ -23,12 +26,12 @@ import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store'
 import { CASES_CREATE_CASEFILE_STATE } from '../constants/cases-create-casefile-state.constant';
 import { CasesDraftNavigationService } from '../../cases-draft/services/cases-draft-navigation.service';
 import { CasesDraftCasefileStore } from '../../cases-draft/stores/cases-draft-casefile.store';
-import type { IOpalMaintenanceDraftCasefileReplaceRequest } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-replace-request.interface';
+import type { IOpalMaintenanceDraftCasefileReplaceRequest } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-replace-request.interface';
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
   PERSISTED_CASEFILE_RESULT_DETAIL,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 
 @Component({ template: '<h1>Existing error destination</h1>' })
 class ErrorPageForTest {}
@@ -97,18 +100,29 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
     await fixture.whenStable();
     fixture.detectChanges();
   }
-  async function flushReferences(savedDetails = false): Promise<void> {
+  const base = '/opal-maintenance-service/';
+  const applicationsUrl = base + 'maintenance-applications?application_group=Create%20Casefile';
+  const activeApplicationsUrl = applicationsUrl + '&active=true';
+  const activeCountriesUrl = base + 'countries?active=true';
+  const historicalCreditorsUrl = base + 'major-creditors?business_unit_id=44';
+  const detailUrl = base + 'results/TEST01';
+
+  async function flushHistoricalReferences(): Promise<void> {
+    await vi.waitFor(() =>
+      http.expectOne(applicationsUrl).flush({ refData: structuredClone(PERSISTED_CASEFILE_REFERENCES.applications) }),
+    );
+    http.expectOne(base + 'countries').flush({ refData: structuredClone(PERSISTED_CASEFILE_REFERENCES.countries) });
+    http.expectOne(historicalCreditorsUrl).flush({ refData: [] });
+    http.expectOne(detailUrl).flush(PERSISTED_CASEFILE_RESULT_DETAIL);
+  }
+
+  async function flushActiveReferences(): Promise<void> {
     await vi.waitFor(() =>
       http
-        .expectOne((request) => request.url === '/opal-maintenance-service/maintenance-applications')
+        .expectOne(activeApplicationsUrl)
         .flush({ refData: structuredClone(PERSISTED_CASEFILE_REFERENCES.applications) }),
     );
-    for (const request of http.match((request) => request.url === '/opal-maintenance-service/countries'))
-      request.flush({ refData: structuredClone(PERSISTED_CASEFILE_REFERENCES.countries) });
-    for (const request of http.match((request) => request.url === '/opal-maintenance-service/major-creditors'))
-      request.flush({ refData: [] });
-    if (savedDetails)
-      http.expectOne('/opal-maintenance-service/results/TEST01').flush(PERSISTED_CASEFILE_RESULT_DETAIL);
+    http.expectOne(activeCountriesUrl).flush({ refData: structuredClone(PERSISTED_CASEFILE_REFERENCES.countries) });
   }
   async function openAmendmentReview(allRejected = false, surnameOnly = false): Promise<void> {
     fixture.detectChanges();
@@ -124,7 +138,7 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
       }
       http.expectOne(replacementUrl).flush(draft, { headers: { ETag: '"4"' } });
     });
-    await flushReferences(true);
+    await flushHistoricalReferences();
     await arrival;
     await settle();
     persisted = fixture.debugElement
@@ -135,15 +149,17 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
     else respondent.firstNames = 'Corrected';
     store.setRespondentDetails(respondent);
     const review = router.navigateByUrl(reviewUrl);
-    await flushReferences();
+    await flushActiveReferences();
     await review;
     await settle();
   }
   async function dispatchReplacement(): Promise<TestRequest> {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#create_casefile_review_submit')!.click();
-    await flushReferences();
+    await flushActiveReferences();
+    http.expectOne(historicalCreditorsUrl + '&active=true').flush({ refData: [] });
+    http.expectNone((request) => request.method === 'PUT');
     http
-      .expectOne((request) => request.url === '/opal-maintenance-service/results')
+      .expectOne(base + 'results?order_term=true&active=true')
       .flush({ refData: [{ result_id: 'TEST01', result_title: 'Amount' }] });
     let request!: TestRequest;
     await vi.waitFor(() => {
@@ -170,6 +186,106 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
     expect(persisted.etag()).toBe('"4"');
     expectNoReplay();
   }
+
+  const activeCreditorsUrl = historicalCreditorsUrl + '&active=true';
+  const resultsUrl = base + 'results?order_term=true&active=true';
+  const result = { result_id: 'TEST01', result_title: 'Amount' };
+  const major = { ...CURRENT_AUTHORITIES_MOCK.refData[0], central_authority: false };
+
+  function warmReplacementKeys() {
+    const service = TestBed.inject(OpalMaintenanceService);
+    const selected = store.orderTerms()[0];
+    patchState(store as unknown as WritableStateSource<ICasesCreateCasefileState>, {
+      orderTerms: [
+        { ...selected, creditor: { type: 'major', majorCreditorId: major.major_creditor_id, displayName: major.name } },
+      ],
+    });
+    service.getCountries().subscribe();
+    service.getMaintenanceApplications().subscribe();
+    http.expectNone(activeCountriesUrl);
+    http.expectNone(activeApplicationsUrl);
+    service.getResults({ order_term: true, active: true }).subscribe();
+    http.expectOne(resultsUrl).flush({ refData: [result] });
+    service.getMajorCreditors({ business_unit_id: 44, active: true }).subscribe();
+    http.expectOne(activeCreditorsUrl).flush({ refData: [major] });
+    for (const central_authority of [true, false]) {
+      service.getMajorCreditors({ business_unit_id: 44, central_authority, active: true }).subscribe();
+      http
+        .expectOne(historicalCreditorsUrl + '&central_authority=' + central_authority + '&active=true')
+        .flush({ refData: [{ ...major, central_authority }] });
+    }
+    service.getMajorCreditors({ business_unit_id: 78, active: true }).subscribe();
+    http
+      .expectOne(base + 'major-creditors?business_unit_id=78&active=true')
+      .flush({ refData: [{ ...major, business_unit_id: 78 }] });
+    return service;
+  }
+
+  function startChecks() {
+    const page: CasesCreateCasefileCheckDetailsComponent = fixture.debugElement.query(
+      By.directive(CasesCreateCasefileCheckDetailsComponent),
+    ).componentInstance;
+    const submit = page.handleAmendmentSubmit();
+    const countries = http.expectOne(activeCountriesUrl);
+    const applications = http.expectOne(activeApplicationsUrl);
+    const creditors = http.expectOne(activeCreditorsUrl);
+    const results = http.expectOne(resultsUrl);
+    for (const request of [countries, applications, creditors, results]) expect(request.request.method).toBe('GET');
+    expectNoReplay();
+    return { submit, countries, applications, creditors, results };
+  }
+
+  it.each(['country', 'application', 'major', 'result', 'duplicate', 'conflict', 'edit', 'identity', 'valid'])(
+    'checks four fresh responses before replacement with warm data (%s)',
+    async (condition) => {
+      await openAmendmentReview();
+      const client = warmReplacementKeys();
+      const { submit, countries, applications, creditors, results } = startChecks();
+      countries.flush({ refData: condition === 'country' ? [] : PERSISTED_CASEFILE_REFERENCES.countries });
+      applications.flush({ refData: condition === 'application' ? [] : PERSISTED_CASEFILE_REFERENCES.applications });
+      creditors.flush({ refData: [{ ...major, active: condition !== 'major', major_creditor_code: '0099' }] });
+      if (condition === 'edit') store.setRespondentDetails({ ...store.respondentDetails()!, firstNames: 'Changed' });
+      if (condition === 'identity') TestBed.inject(GlobalStore).setAuthenticated(false);
+      expectNoReplay();
+      if (condition === 'conflict')
+        results.flush({ status: 409, retriable: true }, { status: 409, statusText: 'Conflict' });
+      else {
+        const rows = condition === 'duplicate' ? [result, result] : [result];
+        results.flush({ refData: condition === 'result' ? [] : rows });
+      }
+      if (condition === 'valid') {
+        const put = await vi.waitFor(() => http.expectOne(replacementUrl));
+        expect(put.request.method).toBe('PUT');
+        expect(put.request.headers.get('If-Match')).toBe('"4"');
+        const body: IOpalMaintenanceDraftCasefileReplaceRequest =
+          typeof put.request.body === 'string' ? JSON.parse(put.request.body) : put.request.body;
+        expect(body.business_unit_id).toBe(44);
+        expect(body.casefile.respondent_account.order_details.order_terms[0].major_creditor_code).toBe('0099');
+        put.flush({ retriable: true }, { status: 400, statusText: 'Rejected' });
+      }
+      await submit;
+      expectNoReplay();
+      if (condition !== 'identity') {
+        client.getCountries(null).subscribe();
+        client.getMaintenanceApplications(null).subscribe();
+        client.getResult('TEST01').subscribe();
+        client.getMajorCreditors({ business_unit_id: 78, active: true }).subscribe();
+        for (const central_authority of [true, false])
+          client.getMajorCreditors({ business_unit_id: 44, central_authority, active: true }).subscribe();
+        http.expectNone((request) => request.method === 'GET');
+      }
+    },
+  );
+
+  it('cancels every pending replacement read on teardown and never writes', async () => {
+    await openAmendmentReview();
+    warmReplacementKeys();
+    const { submit, countries, applications, creditors, results } = startChecks();
+    fixture.destroy();
+    await submit;
+    for (const request of [countries, applications, creditors, results]) expect(request.cancelled).toBe(true);
+    expectNoReplay();
+  });
 
   it.each([400, 422, 409, 403, 500].map((status) => ({ status, retriable: true })))(
     'keeps corrections and the existing top MOJ banner for PUT $status retriable=$retriable',
@@ -313,8 +429,9 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
       (fixture.nativeElement as HTMLElement)
         .querySelector<HTMLFormElement>('form')!
         .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-      await flushReferences();
       await settle();
+      http.expectNone(activeApplicationsUrl);
+      http.expectNone(activeCountriesUrl);
       expect(store.respondentDetails()?.firstNames).toBe('Further correction');
       expect(persisted.requiresReload()).toBe(true);
       expect(fixture.nativeElement.querySelector('#create_casefile_review_submit')?.disabled).toBe(false);
@@ -327,7 +444,10 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
         const draft = createPersistedCasefileDetail();
         draft.casefile_status = 'REJECTED';
         request.flush(draft, { headers: { ETag: '"6"' } });
-        await flushReferences(true);
+        await vi.waitFor(() => http.expectOne(historicalCreditorsUrl).flush({ refData: [] }));
+        http.expectNone(applicationsUrl);
+        http.expectNone(base + 'countries');
+        http.expectNone(detailUrl);
       }
       await settle();
       if (decision) {
@@ -446,8 +566,9 @@ describe('rejected amendment through production HTTP interceptors, guards and ap
       };
       await cancel();
       fixture.nativeElement.querySelector('#create_casefile_cancel_back a').click();
-      await flushReferences();
       await settle();
+      http.expectNone(activeApplicationsUrl);
+      http.expectNone(activeCountriesUrl);
       expectMountedCorrections(before);
       expect(getState(persisted)).toEqual(envelope);
       await cancel();

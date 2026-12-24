@@ -10,13 +10,13 @@ import {
 } from '@hmcts/opal-frontend-common/interceptors/http-error/constants';
 import { catchError, defer, filter, map, Observable, take, takeUntil, throwError, throwIfEmpty } from 'rxjs';
 import { RELEASE_1C_RM_CREATE_CASE_FILES_FEATURE_FLAG } from '../../constants/release-1c-rm-create-case-files-feature-flag.constant';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import type { IOpalMaintenanceDraftCasefileListResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceDraftCasefileListResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-list-response.interface';
 import type { ICasesDraftIdentity } from '../interfaces/cases-draft-identity.interface';
 import { CASES_DRAFT_DASHBOARD_MODE } from '../constants/cases-draft-dashboard-mode.token';
 import type { CasesDraftOutcomeTab, CasesDraftTab } from '../types/cases-draft-tab.type';
 import { resolveCasesDraftIdentity, sameCasesDraftIdentity } from '../utils/cases-draft-identity';
-import type { IOpalMaintenanceDraftCasefileCountResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-count-response.interface';
+import type { IOpalMaintenanceDraftCasefileCountResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-count-response.interface';
 import { getCasesDraftTabMetadata } from '../utils/cases-draft-tab-metadata';
 import { buildCasesDraftListParams } from '../utils/cases-draft-list-params';
 

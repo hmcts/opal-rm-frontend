@@ -1,9 +1,9 @@
 import { CheckerReviewFixtureActions } from '../../e2e/functional/opal/actions/checkAndValidateCase/checker-review-fixture.actions';
 import { InputterMonitoringFixtureActions } from '../../e2e/functional/opal/actions/checkAndValidateCase/inputter-monitoring-fixture.actions';
 import { readDraftSnapshot } from '../../e2e/functional/opal/actions/checkAndValidateCase/draft-casefile-evidence.actions';
-import { createPersistedCasefileDetail } from '../../../src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from '../../../src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { DRAFT_CASEFILE_RECOVERY_REQUEST } from '../../e2e/functional/opal/actions/checkAndValidateCase/mocks/draft-casefile-request.mock';
-import type { IOpalMaintenanceDraftCasefileRequest } from '../../../src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from '../../../src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import type { IOwnedDraftCasefile } from '../../e2e/functional/opal/actions/checkAndValidateCase/interfaces/draft-casefile-owned.interface';
 
 const buildTags = (): string[] => [

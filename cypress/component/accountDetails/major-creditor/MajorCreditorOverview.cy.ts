@@ -3,7 +3,7 @@ import { detailsPath, setupMajorCreditorOverview } from './major-creditor-overvi
 import {
   MAJOR_CREDITOR_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   MAJOR_CREDITOR_ACCOUNT_HEADER_MOCK as header,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-major-creditor-account.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-major-creditor-account.mock';
 
 const tags = () => ['@JIRA-STORY:PO-11753', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
 const root = '/opal-maintenance-service/major-creditor-accounts';

@@ -11,7 +11,7 @@ import { InputterCasefileMonitoringActions } from '../../e2e/functional/opal/act
 import { accessibilityActions } from '../../e2e/functional/opal/actions/accessibility/accessibility.actions';
 import { monitoringCalendar } from '../../e2e/functional/opal/actions/checkAndValidateCase/inputter-monitoring-date';
 import { assertMonitoringAccounts } from '../../e2e/functional/opal/actions/checkAndValidateCase/inputter-monitoring-publication';
-import { createPersistedCasefileDetail } from '../../../src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from '../../../src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import type { IDraftCasefileSnapshot } from '../../e2e/functional/opal/actions/checkAndValidateCase/interfaces/draft-casefile-snapshot.interface';
 
 const buildTags = (): string[] => ['@JIRA-STORY:PO-10628', '@JIRA-EPIC:PO-10817'];

@@ -2,19 +2,19 @@ import { Injectable } from '@angular/core';
 import { CASES_MINOR_CREDITOR_FIELD_NAMES as F } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-field-names.constant';
 import { EMPTY_MINOR_CREDITOR_FORM } from '../../../components/cases-minor-creditor-details-form/constants/cases-minor-creditor-empty-form.constant';
 import type { ICasesMinorCreditorFormData as Fields } from '../../../components/cases-minor-creditor-details-form/interfaces/cases-minor-creditor-form-data.interface';
-import type { MinorCreditorAccountHeaderSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
-import type { MinorCreditorAccountDetails } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
+import type { MinorCreditorAccountHeaderSummary } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-account.interface';
+import type { MinorCreditorAccountDetails } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-details.interface';
 import type {
   MinorCreditorAccountPatchRequest,
   MinorCreditorBankAmendment,
-} from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-patch.interface';
-import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
-import { matchesMinorCreditorAccountIdentity } from '../../../services/opal-maintenance-service/utils/opal-maintenance-minor-creditor-identity';
+} from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-minor-creditor-patch.interface';
+import type { IOpalMaintenanceCountryReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-country-reference-data-response.interface';
+import { matchesMinorCreditorAccountIdentity } from '../../../../services/opal-maintenance-service/utils/opal-maintenance-minor-creditor-identity';
 import {
   isPositiveId,
   isNonBlankString,
-} from '../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
-import type { AccountDetailsRead } from '../../services/account-details-read.service';
+} from '../../../../services/opal-maintenance-service/utils/opal-maintenance-response-guards';
+import type { AccountDetailsRead } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import type { MinorCreditorAccountChangeEntry } from '../types/minor-creditor-account-change-entry.type';
 import { minorCreditorAccountDisplayName } from '../utils/minor-creditor-account-display';
 

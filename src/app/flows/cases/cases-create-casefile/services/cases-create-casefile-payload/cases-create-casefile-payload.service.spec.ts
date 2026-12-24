@@ -1,10 +1,20 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { httpErrorInterceptor } from '@hmcts/opal-frontend-common/interceptors/http-error';
+import { httpRetryInterceptor, withoutHttpRetry } from '@hmcts/opal-frontend-common/interceptors/http-retry';
+import { AppInsightsService } from '@hmcts/opal-frontend-common/services/app-insights-service';
+import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
+import { firstValueFrom } from 'rxjs';
+import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
-  PERSISTED_CASEFILE_RESULT_PAGE,
-} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_RESULT_PAGE } from '../../mocks/cases-create-casefile-persisted-result-page.mock';
 import { mapPersistedCasefile } from './utils/map-casefile/cases-create-casefile-payload-map-state';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createCasesCreateCasefileReviewState } from '../../mocks/cases-create-casefile-review-state.mock';
 import { CasesCreateCasefilePayloadService } from './cases-create-casefile-payload.service';
 
@@ -575,5 +585,84 @@ describe('CasesCreateCasefilePayloadService', () => {
     payload.casefile.respondent_account.order_details.order_terms[0].result_responses[0].response = '999.00';
     payload.casefile.respondent_account.respondent.party_details.aliases![0].forenames = 'Changed';
     expect(snapshot).toEqual(before);
+  });
+});
+
+describe('OpalMaintenanceService', () => {
+  let service: OpalMaintenanceService;
+  let http: HttpTestingController;
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([httpErrorInterceptor, httpRetryInterceptor])),
+        provideHttpClientTesting(),
+        { provide: GlobalStore, useValue: new GlobalStore() },
+        { provide: AppInsightsService, useValue: { logException: () => undefined } },
+      ],
+    });
+    service = TestBed.inject(OpalMaintenanceService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it.each(['POST', 'PUT'])('sends only positional alias sequences and names for both parties on %s', async (method) => {
+    const snapshot = state();
+    const aliases = [
+      { firstNames: 'Second', lastName: 'EXAMPLE', aliasId: 42, sequence: 4 },
+      { firstNames: 'First', lastName: 'EXAMPLE', aliasId: 37, sequence: 3 },
+    ];
+    snapshot.respondentDetails!.aliases = aliases;
+    const applicant = snapshot.applicantDetails!;
+    if (!('aliases' in applicant)) throw new Error('Expected an individual applicant');
+    applicant.aliases = [...aliases].reverse();
+    const payload = TestBed.inject(CasesCreateCasefilePayloadService);
+    const creating = method === 'POST';
+    const response = creating
+      ? firstValueFrom(service.createDraftCasefile(payload.buildAddCasefilePayload(snapshot, references, 44)))
+      : firstValueFrom(
+          service.replaceDraftCasefile(
+            123,
+            payload.buildReplaceCasefilePayload(snapshot, references, 44, 'REMO In'),
+            '"7"',
+          ),
+        );
+    const write = http.expectOne({
+      method,
+      url: '/opal-maintenance-service/draft-casefiles' + (creating ? '' : '/123'),
+    });
+    const { casefile } = write.request.body;
+    expect(casefile.respondent_account.respondent.party_details.aliases).toStrictEqual([
+      { sequence_number: 1, forenames: 'Second', surname: 'EXAMPLE' },
+      { sequence_number: 2, forenames: 'First', surname: 'EXAMPLE' },
+    ]);
+    expect(casefile.applicant.party_details.aliases).toStrictEqual([
+      { sequence_number: 1, forenames: 'First', surname: 'EXAMPLE' },
+      { sequence_number: 2, forenames: 'Second', surname: 'EXAMPLE' },
+    ]);
+    write.flush({});
+    await response;
+  });
+
+  it('posts the mapped casefile once and returns the server receipt', async () => {
+    const request = TestBed.inject(CasesCreateCasefilePayloadService).buildAddCasefilePayload(
+      createCasesCreateCasefileReviewState(),
+      {
+        countries: [{ country_id: 1, cjs_code: 101, active: true }],
+        applications: [{ application_id: 901, application_code: 'TEST', active: true }],
+        majorCreditors: [],
+      },
+      44,
+    );
+    const response = firstValueFrom(service.createDraftCasefile(request));
+    const post = http.expectOne('/opal-maintenance-service/draft-casefiles');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual(request);
+    for (const key of withoutHttpRetry().keys())
+      expect(post.request.context.get(key)).toEqual(withoutHttpRetry().get(key));
+    post.flush({ draft_casefile_id: 123, casefile_status: 'SUBMITTED' }, { status: 201, statusText: 'Created' });
+    expect((await response).body).toEqual({ draft_casefile_id: 123, casefile_status: 'SUBMITTED' });
+    http.expectNone('/opal-maintenance-service/draft-casefiles');
   });
 });

@@ -5,11 +5,12 @@ import { watchState } from '@ngrx/signals';
 import { PermissionsService } from '@hmcts/opal-frontend-common/services/permissions-service';
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { map } from 'rxjs';
-import { AccountDetailsRouteReads, type AccountDetailsRouteLoad } from '../../../routing/account-details-route-reads';
+import { AccountDetailsRouteReads } from '../../../routing/account-details-route-reads';
+import type { AccountDetailsRouteLoad } from '../../../routing/interfaces/account-details-route-load.interface';
 import {
   MINOR_CREDITOR_ACCOUNT_TAB,
   APPLICANT_ACCOUNT_TAB,
-} from '../../../routing/cases-account-details-root.constant';
+} from '../../../routing/constants/cases-account-routing-paths.constant';
 import type { ResolvedAccountDetails } from '../../../services/account-details-read.service';
 import type { AccountDetailsStore } from '../../../stores/with-account-details-reads';
 import { getAccountMaintenanceAccess } from '../../../utils/account-details-access';
@@ -17,7 +18,7 @@ import { AccountDetailsFocus } from '../../../utils/account-details-focus';
 import { AccountNoteAddStore } from '../../../stores/account-note-add.store';
 import { ACCOUNT_DETAILS_BANNER_MESSAGES } from '../../../constants/account-details-banner-messages.constant';
 import { accountNoteLink } from '../../../utils/account-note-link';
-import { ACCOUNT_NOTE_CONFIG } from '../../../routing/account-note-add.resolver';
+import { ACCOUNT_NOTE_CONFIG } from '../../../routing/resolvers/account-note-add.resolver';
 
 export abstract class AccountDetailsBaseComponent<Header extends { businessUnitId: number }, Summary> {
   private readonly focus: AccountDetailsFocus;

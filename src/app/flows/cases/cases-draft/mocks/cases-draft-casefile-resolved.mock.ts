@@ -2,8 +2,8 @@ import type { ICasesDraftCasefileResolved } from '../interfaces/cases-draft-case
 import {
   createPersistedCasefileDetail,
   PERSISTED_CASEFILE_REFERENCES,
-  PERSISTED_CASEFILE_RESULT_PAGE,
-} from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+} from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_RESULT_PAGE } from '../../cases-create-casefile/mocks/cases-create-casefile-persisted-result-page.mock';
 import { mapPersistedCasefile } from '../../cases-create-casefile/services/cases-create-casefile-payload/utils/map-casefile/cases-create-casefile-payload-map-state';
 
 export function createPersistedCasefileResolved(

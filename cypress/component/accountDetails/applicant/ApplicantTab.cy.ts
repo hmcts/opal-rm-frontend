@@ -1,11 +1,11 @@
-import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
-import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
+import { APPLICANT_EDIT_DETAILS_MOCK as editDetails } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit.mock';
+import { APPLICANT_EDIT_COUNTRIES_MOCK as editCountries } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-edit-countries.mock';
 import { ApplicantAccountDetailsSelectors as S } from '../../../shared/selectors/applicant-account-details.selectors';
 import type { Router } from '@angular/router';
 import { setupApplicantOverview, detailsPath } from './applicant-overview.setup';
-import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
-import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
-import type { ApplicantAccountDetails } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
+import { APPLICANT_ACCOUNT_HEADER_MOCK as header } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-account.mock';
+import { APPLICANT_ACCOUNT_DETAILS_MOCK as details } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-applicant-details.mock';
+import type { ApplicantAccountDetails } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-applicant-details.interface';
 
 const buildTags = () => ['@JIRA-STORY:PO-11757', '@JIRA-EPIC:PO-6507', '@JIRA-LABEL:release-1c-rm-account-details'];
 const path = detailsPath + '#applicant';
@@ -221,7 +221,7 @@ describe('PO-11757 Applicant tab', () => {
     interceptDetails();
     setupApplicantOverview(path, true, null);
     cy.get(card('party-details')).should('be.visible');
-    cy.get('app-cases-account-applicant-tab a').should('not.exist');
+    cy.get('app-cases-account-applicant-details-applicant-tab a').should('not.exist');
   });
 
   it(
@@ -279,7 +279,7 @@ describe('PO-11757 Applicant tab', () => {
       setupApplicantOverview(path);
       cy.contains('Error code: APPLICANT-DETAILS');
       cy.get('#applicant-account-heading').should('be.visible');
-      cy.get('app-cases-account-applicant-tab button').should('not.exist');
+      cy.get('app-cases-account-applicant-details-applicant-tab button').should('not.exist');
       cy.contains('a', /^At a glance$/).click();
       cy.contains('h2', 'Respondent');
       cy.contains('a', /^Applicant$/).click();
@@ -297,7 +297,7 @@ describe('PO-11757 Applicant tab', () => {
     cy.get('#applicant-account-heading').should('be.visible');
     cy.get(card('party-details')).should('not.exist');
     cy.get(card('bank-details')).should('not.exist');
-    cy.get('app-cases-account-applicant-tab').should('not.contain.text', details.mainEmail);
+    cy.get('app-cases-account-applicant-details-applicant-tab').should('not.contain.text', details.mainEmail);
   });
 
   it(
@@ -309,7 +309,7 @@ describe('PO-11757 Applicant tab', () => {
       setupApplicantOverview(path);
       cy.get('@applicantRouter').its('url').should('eq', '/error/permission-denied');
       cy.contains('main h1', 'You do not have permission').should('be.visible');
-      cy.get('app-cases-account-applicant-tab, #applicant-account-heading').should('not.exist');
+      cy.get('app-cases-account-applicant-details-applicant-tab, #applicant-account-heading').should('not.exist');
     },
   );
 
@@ -372,7 +372,7 @@ describe('PO-11757 Applicant tab', () => {
           cy.get('#applicant-details-read-error').should('be.visible');
           cy.get(card('party-details')).should('not.exist');
           cy.get(card('bank-details')).should('not.exist');
-          cy.get('app-cases-account-applicant-tab').should('not.contain.text', details.mainEmail);
+          cy.get('app-cases-account-applicant-details-applicant-tab').should('not.contain.text', details.mainEmail);
           cy.get('#applicant-account-freshness-warning').should('be.visible');
           cy.get('#applicant-account-freshness-confirmation').should('not.exist');
         },
@@ -413,7 +413,7 @@ describe('PO-11757 Applicant tab', () => {
       cy.get('#applicant-details-read-error').should('be.visible');
       cy.get(card('party-details')).should('not.exist');
       cy.get(card('bank-details')).should('not.exist');
-      cy.get('app-cases-account-applicant-tab').should('not.contain.text', details.mainEmail);
+      cy.get('app-cases-account-applicant-details-applicant-tab').should('not.contain.text', details.mainEmail);
       cy.get('#applicant-account-refresh').should('have.attr', 'aria-disabled', 'true');
       cy.wrap(null).should(() => expect(completeDetails, 'held Details read').to.be.a('function'));
       cy.then(() => completeDetails!());

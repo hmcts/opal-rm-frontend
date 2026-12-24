@@ -1,47 +1,72 @@
 <div class="govuk-grid-column-full" [attr.inert]="state.unavailable() ? '' : null">
-  <app-account-details-freshness
-    idPrefix="respondent-saved"
-    [warning]="false"
-    [confirmed]="savedConfirmation()"
-    [refreshDisabled]="false"
-    [confirmationMessage]="savedMessage()"
-    (dismissConfirmation)="savedConfirmation.set(false)"
+  <app-account-details-read-error
+    [failure]="state.header().error"
+    label="respondent account header"
+    alertId="respondent-account-read-error-header"
   />
-  <ng-template #readError let-error let-read="read" let-label="label">
-    @if (error) {
-      @let errorCode = error.operationId ? 'Error code: ' + error.operationId : '';
-      <opal-lib-moj-alert
-        type="error"
-        [id]="'respondent-account-read-error-' + read"
-        [ariaLabel]="label + '. ' + error.title + (errorCode ? '. ' + errorCode : '')"
-      >
-        <opal-lib-moj-alert-icon icon type="error" />
-        <opal-lib-moj-alert-content content>
-          <opal-lib-moj-alert-content-heading>{{ error.title }}</opal-lib-moj-alert-content-heading>
-          <opal-lib-moj-alert-content-text>{{ error.message }}</opal-lib-moj-alert-content-text>
-          @if (errorCode) {
-            <opal-lib-moj-alert-content-text>
-              <p class="govuk-body-s govuk-dark-grey-text-colour govuk-!-margin-top-1">{{ errorCode }}</p>
-            </opal-lib-moj-alert-content-text>
-          }
-        </opal-lib-moj-alert-content>
-      </opal-lib-moj-alert>
-    }
-  </ng-template>
-  <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="headerError()" />
-  <ng-container [ngTemplateOutlet]="readError" [ngTemplateOutletContext]="tabError()" />
+  @let error = tabError();
+  <app-account-details-read-error [failure]="error.failure" [label]="error.label" [alertId]="error.alertId" />
 
-  <app-respondent-account-header
-    [header]="loadedHeader()"
+  @let account = loadedHeader();
+  <app-cases-account-summary-header
+    accountType="respondent"
+    [tagLabel]="account ? 'Respondent' : null"
+    tagClasses="govuk-tag govuk-!-margin-bottom-3"
+    [accountNumber]="account?.accountNumber"
+    [heading]="heading()"
     [noteLink]="noteLink()"
-    [showActions]="showActions() && changeAccess() !== 'hidden'"
-    [actionsDenied]="changeAccess() === 'denied'"
-    [actionInfo]="actionInfo()"
-    [freshness]="state.freshness()"
-    [refreshUnavailable]="loading()"
+    [divider]="metrics() !== null"
+    [warning]="state.freshness().warning"
+    [confirmed]="state.freshness().confirmed"
+    [refreshDisabled]="loading()"
+    [savedMessage]="savedMessage()"
+    [savedConfirmation]="savedConfirmation()"
     (refresh)="refreshAccount()"
     (dismissConfirmation)="dismissFreshness()"
-  />
+    (dismissSaved)="savedConfirmation.set(false)"
+  >
+    <ng-container accountActions>
+      @if (showActions() && changeAccess() !== 'hidden') {
+        <opal-lib-moj-button-menu
+          id="respondent-account-more-actions"
+          menuId="respondent-account-more-action-options"
+          menuButtonTitle="More actions"
+        >
+          <li>
+            <a
+              class="moj-button-menu__item"
+              id="respondent-account-change-case-type"
+              [routerLink]="caseTypeLink()"
+              [info]="actionInfo()"
+              [state]="actionInfo()"
+              >Change case type</a
+            >
+          </li>
+        </opal-lib-moj-button-menu>
+      }
+    </ng-container>
+    <ng-container accountMetrics>
+      @if (metrics(); as headerMetrics) {
+        <opal-lib-custom-summary-metric-bar>
+          @for (metric of headerMetrics; track metric.label) {
+            <opal-lib-custom-summary-metric-bar-item
+              itemClasses="govuk-grid-column-one-half govuk-grid-column-one-quarter-from-desktop govuk-!-margin-bottom-2"
+              [backgroundColour]="metric.backgroundColour"
+            >
+              <p opal-lib-custom-summary-metric-bar-item-label [textColour]="metric.textColour">{{ metric.label }}</p>
+              <p class="govuk-body govuk-!-margin-0 govuk-!-text-break-word" [class]="metric.textColour">
+                @if (metric.value !== null) {
+                  {{ metric.value }}
+                } @else {
+                  <span aria-hidden="true">—</span><span class="govuk-visually-hidden">No data</span>
+                }
+              </p>
+            </opal-lib-custom-summary-metric-bar-item>
+          }
+        </opal-lib-custom-summary-metric-bar>
+      }
+    </ng-container>
+  </app-cases-account-summary-header>
   <opal-lib-moj-sub-navigation subNavId="respondent-account-tabs">
     @for (item of tabs; track item.key) {
       @if (item.key === 'at-a-glance' || canViewRespondentTab()) {
@@ -70,7 +95,7 @@
   <div [id]="'respondent-account-panel-' + tab()">
     @if (tab() === 'at-a-glance') {
       @if (loadedSummary(); as summary) {
-        <app-respondent-account-at-a-glance
+        <app-cases-account-respondent-details-at-a-glance-tab
           [summary]="summary"
           [canOpenApplicant]="canOpenApplicant()"
           [changeAccess]="changeAccess()"
@@ -78,11 +103,11 @@
       }
     } @else if (tab() === authorityTabKey && canViewRespondentTab()) {
       @if (loadedAuthority(); as authority) {
-        <app-cases-account-authority-tab [authority]="authority" [changeAccess]="changeAccess()" />
+        <app-cases-account-respondent-details-authority-tab [authority]="authority" [changeAccess]="changeAccess()" />
       }
     } @else if (tab() === 'respondent' && canViewRespondentTab()) {
       @if (loadedParty(); as party) {
-        <app-cases-account-respondent-tab [party]="party" [changeAccess]="changeAccess()" />
+        <app-cases-account-respondent-details-respondent-tab [party]="party" [changeAccess]="changeAccess()" />
       }
     }
   </div>

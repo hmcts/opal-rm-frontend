@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES as fields } from '../../../components/cases-central-authority-form/constants/cases-central-authority-field-names.constant';
-import { CURRENT_AUTHORITIES_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-current-authorities.mock';
-import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { RESPONDENT_AUTHORITY_MOCKS as data } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { CURRENT_AUTHORITIES_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-current-authorities.mock';
+import { RESPONDENT_ACCOUNT_HEADER_MOCK as header } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as data } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { AuthorityChangeMapperService } from './authority-change-mapper.service';
 
 describe('Authority change mapping', () => {

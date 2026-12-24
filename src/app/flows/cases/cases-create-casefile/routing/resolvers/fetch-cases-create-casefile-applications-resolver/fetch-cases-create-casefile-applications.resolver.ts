@@ -9,12 +9,12 @@ import {
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { filter, map, Observable, tap } from 'rxjs';
-import type { IOpalMaintenanceApplicationReferenceDataResponse } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { IOpalMaintenanceApplicationReferenceDataResponse } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-application-reference-data-response.interface';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
 
 export const fetchCasesCreateCasefileApplicationsResolver: ResolveFn<
   IOpalMaintenanceApplicationReferenceDataResponse
-> = (): Observable<IOpalMaintenanceApplicationReferenceDataResponse> => {
+> = (route): Observable<IOpalMaintenanceApplicationReferenceDataResponse> => {
   const globalStore = inject(GlobalStore);
   const editable = inject(CasesCreateCasefileStore, { optional: true });
   const persisted = inject(CasesDraftCasefileStore, { optional: true });
@@ -25,7 +25,7 @@ export const fetchCasesCreateCasefileApplicationsResolver: ResolveFn<
       : null;
 
   return inject(OpalMaintenanceService)
-    .getMaintenanceApplications()
+    .getMaintenanceApplications(true, route.data['refreshApplications'] === true)
     .pipe(
       map((response) =>
         saved && !response.refData.some((item) => item.application_id === saved.application_id)

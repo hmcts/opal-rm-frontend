@@ -1,5 +1,5 @@
-import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
-import { OPAL_MAINTENANCE_RESULTS_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
+import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
+import { OPAL_MAINTENANCE_RESULTS_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
 import { CreateCasefileSelectors as S } from '../../../../../shared/selectors/create-casefile.selectors';
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { E2E_CREDITOR_MAJOR_RESPONSE } from '../../mocks/createDraftCasefile/creditor.mock';

@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileSummary } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import type { IOpalMaintenanceDraftCasefileSummary } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 
 export function createCasesDraftSummary(
   overrides: Partial<IOpalMaintenanceDraftCasefileSummary> = {},

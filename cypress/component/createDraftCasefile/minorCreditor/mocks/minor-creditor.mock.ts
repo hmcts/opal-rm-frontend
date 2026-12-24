@@ -3,7 +3,7 @@ import type { ICasesCreateCasefileState } from 'src/app/flows/cases/cases-create
 import { MINOR_CREDITOR_DETAILS_MOCK } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-minor-creditor-details/mocks/cases-create-casefile-minor-creditor.mock';
 import { mapOrderTermParameters } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-metadata';
 import { orderTermPresentation } from 'src/app/flows/cases/cases-create-casefile/cases-create-casefile-order-terms-input/utils/cases-create-casefile-order-term-presentation';
-import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
+import { OPAL_MAINTENANCE_RESULT_DETAILS_MOCK } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-result-details.mock';
 
 const mat = OPAL_MAINTENANCE_RESULT_DETAILS_MOCK['MAT'];
 export const MINOR_CREDITOR_MAT_PRESENTATION_MOCK = orderTermPresentation({

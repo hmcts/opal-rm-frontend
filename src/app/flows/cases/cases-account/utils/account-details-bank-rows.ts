@@ -1,4 +1,4 @@
-import type { AccountDetailsBankFields } from '../interfaces/account-details-bank-fields.interface';
+import type { AccountDetailsBankFields } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-bank-fields.interface';
 import { accountDetailsRow as row } from './account-details-rows';
 
 export function accountDetailsUkBankRows(bank: AccountDetailsBankFields) {

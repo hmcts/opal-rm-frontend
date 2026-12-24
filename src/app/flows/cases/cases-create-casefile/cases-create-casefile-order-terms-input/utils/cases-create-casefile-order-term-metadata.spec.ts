@@ -1,4 +1,6 @@
-import { OPAL_MAINTENANCE_ORDER_TERM_DATABASE_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-order-term-database.mock';
+import { PERSISTED_CASEFILE_RESULT_DETAIL } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { PERSISTED_CASEFILE_RESULT_PAGE } from '../../mocks/cases-create-casefile-persisted-result-page.mock';
+import { OPAL_MAINTENANCE_ORDER_TERM_DATABASE_MOCK } from '../../../../services/opal-maintenance-service/mocks/opal-maintenance-order-term-database.mock';
 import { describe, expect, it } from 'vitest';
 import { mapOrderTermParameters } from './cases-create-casefile-order-term-metadata';
 
@@ -14,6 +16,12 @@ const amount = {
 const map = (parameters: unknown[]) => mapOrderTermParameters(JSON.stringify(parameters));
 
 describe('mapOrderTermParameters', () => {
+  it('resolves the supported raw result definition', () => {
+    expect(mapOrderTermParameters(PERSISTED_CASEFILE_RESULT_DETAIL.result_parameters)).toEqual(
+      PERSISTED_CASEFILE_RESULT_PAGE.fields,
+    );
+  });
+
   it('retains metadata order, canonical identifiers and inherited frequency', () => {
     const fields = map([
       amount,

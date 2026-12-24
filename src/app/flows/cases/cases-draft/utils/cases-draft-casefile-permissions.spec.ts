@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OPAL_USER_STATE_MOCK } from '@hmcts/opal-frontend-common/services/opal-user-service/mocks';
 import type { IOpalUserState } from '@hmcts/opal-frontend-common/services/opal-user-service/interfaces';
-import { createPersistedCasefileDetail } from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import {
   resolveCasesDraftReadIdentity,
   canReviewDraftCasefile,

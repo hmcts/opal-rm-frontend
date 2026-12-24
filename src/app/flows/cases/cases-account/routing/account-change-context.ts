@@ -5,13 +5,10 @@ import { PermissionsService } from '@hmcts/opal-frontend-common/services/permiss
 import { GlobalStore } from '@hmcts/opal-frontend-common/stores/global';
 import { GLOBAL_ERROR_STATE } from '@hmcts/opal-frontend-common/stores/global/constants';
 import { map, of, type Observable } from 'rxjs';
-import { OpalMaintenanceService } from '../../services/opal-maintenance-service/opal-maintenance.service';
-import type { AccountChangePermissionConfig } from '../interfaces/account-change-permission-config.interface';
-import {
-  AccountDetailsReadService,
-  type AccountDetailsRead,
-  type AccountDetailsReadResult,
-} from '../services/account-details-read.service';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
+import type { AccountChangePermissionConfig } from './interfaces/account-change-permission-config.interface';
+import { AccountDetailsReadService, type AccountDetailsReadResult } from '../services/account-details-read.service';
+import type { AccountDetailsRead } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-account-read.interface';
 import {
   canViewAccountDetails,
   getAccountMaintenanceAccess,
@@ -79,6 +76,15 @@ export function readAccountChangeContext<Header extends { businessUnitId: number
       return null;
     }),
   );
+}
+
+// Only a history traversal may restore state. Fresh loads can also carry stale browser state.
+export function accountActionOrigin(tabs: readonly string[]): string | undefined {
+  const navigation = inject(Router).currentNavigation();
+  const info = navigation?.trigger === 'popstate' ? navigation.extras.state : navigation?.extras.info;
+  if (!info || typeof info !== 'object' || !('returnTab' in info)) return undefined;
+  const tab = info.returnTab;
+  return typeof tab === 'string' && tabs.includes(tab) ? tab : undefined;
 }
 
 export function accountChangeRouteId(route: ActivatedRouteSnapshot, idParam: string): number {

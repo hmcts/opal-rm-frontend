@@ -1,6 +1,6 @@
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
-import { createPersistedCasefileDetail } from '../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { readCasesCreateCasefileReplacementReceipt } from './cases-create-casefile-replacement-receipt';
 
 const expected = {

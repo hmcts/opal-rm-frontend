@@ -1,9 +1,13 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import type { IOpalMaintenanceResultReferenceDataResponse } from '../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
-import { OPAL_MAINTENANCE_RESULTS_MOCK } from '../../services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
+import type { IOpalMaintenanceResultReferenceDataResponse } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-result-reference-data-response.interface';
+import { OPAL_MAINTENANCE_RESULTS_MOCK } from '../../../services/opal-maintenance-service/mocks/opal-maintenance-results.mock';
+import { OpalMaintenanceService } from '../../../services/opal-maintenance-service/opal-maintenance.service';
 import { CasesCreateCasefileStore } from '../stores/cases-create-casefile.store';
 import { CasesCreateCasefileOrderTermsLoadService } from './services/cases-create-casefile-order-terms-load.service';
 import { CasesCreateCasefileOrderTermsSelectComponent } from './cases-create-casefile-order-terms-select.component';
@@ -59,6 +63,97 @@ describe('Order term selection parent boundary', () => {
     });
     expect(store.pendingOrderTermResultId()).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  function setupResults() {
+    TestBed.configureTestingModule({
+      imports: [CasesCreateCasefileOrderTermsSelectComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        CasesCreateCasefileStore,
+      ],
+    });
+    const service = TestBed.inject(OpalMaintenanceService);
+    const http = TestBed.inject(HttpTestingController);
+    const url = '/opal-maintenance-service/results?order_term=true&active=true';
+    function visit() {
+      const owner = new CasesCreateCasefileOrderTermsLoadService(service);
+      TestBed.inject(ActivatedRoute).snapshot.data = { orderTerms: owner };
+      owner.load();
+      const fixture = TestBed.createComponent(CasesCreateCasefileOrderTermsSelectComponent);
+      const page: HTMLElement = fixture.nativeElement;
+      fixture.detectChanges();
+      return { owner, fixture, page };
+    }
+    return { service, http, url, visit };
+  }
+
+  it('recovers from blank Results on re-entry and reuses the corrected options in provider order', () => {
+    const { http, url, visit } = setupResults();
+    const first = visit();
+    http.expectOne({ method: 'GET', url }).flush({ count: 1, refData: [{ result_id: '', result_title: '' }] });
+    first.fixture.detectChanges();
+    expect(first.owner.state().status).toBe('error');
+    expect(first.page.querySelector('select')?.disabled).toBe(true);
+    expect(first.page.querySelectorAll('option')).toHaveLength(1);
+    expect(first.page.querySelector('#create_casefile_order_terms_retry')).not.toBeNull();
+    first.fixture.destroy();
+
+    const corrected = visit();
+    http.expectOne({ method: 'GET', url }).flush({
+      count: 2,
+      refData: [
+        { result_id: 'MAT', result_title: 'Maintenance' },
+        { result_id: 'ABC', result_title: 'Another order' },
+      ],
+    });
+    corrected.fixture.detectChanges();
+    const options = (page: HTMLElement) => Array.from(page.querySelectorAll('option'), (option) => option.textContent);
+    const expected = ['Select an order', 'MAT - Maintenance', 'ABC - Another order'];
+    expect(options(corrected.page)).toEqual(expected);
+    expect(corrected.page.querySelector('select')?.disabled).toBe(false);
+    expect(corrected.page.querySelector('#create_casefile_order_terms_retry')).toBeNull();
+    corrected.fixture.destroy();
+
+    const reopened = visit();
+    http.expectNone(url);
+    expect(options(reopened.page)).toEqual(expected);
+    http.verify();
+  });
+
+  it('shows only usable options from a mixed Results list', () => {
+    const { http, url, visit } = setupResults();
+    const { fixture, page } = visit();
+    http.expectOne(url).flush({
+      count: 3,
+      refData: [null, { result_id: 'MAT', result_title: 'Maintenance' }, { result_id: 'BAD', result_title: ' ' }],
+    });
+    fixture.detectChanges();
+    expect(Array.from(page.querySelectorAll('option'), (option) => option.textContent)).toEqual([
+      'Select an order',
+      'MAT - Maintenance',
+    ]);
+    http.verify();
+  });
+
+  it('forces a fresh Results GET when Retry is clicked after another caller populated the cache', () => {
+    const { service, http, url, visit } = setupResults();
+    const { fixture, page } = visit();
+    http.expectOne(url).flush(null, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+
+    service.getResults({ order_term: true, active: true }).subscribe();
+    http.expectOne(url).flush(OPAL_MAINTENANCE_RESULTS_MOCK);
+    page.querySelector<HTMLButtonElement>('#create_casefile_order_terms_retry')!.click();
+    http
+      .expectOne({ method: 'GET', url })
+      .flush({ count: 1, refData: [{ result_id: 'MAT', result_title: 'Updated' }] });
+    fixture.detectChanges();
+    expect(page.querySelector('option[value="MAT"]')?.textContent).toContain('Updated');
+    http.verify();
   });
 
   it('retains the saved ID on failure', async () => {

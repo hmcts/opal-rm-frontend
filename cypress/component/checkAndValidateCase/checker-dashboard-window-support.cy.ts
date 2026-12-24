@@ -1,6 +1,6 @@
 import { InputterMonitoringFixtureActions } from '../../e2e/functional/opal/actions/checkAndValidateCase/inputter-monitoring-fixture.actions';
 import { accessibilityActions } from '../../e2e/functional/opal/actions/accessibility/accessibility.actions';
-import { createPersistedCasefileDetail } from '../../../src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
+import { createPersistedCasefileDetail } from '../../../src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-draft-casefile-detail.mock';
 import { checkerRows, checkerUser } from '../../e2e/functional/opal/mocks/createDraftCasefile/checker-dashboard.mock';
 import { CasesDraftSelectors as S } from '../../shared/selectors/cases-draft.selectors';
 import type { CasesDraftCheckerTab } from '../../../src/app/flows/cases/cases-draft/types/cases-draft-tab.type';

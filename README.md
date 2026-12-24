@@ -17,6 +17,8 @@ This is an [Angular SSR](https://angular.dev/guide/ssr) application. There are t
 - [Running Unit Tests](#running-unit-tests)
 - [Running End-to-End Tests](#running-end-to-end-tests)
 - [Accessibility Tests](#running-accessibility-tests)
+- [Maintenance reference data](#maintenance-reference-data)
+- [Account Details](#account-details)
 - [OpenAPI Reference Models](#openapi-reference-models)
 - [Switching Between Local and Published Common Libraries](#switching-between-local-and-published-common-libraries)
 
@@ -265,6 +267,94 @@ Master cards show elapsed time from the first Jenkins running status for the num
 If GitHub cannot confirm which master build is current, a verified failed build still goes to both master feeds. The card identifies the build number and directs readers to Jenkins for the latest result. A Teams webhook must return HTTP 2xx to count as accepted. A redirect fails the reporting step.
 
 After merging and configuring the secrets, check the reporting step for the next completed master and nightly builds, then confirm the RM card appeared in the expected Teams channel. If a webhook accepted the card but it did not appear, check the run history in Teams Workflows.
+
+## Maintenance reference data
+
+The Maintenance client shares a pending GET and reuses a usable response within one application instance.
+Each server render has its own cache. The browser keeps no copy in persistent storage.
+
+| Lookup | Values that identify a response |
+| --- | --- |
+| Countries | Active, inactive or all countries |
+| Major Creditors | Business unit and the central authority and active filters. Leaving out either filter differs from setting it to false. |
+| Applications | The Create Casefile group and the active filter |
+| Results | The order term and active filters, both true |
+| Result detail | The exact Result ID, including case and spaces |
+
+Countries and Applications default to active records. Passing `null` requests all records. The client keeps the
+provider's order and data. Each case adds its own saved options separately. Empty lists, unmatched creditor lists,
+missing or mismatched Results, failed requests and cancelled reads can be requested again. If a page rejects the
+title or parameters of a Result, the next attempt can fetch a corrected definition.
+
+Order Details requests fresh active Applications on every entry. Check case details reuses that list when
+available. Order term selection reuses a Results list only if every row has a non-blank ID and title.
+The selector shows usable options in their original order. An empty list shows the empty state. If a non-empty
+list has no usable rows, the selector offers Retry and disables Continue. Reopening the selector after a
+malformed list fetches fresh Results. Retry always requests a fresh list.
+
+Before replacing a rejected case, the application fetches fresh active Countries, Applications, Major Creditors
+for the draft's business unit and order term Results. It checks the selections before sending the replacement.
+A failed refresh leaves no earlier response to fall back on.
+
+The cache survives navigation through the dashboard. Signing out, gaining, losing or changing the authenticated
+active user, or destroying the service clears all five lookups. Account reads, the current Central Authorities
+for an account change, drafts, counts, permissions and writes always bypass this cache.
+
+## Account Details
+
+[Page routes](src/app/pages/routing/pages.routes.ts) load the account shell and its
+[child routes](src/app/flows/cases/cases-account/routing/cases-account.routes.ts) on demand. Each account
+has its own providers and tabs. The six Change editors and Add Account Note sit beside the details pages.
+The three supported account types share the Note route helper. The global permission-denied route remains
+ahead of Common UI in [app.routes.ts](src/app/app.routes.ts).
+
+If a user returns to a denied Change case type action through browser history, the route resolves the
+original tab before the page opens. Go back restores that tab even after leaving Account Details. After direct
+entry, a reload or an invalid tab, Go back opens At a glance.
+
+Like Fines, RM uses a thin router outlet at `cases/account`. It handles the browser leave warning once, using
+the active editor's current dirty state. The in-app guard uses the same state and the Common UI confirmation.
+It waits for a pending Save to finish. Success clears the warning. A recoverable failure keeps the edit.
+
+| Editor | When leaving triggers a warning |
+| --- | --- |
+| Respondent, Applicant individual and Applicant organisation | Values differ from when the editor opened. Restoring all values clears the warning. Replacing a saved alias with the same text still triggers it because the new row loses the saved ID. |
+| Authority | Either reference or the selected authority has changed, typed text is unresolved, or a confirmed selection has been lost. Restoring both references and the original selection (including an empty selection) clears the warning. |
+| Minor Creditor | Current values differ from the snapshot taken when the form opened. |
+| Comment | The trimmed comment differs from the original. |
+| Case Type | The selection differs from the Header value. |
+| Add account note on Respondent, Applicant or Minor Creditor | The input contains any characters, including spaces. Clearing the field removes the warning. |
+
+Unconfirmed country autocomplete text is outside the comparison until the choice updates the form.
+
+Account editors own writes and return navigation. Create Casefile shares the party and Authority forms and
+saves to its draft. Surviving account aliases keep their IDs and sequences. Create Casefile and amendment
+requests send only names and a sequence based on each alias's position.
+
+Like Fines, all four pages share one summary header. A Refresh warning or confirmation comes first, followed by
+any Save receipt, both before the native `<header>`. On a stale return, Tab reaches Refresh before the receipt's
+Dismiss button. The `<header>` contains the account tag, number, heading and available actions, then the payout
+or Respondent metrics and a decorative divider hidden from screen readers. Respondent shows the divider only
+with metrics.
+
+Each page owns its read errors, actions and tabs. Respondent keeps Header and active-tab errors above the
+Refresh message and keeps the page mounted during navigation. If access becomes unavailable, the column is
+inert. Applicant and both creditor pages put Header and At a glance errors between the header and tabs.
+During entry or departure they hide read feedback and tabs, retaining the fallback heading and divider.
+They remove the column if access becomes unavailable. Applicant and Creditor detail errors stay below the tabs.
+
+Major Creditor is read-only. In the owning business unit, permission 7 controls maintenance and 32
+controls adding notes independently. After a recoverable note conflict, RM reads the Header once and keeps
+the text. If the read fails, use Refresh before saving. Only an explicit Save sends the note again.
+
+Fines uses a payload version. RM confirms Refresh only when the Header and active tab both succeed with
+matching strong HTTP ETags. Switching tabs clears the previous Refresh confirmation independently of Save
+receipts. An empty fragment returns to At a glance.
+
+Common UI 0.0.130 provides the page header slots and confirmation wording. Its account base classes take
+snapshots or expect transformed data and can report success before the active read settles. Its tab helper
+filters out empty fragments and its synchronous guard cannot wait for a write. RM keeps its own handling of
+current permissions and identity, superseded reads, cancelled navigation, focus and pending saves.
 
 ## OpenAPI reference models
 

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { IAlphagovAccessibleAutocompleteItem } from '@hmcts/opal-frontend-common/components/alphagov/alphagov-accessible-autocomplete/interfaces';
-import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
+import type { IOpalMaintenanceMajorCreditorReferenceDataItem } from '../../../../services/opal-maintenance-service/interfaces/opal-maintenance-major-creditor-reference-data-item.interface';
 import { CASES_CENTRAL_AUTHORITY_FIELD_NAMES as FIELD_NAMES } from '../../../components/cases-central-authority-form/constants/cases-central-authority-field-names.constant';
 import type { ICasesCreateCasefileCentralAuthorityDetails } from '../../interfaces/cases-create-casefile-central-authority-details.interface';
 import type { ICasesCentralAuthorityFormData } from '../../../components/cases-central-authority-form/interfaces/cases-central-authority-form-data.interface';

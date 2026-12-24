@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { RespondentAccountDenialRecoveryService } from '../../routing/respondent-account-denial-recovery.service';
+import { RespondentAccountDenialRecoveryService } from '../../../services/respondent-account-denial-recovery.service';
 
 @Component({
   selector: 'app-respondent-account-denial-recovery',

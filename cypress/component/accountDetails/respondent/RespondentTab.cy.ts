@@ -1,13 +1,13 @@
-import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
+import { RESPONDENT_EDIT_PARTY_MOCK as party } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-edit.mock';
 import { respondentChangeCountries } from './mocks/respondent-change.mock';
-import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
+import { RESPONDENT_AUTHORITY_MOCKS as authorityMocks } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-authority.mock';
 import { RespondentAccountDetailsSelectors as S } from '../../../shared/selectors/respondent-account-details.selectors';
 import { pressDashboardEnter } from '../../../support/utils/press-dashboard-enter';
 import {
   RESPONDENT_ACCOUNT_AT_A_GLANCE_MOCK as summary,
   RESPONDENT_ACCOUNT_HEADER_MOCK as header,
-} from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
-import { RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK as sparseParty } from 'src/app/flows/cases/services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
+} from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-account.mock';
+import { RESPONDENT_ACCOUNT_SPARSE_PARTY_MOCK as sparseParty } from 'src/app/flows/services/opal-maintenance-service/mocks/opal-maintenance-respondent-party.mock';
 import {
   accountPath,
   detailsPath,

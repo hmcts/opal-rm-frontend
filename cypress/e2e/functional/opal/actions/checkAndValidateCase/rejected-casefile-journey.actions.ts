@@ -1,7 +1,7 @@
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as CREATE } from '../../../../../../src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { CASES_DRAFT_ROUTING_PATHS as INPUTTER } from '../../../../../../src/app/flows/cases/cases-draft/routing/constants/cases-draft-routing-paths.constant';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS as CHECKER } from '../../../../../../src/app/flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
-import { decodeDraftCasefileList } from '../../../../../../src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
+import { decodeDraftCasefileList } from '../../../../../../src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
 import { CheckAndValidateCaseSelectors as S } from '../../../../../shared/selectors/check-and-validate-case.selectors';
 import { CasesDraftSelectors as D } from '../../../../../shared/selectors/cases-draft.selectors';
 import { CreateCasefileSelectors as C } from '../../../../../shared/selectors/create-casefile.selectors';
@@ -338,7 +338,9 @@ export class RejectedCasefileJourneyActions {
     const saved = this.session.saved;
     if (!saved) throw new Error('Independent saved outcome missing');
 
-    // The resolver always fetches applications and each distinct result. The other reads can be cached.
+    // Only the inputter stays in the application that loaded the amendment.
+    const warm = !checker && !winning;
+    const repeated: string[] = [];
     const terms = saved.draft.casefile.respondent_account.order_details.order_terms;
     const required = new Set([
       'maintenance-applications',
@@ -348,11 +350,12 @@ export class RejectedCasefileJourneyActions {
     const uncachedReads: `@${string}`[] = [];
     for (const resource of [...required, 'countries', 'major-creditors']) {
       const alias = Cypress._.uniqueId('amendmentSavedReference-');
-      if (required.has(resource)) requiredReads.push(`@${alias}`);
+      if (!warm && required.has(resource)) requiredReads.push(`@${alias}`);
       cy.intercept(
         { method: 'GET', pathname: `/opal-maintenance-service/${resource}`, times: 1, middleware: true },
         (request) => {
           request.alias = alias;
+          if (warm && required.has(resource)) repeated.push(resource);
           if (!required.has(resource)) uncachedReads.push(`@${alias}`);
         },
       );
@@ -368,9 +371,10 @@ export class RejectedCasefileJourneyActions {
       return assertObservedUnchangedDraft(saved, response);
     });
     for (const alias of requiredReads) cy.wait(alias).its('response.statusCode').should('equal', 200);
-    cy.then(() => {
+    const verifyOtherReads = () => {
       for (const alias of uncachedReads) cy.wait(alias).its('response.statusCode').should('equal', 200);
-    });
+    };
+    if (!warm) cy.then(verifyOtherReads);
     if (checker)
       cy.location('pathname').should('equal', `/${CHECKER.root}/${CHECKER.children.review}/${context.owned.id}`);
     else
@@ -379,6 +383,11 @@ export class RejectedCasefileJourneyActions {
         `/${CREATE.root}/${CREATE.children.checkCaseDetails}/${context.owned.id}`,
       );
     cy.then(() => (winning ? this.winnerReview : this.recovery).assertSavedPresentation(saved, false, !checker));
+    if (warm)
+      cy.then(() => {
+        expect(repeated, 'no repeat historical Applications or saved Result reads').to.deep.equal([]);
+        verifyOtherReads();
+      });
     if (!checker) cy.get(C.review.submit).should('not.exist');
     this.scan();
   }

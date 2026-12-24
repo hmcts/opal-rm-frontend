@@ -1,5 +1,5 @@
 import { mapSavedBank } from './cases-create-casefile-payload-map-bank';
-import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 type Bank = IOpalMaintenanceDraftCasefileRequest['casefile']['applicant']['bank_account_details'];
 describe('mapSavedBank', () => {
   it('restores the none branch', () => {

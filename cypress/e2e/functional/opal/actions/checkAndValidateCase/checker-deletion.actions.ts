@@ -1,6 +1,6 @@
 import { setCasefileReason } from '../createDraftCasefile/casefile-review-controls.actions';
 import { CASES_DRAFT_CHECKER_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-draft/routing/constants/cases-draft-checker-routing-paths.constant';
-import { decodeDraftCasefileList } from 'src/app/flows/cases/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
+import { decodeDraftCasefileList } from 'src/app/flows/services/opal-maintenance-service/utils/opal-maintenance-draft-casefile-response';
 import { CasesDraftSelectors as D } from '../../../../../shared/selectors/cases-draft.selectors';
 import { CreateCasefileSelectors as C } from '../../../../../shared/selectors/create-casefile.selectors';
 import { pressDashboardEnter } from '../../../../../support/utils/press-dashboard-enter';

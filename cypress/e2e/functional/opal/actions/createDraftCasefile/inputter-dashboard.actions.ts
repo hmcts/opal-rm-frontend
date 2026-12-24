@@ -10,7 +10,7 @@ import { CASES_DRAFT_ROUTING_PATHS as PATHS } from 'src/app/flows/cases/cases-dr
 import { CASES_CREATE_CASEFILE_ROUTING_PATHS as CREATE_PATHS } from 'src/app/flows/cases/cases-create-casefile/routing/constants/cases-create-casefile-routing-paths.constant';
 import { CASES_DRAFT_TABS } from 'src/app/flows/cases/cases-draft/constants/cases-draft-tabs.constant';
 import type { CasesDraftInputterTab } from 'src/app/flows/cases/cases-draft/types/cases-draft-tab.type';
-import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
+import type { IOpalMaintenanceDraftCasefileSummary } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-summary.interface';
 import { allRejectedRows } from '../../mocks/createDraftCasefile/all-rejected.mock';
 import { INPUTTER_USER, inputterRows, PUBLISHED_ROWS } from '../../mocks/createDraftCasefile/inputter-dashboard.mock';
 

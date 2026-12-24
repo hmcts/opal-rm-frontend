@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import type { IOpalMaintenanceDraftCasefileDetail } from '../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
+import type { IOpalMaintenanceDraftCasefileDetail } from '../../../../../../services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-detail.interface';
 import type { ICasesCreateCasefileHydrationContext } from '../../interfaces/cases-create-casefile-hydration-context.interface';
 import type { ICasesCreateCasefileState } from '../../../../interfaces/cases-create-casefile-state.interface';
 import type { ICasesCreateCasefileMinorCreditor } from '../../../../interfaces/cases-create-casefile-minor-creditor.interface';

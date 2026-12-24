@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileRequest } from 'src/app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest } from 'src/app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 
 export const DRAFT_CASEFILE_RECOVERY_REQUEST: IOpalMaintenanceDraftCasefileRequest = {
   business_unit_id: 44,

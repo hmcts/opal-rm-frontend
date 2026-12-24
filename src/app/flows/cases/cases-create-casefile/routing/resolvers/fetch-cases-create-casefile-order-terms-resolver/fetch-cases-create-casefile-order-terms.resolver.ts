@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, ResolveFn, Router } from '@angular/router';
 import { filter, take } from 'rxjs';
-import { OpalMaintenanceService } from '../../../../services/opal-maintenance-service/opal-maintenance.service';
+import { OpalMaintenanceService } from '../../../../../services/opal-maintenance-service/opal-maintenance.service';
 import { CasesCreateCasefileOrderTermsLoadService } from '../../../cases-create-casefile-order-terms-select/services/cases-create-casefile-order-terms-load.service';
 
 export const fetchCasesCreateCasefileOrderTermsResolver: ResolveFn<CasesCreateCasefileOrderTermsLoadService> = () => {

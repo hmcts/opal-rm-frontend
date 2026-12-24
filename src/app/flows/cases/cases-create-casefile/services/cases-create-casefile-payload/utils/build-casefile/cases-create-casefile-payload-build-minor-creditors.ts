@@ -1,4 +1,4 @@
-import type { IOpalMaintenanceDraftCasefileRequest as Request } from '@app/flows/cases/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
+import type { IOpalMaintenanceDraftCasefileRequest as Request } from '@app/flows/services/opal-maintenance-service/interfaces/opal-maintenance-draft-casefile-request.interface';
 import type { ICasesCreateCasefilePayloadReferences as References } from '../../interfaces/cases-create-casefile-payload-references.interface';
 import type { CasesCreateCasefilePayloadBuildState as BuildState } from '../../types/cases-create-casefile-payload-build-state.type';
 import { text, required } from '../shared/cases-create-casefile-payload-values';
